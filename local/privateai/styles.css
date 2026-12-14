@@ -1,0 +1,526 @@
+/*
+ * This file is part of Moodle - https://moodle.org/
+ *
+ * Moodle is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Moodle is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/**
+ * Styles for local_privateai. Every rule is scoped to the plugin's own wrapper.
+ *
+ * Colours follow the active theme through Bootstrap 5 variables (Moodle 5.x). The second fallback reads the
+ * Bootstrap 4 variable names, deliberately, because Moodle 4.5 LTS still ships Bootstrap 4.
+ *
+ * @package    local_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+
+.local-privateai {
+    --lpai-primary: var(--bs-primary, var(--primary, #0f6cbf));
+    --lpai-border: var(--bs-border-color, #dee2e6);
+    --lpai-muted: var(--bs-secondary-color, #6a737b);
+    --lpai-bg: var(--bs-body-bg, #fff);
+    --lpai-soft: var(--bs-tertiary-bg, #f5f7f9);
+    --lpai-radius: 0.75rem;
+}
+
+/* Bootstrap 5 helpers used by the plugin, for Moodle 4.5 (Bootstrap 4). Harmless duplicates on 5.x. */
+.local-privateai .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    padding: 0;
+    margin: -1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+    white-space: nowrap;
+    border: 0;
+}
+
+.local-privateai .form-select {
+    display: block;
+    width: 100%;
+    padding: 0.375rem 2rem 0.375rem 0.75rem;
+    border: 1px solid var(--lpai-border);
+    border-radius: 0.5rem;
+    background-color: var(--lpai-bg);
+}
+
+.local-privateai .form-switch .form-check-input {
+    cursor: pointer;
+}
+
+/* Launcher and panel. */
+.local-privateai-launcher {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 1.25rem;
+    z-index: 1030;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    border-radius: 2rem;
+    padding: 0.6rem 1rem;
+    box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18);
+}
+
+.local-privateai-launcher .icon {
+    margin: 0;
+}
+
+.local-privateai-panel {
+    position: fixed;
+    right: 1.25rem;
+    bottom: 5rem;
+    z-index: 1031;
+    width: 420px;
+    max-width: calc(100vw - 2.5rem);
+    height: 640px;
+    max-height: calc(100vh - 7rem);
+    background: var(--lpai-bg);
+    border: 1px solid var(--lpai-border);
+    border-radius: var(--lpai-radius);
+    box-shadow: 0 1rem 3rem rgba(0, 0, 0, 0.2);
+    overflow: hidden;
+}
+
+.local-privateai-panel[hidden] {
+    display: none;
+}
+
+.local-privateai-panel .local-privateai-chat {
+    height: 100%;
+}
+
+@media (max-width: 575.98px) {
+    .local-privateai-panel {
+        right: 0;
+        bottom: 0;
+        width: 100vw;
+        height: 100vh;
+        border-radius: 0;
+    }
+
+    .local-privateai-launcher-label {
+        display: none;
+    }
+}
+
+/* Chat. */
+.local-privateai-chat {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 0.75rem;
+    background: var(--lpai-bg);
+}
+
+.local-privateai-chat-fullpage {
+    min-height: 70vh;
+    max-width: 960px;
+    margin: 0 auto;
+    border: 1px solid var(--lpai-border);
+    border-radius: var(--lpai-radius);
+}
+
+.local-privateai-chat-header,
+.local-privateai-title,
+.local-privateai-header-actions,
+.local-privateai-toolbar,
+.local-privateai-study,
+.local-privateai-suggestions {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+}
+
+.local-privateai-chat-header {
+    justify-content: space-between;
+    flex-wrap: nowrap;
+}
+
+.local-privateai-avatar {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.25rem;
+    height: 2.25rem;
+    border-radius: 50%;
+    background: var(--lpai-primary);
+    color: #fff;
+}
+
+.local-privateai-avatar .icon {
+    margin: 0;
+    color: #fff;
+}
+
+.local-privateai-badge {
+    display: inline-flex;
+    align-items: center;
+    font-size: 0.75rem;
+    color: #1e7b34;
+}
+
+.local-privateai-badge .icon {
+    font-size: 0.75rem;
+    width: auto;
+    height: auto;
+    margin-right: 0.25rem;
+}
+
+.local-privateai-label {
+    font-size: 0.85rem;
+    color: var(--lpai-muted);
+}
+
+.local-privateai-toolbar .form-select {
+    width: auto;
+    max-width: 100%;
+}
+
+.local-privateai-messages {
+    flex: 1 1 auto;
+    overflow-y: auto;
+    min-height: 12rem;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 0.25rem;
+}
+
+.local-privateai-msg {
+    display: flex;
+    flex-direction: column;
+    max-width: 92%;
+}
+
+.local-privateai-msg-user {
+    align-self: flex-end;
+    align-items: flex-end;
+}
+
+.local-privateai-bubble {
+    padding: 0.6rem 0.85rem;
+    border-radius: var(--lpai-radius);
+    background: var(--lpai-soft);
+    overflow-wrap: anywhere;
+}
+
+.local-privateai-msg-user .local-privateai-bubble {
+    background: var(--lpai-primary);
+    color: #fff;
+    white-space: pre-wrap;
+}
+
+.local-privateai-bubble p:last-child,
+.local-privateai-bubble ul:last-child,
+.local-privateai-bubble ol:last-child {
+    margin-bottom: 0;
+}
+
+.local-privateai-bubble.local-privateai-streaming {
+    white-space: pre-wrap;
+}
+
+.local-privateai-thinking::after {
+    content: "\2026";
+    animation: local-privateai-pulse 1.2s infinite;
+}
+
+@keyframes local-privateai-pulse {
+    50% {
+        opacity: 0.3;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .local-privateai-thinking::after {
+        animation: none;
+    }
+}
+
+.local-privateai-status {
+    font-size: 0.8rem;
+    color: var(--lpai-muted);
+}
+
+.local-privateai-sources {
+    margin: 0.35rem 0 0;
+    padding-left: 1.5rem;
+    font-size: 0.8rem;
+    color: var(--lpai-muted);
+}
+
+.local-privateai-form {
+    display: flex;
+    gap: 0.5rem;
+    align-items: flex-end;
+}
+
+.local-privateai-input {
+    resize: vertical;
+    min-height: 2.75rem;
+    max-height: 12rem;
+}
+
+.local-privateai-disclaimer {
+    margin: 0;
+    font-size: 0.75rem;
+    color: var(--lpai-muted);
+    text-align: center;
+}
+
+/* Study tools. */
+.local-privateai-cards {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 0.5rem;
+}
+
+.local-privateai-card {
+    min-height: 6rem;
+    padding: 0.75rem;
+    text-align: left;
+    border: 1px solid var(--lpai-border);
+    border-radius: var(--lpai-radius);
+    background: var(--lpai-bg);
+}
+
+.local-privateai-card[aria-pressed="true"] {
+    background: var(--lpai-soft);
+    border-color: var(--lpai-primary);
+}
+
+.local-privateai-card-n {
+    display: inline-block;
+    min-width: 1.5rem;
+    font-weight: 700;
+    color: var(--lpai-primary);
+}
+
+.local-privateai-practice fieldset {
+    margin-bottom: 0.5rem;
+}
+
+.local-privateai-practice .local-privateai-q {
+    font-size: 1rem;
+    font-weight: 600;
+}
+
+.local-privateai-feedback {
+    margin-top: 0.5rem;
+    padding: 0.5rem 0.75rem;
+    border-radius: 0.5rem;
+    background: var(--lpai-soft);
+}
+
+/* Admin and teacher pages. */
+.local-privateai-steps {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.25rem;
+    padding: 0;
+    margin: 0 0 1.5rem;
+    list-style: none;
+    counter-reset: lpaistep;
+}
+
+.local-privateai-steps li {
+    flex: 1 1 8rem;
+    padding: 0.5rem 0.75rem;
+    border-bottom: 3px solid var(--lpai-border);
+    color: var(--lpai-muted);
+    counter-increment: lpaistep;
+}
+
+.local-privateai-steps li::before {
+    content: counter(lpaistep) ". ";
+}
+
+.local-privateai-steps li.lpai-done {
+    border-color: #1e7b34;
+    color: inherit;
+}
+
+.local-privateai-steps li.lpai-current {
+    border-color: var(--lpai-primary);
+    color: inherit;
+    font-weight: 600;
+}
+
+.local-privateai-profiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(14rem, 1fr));
+    gap: 1rem;
+}
+
+.local-privateai-profile {
+    display: block;
+    height: 100%;
+    padding: 1rem;
+    border: 2px solid var(--lpai-border);
+    border-radius: var(--lpai-radius);
+    cursor: pointer;
+}
+
+.local-privateai-profile:has(input:checked) {
+    border-color: var(--lpai-primary);
+    background: var(--lpai-soft);
+}
+
+.local-privateai-check {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--lpai-border);
+}
+
+.local-privateai-dot {
+    flex: 0 0 auto;
+    width: 0.85rem;
+    height: 0.85rem;
+    margin-top: 0.3rem;
+    border-radius: 50%;
+}
+
+.local-privateai-dot-ok {
+    background: #1e7b34;
+}
+
+.local-privateai-dot-warn {
+    background: #b35c00;
+}
+
+.local-privateai-dot-error {
+    background: #ca3120;
+}
+
+.local-privateai-result {
+    margin-top: 0.5rem;
+}
+
+.local-privateai-result pre {
+    max-height: 18rem;
+    overflow: auto;
+    font-size: 0.8rem;
+}
+
+.local-privateai-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(10rem, 1fr));
+    gap: 1rem;
+    margin-bottom: 1.5rem;
+}
+
+.local-privateai-stat {
+    padding: 1rem;
+    border: 1px solid var(--lpai-border);
+    border-radius: var(--lpai-radius);
+}
+
+.local-privateai-stat-value {
+    display: block;
+    font-size: 1.75rem;
+    font-weight: 700;
+}
+
+.local-privateai-bar {
+    height: 0.5rem;
+    border-radius: 0.25rem;
+    background: var(--lpai-primary);
+}
+
+.local-privateai .me-2 {
+    margin-right: 0.5rem;
+}
+
+.local-privateai-mono,
+.local-privateai textarea.local-privateai-mono {
+    font-family: SFMono-Regular, Menlo, Consolas, monospace;
+}
+
+.local-privateai-remote {
+    display: inline-block;
+    padding: 0 0.4rem;
+    border-radius: 0.25rem;
+    background: #fff3cd;
+    color: #664d03;
+    font-size: 0.8rem;
+}
+
+/* Badges and spacing helpers of Bootstrap 5.2+, for Moodle 4.5 pages of this plugin only. */
+[id^="page-local-privateai-"] .text-bg-secondary,
+.local-privateai .text-bg-secondary {
+    color: #fff;
+    background-color: var(--bs-secondary, var(--secondary, #6a737b));
+}
+
+[id^="page-local-privateai-"] .text-bg-info,
+.local-privateai .text-bg-info {
+    color: #000;
+    background-color: var(--bs-info, var(--info, #9fd5ef));
+}
+
+[id^="page-local-privateai-"] .text-bg-success,
+.local-privateai .text-bg-success {
+    color: #fff;
+    background-color: var(--bs-success, var(--success, #357a32));
+}
+
+[id^="page-local-privateai-"] .text-bg-danger,
+.local-privateai .text-bg-danger {
+    color: #fff;
+    background-color: var(--bs-danger, var(--danger, #ca3120));
+}
+
+[id^="page-local-privateai-"] .text-bg-warning,
+.local-privateai .text-bg-warning {
+    color: #000;
+    background-color: var(--bs-warning, var(--warning, #f0ad4e));
+}
+
+[id^="page-local-privateai-"] .me-1 {
+    margin-right: 0.25rem;
+}
+
+[id^="page-local-privateai-"] .fw-normal {
+    font-weight: 400;
+}
+
+.local-privateai-muted {
+    color: var(--bs-secondary-color, #6a737b);
+}
+
+/* Insights bars: the number next to each bar carries the value, the bar is decoration. */
+.local-privateai-bars td {
+    white-space: nowrap;
+}
+
+.local-privateai-bar {
+    display: inline-block;
+    height: 0.75rem;
+    min-width: 2px;
+    max-width: 70%;
+    margin-right: 0.5rem;
+    vertical-align: middle;
+    border-radius: 0.25rem;
+    background-color: var(--lpai-primary, var(--bs-primary, #0f6cbf));
+}
+
+.local-privateai-overview td:last-child {
+    white-space: nowrap;
+}

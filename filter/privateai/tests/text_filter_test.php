@@ -1,0 +1,70 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+namespace filter_privateai;
+
+/**
+ * Checkpoint codes in course text.
+ *
+ * @package    filter_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+#[\PHPUnit\Framework\Attributes\CoversClass(text_filter::class)]
+final class text_filter_test extends \advanced_testcase {
+    /**
+     * Attributes are read from editor-encoded text.
+     */
+    public function test_parse_attributes(): void {
+        $attrs = text_filter::parse_attributes(' prompt=&quot;Warum ist der Median robust?&quot; label=\'Prüfen\'');
+        $this->assertSame('checkpoint', $attrs['mode']);
+        $this->assertSame('Warum ist der Median robust?', $attrs['prompt']);
+        $this->assertSame('Prüfen', $attrs['label']);
+        $this->assertSame('socratic', text_filter::parse_attributes('')['mode']);
+        $this->assertSame('tutor', text_filter::parse_attributes(" mode=\u{201C}tutor\u{201D}")['mode']);
+    }
+
+    /**
+     * Learners see the widget; guests and switched-off courses see nothing.
+     */
+    public function test_filter(): void {
+        $this->resetAfterTest();
+        set_config('enabled', 1, 'local_privateai');
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $page = $this->getDataGenerator()->create_module('page', ['course' => $course->id]);
+        $context = \context_module::instance($page->cmid);
+        $filter = new text_filter($context, []);
+        $text = '<p>Before [privateai prompt="Explain the median."] after</p>';
+
+        $this->setUser($student);
+        $html = $filter->filter($text);
+        $this->assertStringContainsString('data-filter-privateai', $html);
+        $this->assertStringContainsString('Explain the median.', $html);
+        $this->assertStringNotContainsString('[privateai', $html);
+
+        \local_privateai\local\context_settings::save_overrides(
+            \context_course::instance($course->id),
+            ['feature_checkpoints' => 0]
+        );
+        $this->assertSame('<p>Before  after</p>', $filter->filter($text));
+
+        $this->setGuestUser();
+        $this->assertSame('<p>Before  after</p>', $filter->filter($text));
+        $this->assertSame('no code here', $filter->filter('no code here'));
+    }
+}

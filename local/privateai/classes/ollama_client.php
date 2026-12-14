@@ -1,0 +1,201 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_privateai;
+
+use local_privateai\backend\base;
+
+/**
+ * Backend for a self-hosted Ollama server (the built-in default).
+ *
+ * @package    local_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class ollama_client extends base {
+    /**
+     * Constructor.
+     *
+     * @param string|null $endpoint Base URL, defaults to the configured endpoint.
+     * @param array|null $models Models by purpose, defaults to the configured models.
+     * @param bool $allowremote Whether a non-private host is allowed.
+     * @param string $apikey Bearer token for a protected reverse proxy.
+     * @param string $id Identifier.
+     */
+    public function __construct(
+        ?string $endpoint = null,
+        ?array $models = null,
+        bool $allowremote = false,
+        string $apikey = '',
+        string $id = 'ollama'
+    ) {
+        parent::__construct($endpoint ?? config::endpoint(), $models ?? [
+            'chat' => config::chat_model(),
+            'embed' => config::embed_model(),
+            'vision' => config::vision_model(),
+        ], $allowremote, $apikey, $id);
+    }
+
+    #[\Override]
+    public function list_models(): array {
+        $data = $this->request('GET', '/api/tags', null, 10);
+        $names = [];
+        foreach ($data['models'] ?? [] as $model) {
+            if (!empty($model['name'])) {
+                $names[] = (string)$model['name'];
+            }
+        }
+        sort($names);
+        return $names;
+    }
+
+    #[\Override]
+    public function ping(): float {
+        $start = microtime(true);
+        $this->request('GET', '/api/version', null, 5);
+        return round((microtime(true) - $start) * 1000, 1);
+    }
+
+    /**
+     * Download a model to the server (used by the setup wizard).
+     *
+     * @param string $model Model name.
+     */
+    public function pull(string $model): void {
+        $this->request('POST', '/api/pull', ['model' => $model, 'stream' => false], 3600);
+    }
+
+    #[\Override]
+    public function embed(array $texts, ?string $model = null): array {
+        if (!$texts) {
+            return [];
+        }
+        $data = $this->request('POST', '/api/embed', [
+            'model' => $model ?? $this->get_model('embed'),
+            'input' => array_values($texts),
+            'truncate' => true,
+        ], $this->timeout());
+        $vectors = $data['embeddings'] ?? null;
+        if (!is_array($vectors) || count($vectors) !== count($texts)) {
+            throw new \moodle_exception('error:ollamaresponse', 'local_privateai', '', 'embed');
+        }
+        return array_map(fn($v) => array_map('floatval', (array)$v), $vectors);
+    }
+
+    #[\Override]
+    public function chat(array $messages, array $options = []): array {
+        return self::normalise($this->request('POST', '/api/chat', $this->body($messages, $options, false), $this->timeout()));
+    }
+
+    #[\Override]
+    public function chat_stream(array $messages, callable $ontoken, array $options = []): array {
+        $response = $this->send('POST', '/api/chat', $this->body($messages, $options, true), $this->timeout(), true);
+        $content = '';
+        $calls = [];
+        $last = [];
+        foreach (self::lines($response) as $line) {
+            $chunk = json_decode($line, true);
+            if (!is_array($chunk)) {
+                continue;
+            }
+            if (!empty($chunk['error'])) {
+                throw new \moodle_exception('error:ollama', 'local_privateai', '', s((string)$chunk['error']));
+            }
+            $fragment = (string)($chunk['message']['content'] ?? '');
+            if ($fragment !== '') {
+                $content .= $fragment;
+                $ontoken($fragment);
+            }
+            foreach ($chunk['message']['tool_calls'] ?? [] as $call) {
+                $calls[] = $call;
+            }
+            $last = $chunk;
+        }
+        $last['message'] = ['content' => $content, 'tool_calls' => $calls];
+        return self::normalise($last);
+    }
+
+    /**
+     * Build the /api/chat body.
+     *
+     * @param array $messages Neutral messages.
+     * @param array $options Options.
+     * @param bool $stream Stream flag.
+     * @return array
+     */
+    private function body(array $messages, array $options, bool $stream): array {
+        $wire = [];
+        foreach ($messages as $message) {
+            $out = ['role' => $message['role'], 'content' => (string)($message['content'] ?? '')];
+            if (!empty($message['images'])) {
+                $out['images'] = array_values($message['images']);
+            }
+            if (!empty($message['tool_calls'])) {
+                $out['tool_calls'] = array_map(fn($c) => ['function' => ['name' => $c['name'],
+                    'arguments' => (object)$c['arguments']]], $message['tool_calls']);
+            }
+            if ($message['role'] === 'tool' && !empty($message['name'])) {
+                $out['tool_name'] = $message['name'];
+            }
+            $wire[] = $out;
+        }
+        $body = [
+            'model' => $options['model'] ?? $this->get_model('chat'),
+            'messages' => $wire,
+            'stream' => $stream,
+            'options' => ['temperature' => $options['temperature'] ?? config::temperature()],
+        ];
+        if (!empty($options['tools'])) {
+            $body['tools'] = array_values($options['tools']);
+        }
+        if (!empty($options['format'])) {
+            $body['format'] = $options['format'];
+        }
+        return $body;
+    }
+
+    /**
+     * Convert an Ollama response to the neutral result.
+     *
+     * @param array $data Response.
+     * @return array
+     */
+    private static function normalise(array $data): array {
+        $calls = [];
+        foreach ($data['message']['tool_calls'] ?? [] as $n => $call) {
+            $name = (string)($call['function']['name'] ?? '');
+            if ($name === '') {
+                continue;
+            }
+            $args = $call['function']['arguments'] ?? [];
+            if (is_string($args)) {
+                $args = json_decode($args, true) ?: [];
+            }
+            $calls[] = ['id' => 'call' . $n, 'name' => $name, 'arguments' => is_array($args) ? $args : []];
+        }
+        return [
+            'content' => (string)($data['message']['content'] ?? ''),
+            'tool_calls' => $calls,
+            'model' => (string)($data['model'] ?? ''),
+            'prompttokens' => (int)($data['prompt_eval_count'] ?? 0),
+            'completiontokens' => (int)($data['eval_count'] ?? 0),
+            'finishreason' => (string)($data['done_reason'] ?? 'stop'),
+        ];
+    }
+}

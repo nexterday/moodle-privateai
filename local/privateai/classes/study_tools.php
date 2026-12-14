@@ -1,0 +1,117 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_privateai;
+
+use local_privateai\backend\factory;
+use local_privateai\local\context_settings;
+
+/**
+ * Study tools for students: summary, flashcards and practice questions from the material of an activity or course.
+ *
+ * Material is retrieved with the same access checks as the chat, so students only study what they may see.
+ *
+ * @package    local_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class study_tools {
+    /** @var string[] Tools. */
+    public const TOOLS = ['summary', 'flashcards', 'practice'];
+
+    /**
+     * Run a tool.
+     *
+     * @param string $tool summary, flashcards or practice.
+     * @param int $userid User id.
+     * @param int $courseid Course id.
+     * @param int $cmid Course module id, 0 for the whole course.
+     * @param string $topic Optional focus.
+     * @param int $count Number of cards or questions.
+     * @return array Keys: tool, text (summary), items (cards or questions), sources.
+     */
+    public static function run(string $tool, int $userid, int $courseid, int $cmid, string $topic = '', int $count = 5): array {
+        if (!in_array($tool, self::TOOLS, true)) {
+            throw new \invalid_parameter_exception('Unknown study tool.');
+        }
+        $context = $cmid ? \context_module::instance($cmid) : \context_course::instance($courseid);
+        if (!context_settings::is_available($context, 'studytools')) {
+            throw new \moodle_exception('error:featureoff', 'local_privateai');
+        }
+        $settings = context_settings::resolve($context);
+        $count = min(15, max(1, $count));
+        $collector = new context_collector(null, factory::for_purpose('embed'));
+        $query = $topic !== '' ? $topic : 'main concepts, definitions and key facts';
+        $chunks = $collector->collect($query, $userid, $courseid, $cmid, 10);
+        if (!$chunks) {
+            throw new \moodle_exception('error:nomaterial', 'local_privateai');
+        }
+        $material = '';
+        foreach (array_values($chunks) as $i => $chunk) {
+            $material .= '[' . ($i + 1) . '] ' . $chunk->sourcelabel . "\n" . $chunk->chunktext . "\n\n";
+        }
+        $language = (string)$settings['language'] !== '' ? 'Write in the language with code ' . $settings['language'] . '.'
+            : 'Write in the language of the material.';
+        $level = 'Reading level: ' . $settings['readinglevel'] . '.';
+        $focus = $topic !== '' ? "Focus on: $topic." : '';
+        $options = ['component' => 'local_privateai', 'userid' => $userid, 'context' => $context];
+        $sources = assistant::sources($chunks);
+
+        if ($tool === 'summary') {
+            $text = api::complete("Summarise the course material below for a student as a study sheet: a short overview, "
+                . "the key points as a bullet list, and important terms with one-line definitions. Cite sources like [1]. "
+                . "$language $level $focus\n\n$material", $options);
+            $result = ['tool' => $tool, 'text' => $text, 'items' => [], 'sources' => $sources];
+        } else if ($tool === 'flashcards') {
+            $schema = ['type' => 'object', 'properties' => ['cards' => ['type' => 'array', 'minItems' => 1,
+                'items' => ['type' => 'object', 'properties' => ['front' => ['type' => 'string'], 'back' => ['type' => 'string']],
+                'required' => ['front', 'back']]]], 'required' => ['cards']];
+            $data = api::complete_structured("Create $count flashcards from the course material below. Front: a question "
+                . "or term. Back: a short answer. $language $level $focus\n\n$material", $schema, $options);
+            $items = [];
+            foreach (array_slice((array)($data['cards'] ?? []), 0, $count) as $card) {
+                $items[] = ['front' => trim((string)($card['front'] ?? '')), 'back' => trim((string)($card['back'] ?? ''))];
+            }
+            $result = ['tool' => $tool, 'text' => '', 'items' => array_values(array_filter($items, fn($c) => $c['front'] !== '')),
+                'sources' => $sources];
+        } else {
+            $schema = quiz_tools::schema();
+            $data = api::complete_structured(
+                "Create $count multiple choice practice questions from the course material "
+                . "below. Each has 4 options, exactly one correct, and a short explanation. $language $level $focus\n\n$material",
+                $schema,
+                $options
+            );
+            $items = [];
+            foreach (array_slice((array)($data['questions'] ?? []), 0, $count) as $q) {
+                $q = quiz_tools::clean_question($q, 'multichoice');
+                if ($q) {
+                    $items[] = $q;
+                }
+            }
+            $result = ['tool' => $tool, 'text' => '', 'items' => $items, 'sources' => $sources];
+        }
+        event\study_tool_used::create([
+            'context' => $context,
+            'userid' => $userid,
+            'other' => ['tool' => $tool, 'items' => count($result['items'])],
+        ])->trigger();
+        return $result;
+    }
+}

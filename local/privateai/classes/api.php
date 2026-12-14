@@ -1,0 +1,369 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_privateai;
+
+use local_privateai\backend\factory;
+use local_privateai\local\clients;
+use local_privateai\local\context_settings;
+
+/**
+ * Public service facade for other plugins. This is the supported integration contract.
+ *
+ * The contract follows semantic versioning through api::VERSION: minor versions only add methods or optional
+ * option keys; a major version change is announced in UPGRADING.md one release ahead. Check
+ * api::get_capabilities() before using optional features.
+ *
+ * Every method takes an "options" array. Common keys:
+ * - component (string): your component, for routing, quotas and the usage report. Required for third-party calls.
+ * - userid (int): the user the call is made for. Defaults to the current user; 0 for automatic work.
+ * - context (\context): where the call happens, so per-course and per-activity teacher settings apply.
+ *
+ * @package    local_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class api {
+    /** @var string Version of this integration contract. */
+    public const VERSION = '1.0.0';
+
+    /** @var int Job status: queued. */
+    public const JOB_QUEUED = 0;
+    /** @var int Job status: running. */
+    public const JOB_RUNNING = 1;
+    /** @var int Job status: done. */
+    public const JOB_DONE = 2;
+    /** @var int Job status: failed. */
+    public const JOB_FAILED = 3;
+
+    /**
+     * Whether the suite is switched on and configured.
+     *
+     * @return bool
+     */
+    public static function is_available(): bool {
+        return config::is_enabled() && config::endpoint() !== '';
+    }
+
+    /**
+     * What this installation offers, for feature detection.
+     *
+     * @return array Keys: version, available, local (all inference on private hosts), features (list), models.
+     */
+    public static function get_capabilities(): array {
+        $chat = factory::for_purpose('chat');
+        $vision = factory::for_purpose('vision');
+        return [
+            'version' => self::VERSION,
+            'available' => self::is_available(),
+            'local' => $chat->is_local() && factory::for_purpose('embed')->is_local() && $vision->is_local(),
+            'features' => array_values(array_filter([
+                'query', 'stream', 'search', 'embed', 'complete', 'chat', 'complete_structured', 'jobs', 'tools',
+                $vision->get_model('vision') !== '' ? 'vision' : null,
+            ])),
+            'models' => ['chat' => $chat->get_model('chat'), 'embed' => factory::for_purpose('embed')->get_model('embed'),
+                'vision' => $vision->get_model('vision')],
+        ];
+    }
+
+    /**
+     * Whether AI, or one feature, is switched on in a context (respects teacher settings).
+     *
+     * @param \context $context Context.
+     * @param string $feature Feature name (see local\context_settings::FEATURES) or empty.
+     * @return bool
+     */
+    public static function is_enabled_for(\context $context, string $feature = ''): bool {
+        return self::is_available() && context_settings::is_available($context, $feature);
+    }
+
+    /**
+     * Effective teacher settings in a context (tone, language, guardrails, custom instructions).
+     *
+     * @param \context $context Context.
+     * @return array
+     */
+    public static function get_settings(\context $context): array {
+        return context_settings::resolve($context);
+    }
+
+    /**
+     * Ask a grounded question as a user (retrieval, access checks, tools and memory included).
+     *
+     * @param string $question Question.
+     * @param array $options Keys: userid, courseid, cmid, contextid, mode (tutor, socratic, checkpoint, coach),
+     *                       prompt, remember, component.
+     * @return array Keys: answer, sources, messageid, mode.
+     */
+    public static function query(string $question, array $options = []): array {
+        return (new assistant())->answer($question, $options);
+    }
+
+    /**
+     * Same as query(), streaming events to a callback: sources, token, tool, done.
+     *
+     * @param string $question Question.
+     * @param callable $onevent Receives (string $type, mixed $data).
+     * @param array $options See query().
+     * @return array
+     */
+    public static function stream(string $question, callable $onevent, array $options = []): array {
+        return (new assistant())->answer($question, $options, $onevent);
+    }
+
+    /**
+     * Search the index as a user, with access checks.
+     *
+     * @param string $query Query.
+     * @param array $options Keys: userid, courseid, cmid, limit.
+     * @return array List of label, url, text, score, courseid, cmid.
+     */
+    public static function search(string $query, array $options = []): array {
+        global $USER;
+        self::require_available();
+        $userid = (int)($options['userid'] ?? $USER->id);
+        $collector = new context_collector(null, factory::for_purpose('embed'));
+        $chunks = $collector->collect(
+            $query,
+            $userid,
+            (int)($options['courseid'] ?? 0),
+            (int)($options['cmid'] ?? 0),
+            min(50, max(1, (int)($options['limit'] ?? 10)))
+        );
+        return array_map(fn($c) => ['label' => $c->sourcelabel, 'url' => $c->url, 'text' => $c->chunktext,
+            'score' => (float)$c->score, 'courseid' => (int)$c->courseid, 'cmid' => (int)$c->cmid], $chunks);
+    }
+
+    /**
+     * Embed texts with the site embedding model.
+     *
+     * @param string[] $texts Texts.
+     * @param array $options Keys: component, userid.
+     * @return array<int, float[]>
+     */
+    public static function embed(array $texts, array $options = []): array {
+        return self::call('embed', $options, fn($backend) => ['vectors' => $backend->embed(array_values($texts))])['vectors'];
+    }
+
+    /**
+     * Chat completion with your own messages (no retrieval). Teacher settings are added when a context is given.
+     *
+     * @param array $messages Messages, see backend\backend_interface.
+     * @param array $options Keys: component, userid, context, tools, format, temperature.
+     * @return array Keys: content, tool_calls, model, prompttokens, completiontokens.
+     */
+    public static function chat(array $messages, array $options = []): array {
+        if (!empty($options['context']) && $options['context'] instanceof \context) {
+            $settings = context_settings::resolve($options['context']);
+            if (trim((string)$settings['instructions']) !== '') {
+                array_unshift($messages, ['role' => 'system', 'content' => "Teacher instructions:\n" . $settings['instructions']]);
+            }
+        }
+        $chatoptions = array_intersect_key($options, array_flip(['tools', 'format', 'temperature']));
+        return self::call('chat', $options, fn($backend) => $backend->chat($messages, $chatoptions));
+    }
+
+    /**
+     * Generate text from a prompt.
+     *
+     * @param string $prompt Prompt.
+     * @param array $options Keys: system, component, userid, context, temperature.
+     * @return string
+     */
+    public static function complete(string $prompt, array $options = []): string {
+        $messages = [];
+        if (!empty($options['system'])) {
+            $messages[] = ['role' => 'system', 'content' => (string)$options['system']];
+        }
+        $messages[] = ['role' => 'user', 'content' => $prompt];
+        return trim((string)self::chat($messages, $options)['content']);
+    }
+
+    /**
+     * Generate JSON that follows a schema, decoded.
+     *
+     * @param string $prompt Prompt.
+     * @param array $schema JSON schema of the result (type object).
+     * @param array $options See complete().
+     * @return array
+     * @throws \moodle_exception When the model did not return valid JSON.
+     */
+    public static function complete_structured(string $prompt, array $schema, array $options = []): array {
+        $messages = [];
+        if (!empty($options['system'])) {
+            $messages[] = ['role' => 'system', 'content' => (string)$options['system']];
+        }
+        $messages[] = ['role' => 'user', 'content' => $prompt . "\n\nRespond with JSON only."];
+        $options['format'] = $schema;
+        $options['temperature'] = $options['temperature'] ?? 0.1;
+        $content = (string)self::chat($messages, $options + ['purpose' => 'structured'])['content'];
+        $content = trim(preg_replace('/^\x60{3}(?:json)?\s*|\s*\x60{3}$/', '', trim($content)) ?? $content);
+        $data = json_decode($content, true);
+        if (!is_array($data)) {
+            throw new \moodle_exception('error:structured', 'local_privateai');
+        }
+        return $data;
+    }
+
+    /**
+     * Describe an image with the vision model, for example to draft alt text.
+     *
+     * @param string $image Image bytes (PNG, JPEG, GIF or WebP).
+     * @param string $prompt Instruction.
+     * @param array $options Keys: component, userid, context.
+     * @return string
+     */
+    public static function vision_analyze(string $image, string $prompt, array $options = []): string {
+        $backend = factory::for_purpose('vision', (string)($options['component'] ?? 'local_privateai'));
+        if ($backend->get_model('vision') === '') {
+            throw new \moodle_exception('error:novision', 'local_privateai');
+        }
+        $messages = [['role' => 'user', 'content' => $prompt, 'images' => [base64_encode($image)]]];
+        $result = self::call('vision', $options, fn($b) => $b->chat($messages, ['model' => $b->get_model('vision')]));
+        return trim((string)$result['content']);
+    }
+
+    /**
+     * Queue a background job. Built-in job types: complete, complete_structured, vision_analyze, reindex_course.
+     * Register more with the register_extensions hook.
+     *
+     * @param string $component Calling component.
+     * @param string $jobtype Job type.
+     * @param array $payload Job input (JSON serialisable).
+     * @param \context|null $context Context, defaults to system.
+     * @param array $options Keys: userid (default current user), notify (send a notification when finished).
+     * @return int Job id.
+     */
+    public static function enqueue_job(
+        string $component,
+        string $jobtype,
+        array $payload,
+        ?\context $context = null,
+        array $options = []
+    ): int {
+        global $DB, $USER;
+        self::require_available();
+        $userid = (int)($options['userid'] ?? (isloggedin() ? $USER->id : 0));
+        clients::require_allowed($component, $userid);
+        if (!job\registry::get_handler($jobtype)) {
+            throw new \moodle_exception('error:unknownjob', 'local_privateai', '', s($jobtype));
+        }
+        $context = $context ?? \context_system::instance();
+        $payload['_notify'] = !empty($options['notify']);
+        $now = time();
+        $jobid = (int)$DB->insert_record('local_privateai_jobs', (object)[
+            'component' => $component,
+            'jobtype' => $jobtype,
+            'userid' => $userid,
+            'contextid' => $context->id,
+            'status' => self::JOB_QUEUED,
+            'payload' => json_encode($payload),
+            'attempts' => 0,
+            'timecreated' => $now,
+            'timemodified' => $now,
+        ]);
+        $task = new task\batch_worker();
+        $task->set_custom_data(['jobid' => $jobid]);
+        $task->set_component('local_privateai');
+        \core\task\manager::queue_adhoc_task($task);
+        event\job_queued::create(['objectid' => $jobid, 'context' => $context, 'userid' => helper::actor(),
+            'relateduserid' => $userid ?: null, 'other' => ['component' => $component, 'jobtype' => $jobtype]])->trigger();
+        return $jobid;
+    }
+
+    /**
+     * A job with decoded payload and result.
+     *
+     * @param int $jobid Job id.
+     * @return \stdClass|null
+     */
+    public static function get_job(int $jobid): ?\stdClass {
+        global $DB;
+        $job = $DB->get_record('local_privateai_jobs', ['id' => $jobid]);
+        if (!$job) {
+            return null;
+        }
+        foreach (['id', 'userid', 'contextid', 'status', 'attempts', 'timecreated', 'timemodified'] as $field) {
+            $job->$field = (int)$job->$field;
+        }
+        $job->payload = json_decode((string)$job->payload, true) ?: [];
+        $job->result = $job->result !== null ? json_decode((string)$job->result, true) : null;
+        return $job;
+    }
+
+    /**
+     * Run a backend call with availability checks, quotas and usage logging.
+     *
+     * @param string $purpose chat, embed or vision.
+     * @param array $options Options with component, userid, context.
+     * @param callable $call Receives the backend and returns the result array.
+     * @return array
+     */
+    private static function call(string $purpose, array $options, callable $call): array {
+        global $USER;
+        self::require_available();
+        $component = (string)($options['component'] ?? 'local_privateai');
+        $userid = (int)($options['userid'] ?? (isloggedin() ? $USER->id : 0));
+        $context = ($options['context'] ?? null) instanceof \context ? $options['context'] : null;
+        if ($context && $context->get_course_context(false) && !context_settings::is_available($context)) {
+            throw new \moodle_exception('error:notavailablehere', 'local_privateai');
+        }
+        clients::require_allowed($component, $userid);
+        $backend = factory::for_purpose($purpose, $component);
+        $start = microtime(true);
+        $logpurpose = (string)($options['purpose'] ?? $purpose);
+        try {
+            $result = $call($backend);
+        } catch (\Throwable $e) {
+            clients::log(
+                $component,
+                $logpurpose,
+                $userid,
+                $context ? (int)$context->id : 0,
+                $backend->get_id(),
+                $backend->get_model($purpose),
+                [],
+                $start,
+                false
+            );
+            throw $e;
+        }
+        clients::log(
+            $component,
+            $logpurpose,
+            $userid,
+            $context ? (int)$context->id : 0,
+            $backend->get_id(),
+            $backend->get_model($purpose),
+            $result,
+            $start,
+            true
+        );
+        return $result;
+    }
+
+    /**
+     * Throw when the suite is off.
+     */
+    private static function require_available(): void {
+        if (!self::is_available()) {
+            throw new \moodle_exception('error:disabled', 'local_privateai');
+        }
+    }
+}

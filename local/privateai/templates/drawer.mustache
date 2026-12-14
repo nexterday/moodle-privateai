@@ -1,0 +1,42 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/drawer
+
+    Floating launcher and side panel with the assistant on course pages.
+
+    Context variables required for this template:
+    * See local_privateai/chat.
+
+    Example context (json):
+    {
+        "uniqid": "lpai2", "courseid": 2, "cmid": 7, "contextid": 30, "attemptid": 0,
+        "assistantname": "Study Buddy", "welcome": "Hi! Ask me about this page.",
+        "suggestions": [{"text": "Explain this page simply"}], "socratic": true, "defaultsocratic": false,
+        "studytools": true, "streaming": true, "local": true, "fullpageurl": "#", "configureurl": "#", "canconfigure": false
+    }
+}}
+<div class="local-privateai local-privateai-drawer" data-region="local-privateai-drawer">
+    <button type="button" class="btn btn-primary local-privateai-launcher" data-action="toggle-drawer"
+        aria-expanded="false" aria-controls="{{uniqid}}-panel">
+        {{#pix}}i/messagecontentaudio, core{{/pix}}
+        <span class="local-privateai-launcher-label">{{#str}}drawer:open, local_privateai, {{assistantname}}{{/str}}</span>
+    </button>
+    <div class="local-privateai-panel" id="{{uniqid}}-panel" data-region="panel" hidden>
+        {{> local_privateai/chat }}
+    </div>
+</div>

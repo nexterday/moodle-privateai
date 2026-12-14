@@ -1,0 +1,102 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/insights
+
+    Anonymous AI usage insights of a course.
+
+    Example context (json):
+    {
+        "periods": [{"url": "#", "label": "Last 30 days", "active": true}],
+        "stats": [{"label": "Questions asked", "value": 412}, {"label": "Learners", "value": 57}],
+        "perday": [{"day": "14 December", "count": 12, "percent": 60}],
+        "modes": [{"label": "Tutor", "count": 300}], "hasmodes": true,
+        "details": true, "minlearners": 3,
+        "terms": [{"term": "standardabweichung", "count": 14, "percent": 100}], "hasterms": true,
+        "gaps": [{"text": "Wann ist die Klausur zur Statistik?"}], "hasgaps": true,
+        "usage": [{"purpose": "chat", "calls": 400, "time": "4 secs"}], "hasusage": true,
+        "settingsurl": "#"
+    }
+}}
+<div class="local-privateai local-privateai-insights">
+    <p>{{#str}} insights:intro, local_privateai, {{minlearners}} {{/str}}</p>
+    <nav class="mb-3" aria-label="{{#str}} insights:period, local_privateai {{/str}}">
+        {{#periods}}
+        <a class="btn btn-sm {{#active}}btn-primary{{/active}}{{^active}}btn-outline-secondary{{/active}} me-1" href="{{url}}" {{#active}}aria-current="page"{{/active}}>{{label}}</a>
+        {{/periods}}
+    </nav>
+
+    <div class="local-privateai-stats">
+        {{#stats}}
+        <div class="local-privateai-stat"><span class="local-privateai-stat-value">{{value}}</span>{{label}}</div>
+        {{/stats}}
+    </div>
+
+    <h3 class="h5 mt-4">{{#str}} insights:perday, local_privateai {{/str}}</h3>
+    <table class="table table-sm local-privateai-bars">
+        <caption class="visually-hidden">{{#str}} insights:perday, local_privateai {{/str}}</caption>
+        <thead><tr><th scope="col">{{#str}} insights:day, local_privateai {{/str}}</th><th scope="col">{{#str}} insights:questions, local_privateai {{/str}}</th></tr></thead>
+        <tbody>
+            {{#perday}}
+            <tr>
+                <th scope="row" class="fw-normal">{{day}}</th>
+                <td><span class="local-privateai-bar" style="width: {{percent}}%"></span> {{count}}</td>
+            </tr>
+            {{/perday}}
+        </tbody>
+    </table>
+
+    {{#hasmodes}}
+    <h3 class="h5 mt-4">{{#str}} insights:modes, local_privateai {{/str}}</h3>
+    <ul>{{#modes}}<li>{{label}}: {{count}}</li>{{/modes}}</ul>
+    {{/hasmodes}}
+
+    {{^details}}
+    <div class="alert alert-info">{{#str}} insights:toofew, local_privateai, {{minlearners}} {{/str}}</div>
+    {{/details}}
+    {{#details}}
+    <h3 class="h5 mt-4">{{#str}} insights:terms, local_privateai {{/str}}</h3>
+    {{#hasterms}}
+    <table class="table table-sm local-privateai-bars">
+        <caption class="visually-hidden">{{#str}} insights:terms, local_privateai {{/str}}</caption>
+        <thead><tr><th scope="col">{{#str}} insights:term, local_privateai {{/str}}</th><th scope="col">{{#str}} insights:learners, local_privateai {{/str}}</th></tr></thead>
+        <tbody>
+            {{#terms}}
+            <tr><th scope="row" class="fw-normal">{{term}}</th><td><span class="local-privateai-bar" style="width: {{percent}}%"></span> {{count}}</td></tr>
+            {{/terms}}
+        </tbody>
+    </table>
+    {{/hasterms}}
+    {{^hasterms}}<p>{{#str}} insights:noterms, local_privateai {{/str}}</p>{{/hasterms}}
+
+    {{#hasgaps}}
+    <h3 class="h5 mt-4">{{#str}} insights:gaps, local_privateai {{/str}}</h3>
+    <p>{{#str}} insights:gapsintro, local_privateai {{/str}}</p>
+    <ul>{{#gaps}}<li>{{text}}</li>{{/gaps}}</ul>
+    {{/hasgaps}}
+    {{/details}}
+
+    {{#hasusage}}
+    <h3 class="h5 mt-4">{{#str}} insights:usage, local_privateai {{/str}}</h3>
+    <table class="table table-sm">
+        <thead><tr><th scope="col">{{#str}} insights:purpose, local_privateai {{/str}}</th><th scope="col">{{#str}} insights:calls, local_privateai {{/str}}</th><th scope="col">{{#str}} insights:avgtime, local_privateai {{/str}}</th></tr></thead>
+        <tbody>{{#usage}}<tr><td>{{purpose}}</td><td>{{calls}}</td><td>{{time}}</td></tr>{{/usage}}</tbody>
+    </table>
+    {{/hasusage}}
+
+    <p class="mt-4"><a href="{{settingsurl}}">{{#str}} insights:settingslink, local_privateai {{/str}}</a></p>
+</div>

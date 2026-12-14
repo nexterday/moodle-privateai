@@ -1,0 +1,303 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_privateai\privacy;
+
+use core_privacy\local\metadata\collection;
+use core_privacy\local\request\approved_contextlist;
+use core_privacy\local\request\approved_userlist;
+use core_privacy\local\request\contextlist;
+use core_privacy\local\request\userlist;
+use core_privacy\local\request\writer;
+use local_privateai\db_manager;
+
+/**
+ * Privacy provider.
+ *
+ * Conversations are stored per course (course context) or for "all my courses" (user context). Jobs and usage
+ * records are stored in the context they were made in. Index chunks linked to a user (private grade summaries,
+ * forum discussions they started) are stored per course.
+ *
+ * @package    local_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class provider implements
+    \core_privacy\local\metadata\provider,
+    \core_privacy\local\request\core_userlist_provider,
+    \core_privacy\local\request\plugin\provider {
+    #[\Override]
+    public static function get_metadata(collection $collection): collection {
+        $collection->add_database_table('local_privateai_messages', [
+            'userid' => 'privacy:metadata:messages:userid',
+            'courseid' => 'privacy:metadata:messages:courseid',
+            'role' => 'privacy:metadata:messages:role',
+            'mode' => 'privacy:metadata:messages:mode',
+            'content' => 'privacy:metadata:messages:content',
+            'sources' => 'privacy:metadata:messages:sources',
+            'timecreated' => 'privacy:metadata:messages:timecreated',
+        ], 'privacy:metadata:messages');
+        $collection->add_database_table('local_privateai_jobs', [
+            'userid' => 'privacy:metadata:jobs:userid',
+            'component' => 'privacy:metadata:jobs:component',
+            'jobtype' => 'privacy:metadata:jobs:jobtype',
+            'payload' => 'privacy:metadata:jobs:payload',
+            'result' => 'privacy:metadata:jobs:result',
+            'timecreated' => 'privacy:metadata:jobs:timecreated',
+        ], 'privacy:metadata:jobs');
+        $collection->add_database_table('local_privateai_usage', [
+            'userid' => 'privacy:metadata:usage:userid',
+            'component' => 'privacy:metadata:usage:component',
+            'purpose' => 'privacy:metadata:usage:purpose',
+            'model' => 'privacy:metadata:usage:model',
+            'timecreated' => 'privacy:metadata:usage:timecreated',
+        ], 'privacy:metadata:usage');
+        $collection->add_database_table('local_privateai_chunks', [
+            'userid' => 'privacy:metadata:chunks:userid',
+            'courseid' => 'privacy:metadata:chunks:courseid',
+            'sourcelabel' => 'privacy:metadata:chunks:sourcelabel',
+            'chunktext' => 'privacy:metadata:chunks:chunktext',
+        ], 'privacy:metadata:chunks');
+        $collection->add_database_table('local_privateai_ctxcfg', [
+            'usermodified' => 'privacy:metadata:ctxcfg:usermodified',
+            'timemodified' => 'privacy:metadata:ctxcfg:timemodified',
+        ], 'privacy:metadata:ctxcfg');
+        $collection->add_database_table('local_privateai_conns', [
+            'usermodified' => 'privacy:metadata:conns:usermodified',
+            'timemodified' => 'privacy:metadata:conns:timemodified',
+        ], 'privacy:metadata:conns');
+        $collection->add_external_location_link('aiserver', [
+            'question' => 'privacy:metadata:aiserver:question',
+            'history' => 'privacy:metadata:aiserver:history',
+            'material' => 'privacy:metadata:aiserver:material',
+        ], 'privacy:metadata:aiserver');
+        return $collection;
+    }
+
+    #[\Override]
+    public static function get_contexts_for_userid(int $userid): contextlist {
+        $list = new contextlist();
+        $params = ['u1' => $userid, 'u2' => $userid, 'u3' => $userid, 'u4' => $userid, 'u5' => $userid, 'u6' => $userid,
+            'course' => CONTEXT_COURSE, 'course2' => CONTEXT_COURSE, 'user' => CONTEXT_USER, 'site' => (int)SITEID];
+        $list->add_from_sql("SELECT ctx.id FROM {context} ctx
+            JOIN {local_privateai_messages} m ON m.courseid = ctx.instanceid AND ctx.contextlevel = :course
+            WHERE m.userid = :u1 AND m.courseid <> :site", $params);
+        $list->add_from_sql("SELECT ctx.id FROM {context} ctx
+            JOIN {local_privateai_messages} m ON m.userid = ctx.instanceid AND ctx.contextlevel = :user
+            WHERE m.userid = :u2 AND (m.courseid = 0 OR m.courseid = :site)", $params);
+        $list->add_from_sql('SELECT contextid FROM {local_privateai_jobs} WHERE userid = :u3', $params);
+        $list->add_from_sql('SELECT contextid FROM {local_privateai_usage} WHERE userid = :u4 AND contextid > 0', $params);
+        $list->add_from_sql("SELECT ctx.id FROM {context} ctx
+            JOIN {local_privateai_chunks} c ON c.courseid = ctx.instanceid AND ctx.contextlevel = :course2
+            WHERE c.userid = :u5", $params);
+        $list->add_from_sql('SELECT contextid FROM {local_privateai_ctxcfg} WHERE usermodified = :u6', $params);
+        return $list;
+    }
+
+    #[\Override]
+    public static function get_users_in_context(userlist $userlist): void {
+        $context = $userlist->get_context();
+        if ($context->contextlevel == CONTEXT_COURSE) {
+            $params = ['courseid' => $context->instanceid];
+            $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_messages} WHERE courseid = :courseid', $params);
+            $userlist->add_from_sql(
+                'userid',
+                'SELECT userid FROM {local_privateai_chunks} WHERE courseid = :courseid AND userid > 0',
+                $params
+            );
+        } else if ($context->contextlevel == CONTEXT_USER) {
+            $userlist->add_from_sql(
+                'userid',
+                'SELECT userid FROM {local_privateai_messages}
+                WHERE userid = :userid AND (courseid = 0 OR courseid = :site)',
+                ['userid' => $context->instanceid, 'site' => (int)SITEID]
+            );
+        }
+        $params = ['contextid' => $context->id];
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_jobs} WHERE contextid = :contextid', $params);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_usage} WHERE contextid = :contextid', $params);
+        $userlist->add_from_sql(
+            'usermodified',
+            'SELECT usermodified FROM {local_privateai_ctxcfg} WHERE contextid = :contextid',
+            $params
+        );
+    }
+
+    #[\Override]
+    public static function export_user_data(approved_contextlist $contextlist): void {
+        global $DB;
+        $userid = (int)$contextlist->get_user()->id;
+        $subcontext = [get_string('pluginname', 'local_privateai')];
+        foreach ($contextlist->get_contexts() as $context) {
+            $courseid = self::courseid_for($context, $userid);
+            if ($courseid !== null) {
+                $select = 'userid = :userid AND ' . ($courseid ? 'courseid = :courseid' : '(courseid = 0 OR courseid = :courseid)');
+                $messages = $DB->get_records_select(
+                    'local_privateai_messages',
+                    $select,
+                    ['userid' => $userid, 'courseid' => $courseid ?: (int)SITEID],
+                    'timecreated, id'
+                );
+                if ($messages) {
+                    writer::with_context($context)->export_data(array_merge(
+                        $subcontext,
+                        [get_string('privacy:conversation', 'local_privateai')]
+                    ), (object)['messages' => array_map(
+                        fn($m) => [
+                        'role' => $m->role, 'mode' => $m->mode, 'content' => $m->content,
+                        'sources' => json_decode((string)$m->sources, true) ?: [],
+                        'timecreated' => \core_privacy\local\request\transform::datetime($m->timecreated)],
+                        array_values($messages)
+                    )]);
+                }
+                if ($courseid) {
+                    $chunks = array_filter(
+                        db_manager::get_store()->get_user_chunks($userid),
+                        fn($c) => (int)$c->courseid === $courseid
+                    );
+                    if ($chunks) {
+                        writer::with_context($context)->export_data(array_merge(
+                            $subcontext,
+                            [get_string('privacy:index', 'local_privateai')]
+                        ), (object)['chunks' => array_map(fn($c) => [
+                                'source' => $c->sourcelabel, 'text' => $c->chunktext], array_values($chunks))]);
+                    }
+                }
+            }
+            $jobs = $DB->get_records('local_privateai_jobs', ['userid' => $userid, 'contextid' => $context->id], 'id');
+            if ($jobs) {
+                writer::with_context($context)->export_data(
+                    array_merge($subcontext, [get_string('privacy:jobs', 'local_privateai')]),
+                    (object)['jobs' => array_map(
+                        fn($j) => ['component' => $j->component, 'jobtype' => $j->jobtype,
+                        'payload' => $j->payload, 'result' => $j->result,
+                        'timecreated' => \core_privacy\local\request\transform::datetime($j->timecreated)],
+                        array_values($jobs)
+                    )]
+                );
+            }
+            $usage = $DB->get_records(
+                'local_privateai_usage',
+                ['userid' => $userid, 'contextid' => $context->id],
+                'id',
+                'id, component, purpose, model, timecreated'
+            );
+            if ($usage) {
+                writer::with_context($context)->export_data(
+                    array_merge($subcontext, [get_string('privacy:usage', 'local_privateai')]),
+                    (object)['usage' => array_map(
+                        fn($u) => ['component' => $u->component, 'purpose' => $u->purpose,
+                        'model' => $u->model, 'timecreated' => \core_privacy\local\request\transform::datetime($u->timecreated)],
+                        array_values($usage)
+                    )]
+                );
+            }
+        }
+    }
+
+    /**
+     * Course id whose conversation belongs to a context: course id, 0 for the user's own context, null otherwise.
+     *
+     * @param \context $context Context.
+     * @param int $userid User id.
+     * @return int|null
+     */
+    private static function courseid_for(\context $context, int $userid): ?int {
+        if ($context->contextlevel == CONTEXT_COURSE) {
+            return (int)$context->instanceid;
+        }
+        if ($context->contextlevel == CONTEXT_USER && (int)$context->instanceid === $userid) {
+            return 0;
+        }
+        return null;
+    }
+
+    #[\Override]
+    public static function delete_data_for_all_users_in_context(\context $context): void {
+        global $DB;
+        if ($context->contextlevel == CONTEXT_COURSE) {
+            $DB->delete_records('local_privateai_messages', ['courseid' => $context->instanceid]);
+            self::delete_chunks(['courseid' => (int)$context->instanceid], true);
+        } else if ($context->contextlevel == CONTEXT_USER) {
+            $DB->delete_records_select(
+                'local_privateai_messages',
+                'userid = :u AND (courseid = 0 OR courseid = :s)',
+                ['u' => $context->instanceid, 's' => (int)SITEID]
+            );
+        }
+        $DB->delete_records('local_privateai_jobs', ['contextid' => $context->id]);
+        $DB->delete_records('local_privateai_usage', ['contextid' => $context->id]);
+        $DB->set_field('local_privateai_ctxcfg', 'usermodified', 0, ['contextid' => $context->id]);
+    }
+
+    #[\Override]
+    public static function delete_data_for_user(approved_contextlist $contextlist): void {
+        $userid = (int)$contextlist->get_user()->id;
+        foreach ($contextlist->get_contexts() as $context) {
+            self::delete_user_in_context($context, $userid);
+        }
+    }
+
+    #[\Override]
+    public static function delete_data_for_users(approved_userlist $userlist): void {
+        $context = $userlist->get_context();
+        foreach ($userlist->get_userids() as $userid) {
+            self::delete_user_in_context($context, (int)$userid);
+        }
+    }
+
+    /**
+     * Delete one user's data in one context.
+     *
+     * @param \context $context Context.
+     * @param int $userid User id.
+     */
+    private static function delete_user_in_context(\context $context, int $userid): void {
+        global $DB;
+        $courseid = self::courseid_for($context, $userid);
+        if ($courseid) {
+            $DB->delete_records('local_privateai_messages', ['userid' => $userid, 'courseid' => $courseid]);
+            self::delete_chunks(['courseid' => $courseid, 'userid' => $userid], false);
+        } else if ($courseid === 0) {
+            $DB->delete_records_select(
+                'local_privateai_messages',
+                'userid = :u AND (courseid = 0 OR courseid = :s)',
+                ['u' => $userid, 's' => (int)SITEID]
+            );
+        }
+        $DB->delete_records('local_privateai_jobs', ['userid' => $userid, 'contextid' => $context->id]);
+        $DB->delete_records('local_privateai_usage', ['userid' => $userid, 'contextid' => $context->id]);
+        $DB->set_field('local_privateai_ctxcfg', 'usermodified', 0, ['contextid' => $context->id, 'usermodified' => $userid]);
+    }
+
+    /**
+     * Delete user-linked chunks from the store.
+     *
+     * @param array $conditions Conditions with courseid and optionally userid.
+     * @param bool $alllinked Delete chunks linked to any person in the course; course content without a person stays.
+     */
+    private static function delete_chunks(array $conditions, bool $alllinked): void {
+        $store = db_manager::get_store();
+        if ($alllinked) {
+            $store->delete_user_linked((int)$conditions['courseid']);
+            return;
+        }
+        $store->delete_where($conditions);
+    }
+}
