@@ -1,0 +1,156 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_privateai;
+
+use local_privateai\hook\register_extensions;
+use local_privateai\local\context_settings;
+
+/**
+ * Hook listeners.
+ *
+ * @package    local_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+final class hook_callbacks {
+    /** @var string[] Page types where the assistant never appears (assessments in progress and similar). */
+    private const EXCLUDED_PAGETYPES = ['mod-quiz-attempt', 'mod-quiz-summary', 'mod-quiz-startattempt',
+        'mod-assign-editsubmission',
+        'login-index', 'admin-', 'local-privateai-'];
+
+    /** @var string[] Layouts without the assistant. */
+    private const EXCLUDED_LAYOUTS = ['secure', 'embedded', 'popup', 'print', 'maintenance', 'redirect', 'frametop'];
+
+    /**
+     * Add the assistant drawer, the quiz review coach button and checkpoint support to course pages.
+     *
+     * @param \core\hook\output\before_footer_html_generation $hook Hook.
+     */
+    public static function before_footer_html_generation(\core\hook\output\before_footer_html_generation $hook): void {
+        global $PAGE, $USER;
+        if (
+            during_initial_install() || !config::is_enabled() || !isloggedin() || isguestuser()
+                || !config::get('showdrawer', 1)
+        ) {
+            return;
+        }
+        if (in_array($PAGE->pagelayout, self::EXCLUDED_LAYOUTS, true)) {
+            return;
+        }
+        foreach (self::EXCLUDED_PAGETYPES as $excluded) {
+            if (str_starts_with((string)$PAGE->pagetype, $excluded)) {
+                return;
+            }
+        }
+        try {
+            $data = self::drawer_data($PAGE, (int)$USER->id);
+        } catch (\Throwable $e) {
+            debugging('local_privateai: drawer not added: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            return;
+        }
+        if ($data === null) {
+            return;
+        }
+        $output = $hook->renderer;
+        $hook->add_html($output->render_from_template('local_privateai/drawer', $data));
+        $PAGE->requires->js_call_amd('local_privateai/drawer', 'init');
+    }
+
+    /**
+     * Template context for the drawer on the current page, or null when it should not show.
+     *
+     * @param \moodle_page $page Page.
+     * @param int $userid User id.
+     * @return array|null
+     */
+    public static function drawer_data(\moodle_page $page, int $userid): ?array {
+        $course = $page->course;
+        $courseid = (int)($course->id ?? 0);
+        $context = $page->context;
+        $cmid = $page->cm ? (int)$page->cm->id : 0;
+        if ($courseid && $courseid !== (int)SITEID) {
+            $coursecontext = \context_course::instance($courseid);
+            if (!has_capability('local/privateai:use', $coursecontext)) {
+                return null;
+            }
+            $settingscontext = $cmid ? \context_module::instance($cmid) : $coursecontext;
+            if (!context_settings::is_available($settingscontext, 'chat')) {
+                return null;
+            }
+        } else if (
+            config::get('drawerdashboard', 1) && in_array($page->pagetype, ['my-index', 'site-index', 'course-index',
+                'course-index-category', 'my-courses', 'calendar-view', 'grade-report-overview-index'], true)
+        ) {
+            if (!context_collector::get_accessible_course_ids($userid)) {
+                return null;
+            }
+            $courseid = 0;
+            $cmid = 0;
+            $settingscontext = \context_system::instance();
+        } else {
+            return null;
+        }
+        $settings = context_settings::resolve($settingscontext);
+        $attemptid = 0;
+        if ($page->pagetype === 'mod-quiz-review' && !empty($settings['feature_quizcoach'])) {
+            $attemptid = optional_param('attempt', 0, PARAM_INT);
+        }
+        $suggestions = array_values(array_filter(array_map('trim', preg_split('/\R/', (string)$settings['suggestions']) ?: [])));
+        if (!$suggestions) {
+            $suggestions = $cmid
+                ? [get_string('suggest:explainpage', 'local_privateai'), get_string('suggest:keypoints', 'local_privateai')]
+                : [get_string('suggest:deadlines', 'local_privateai'), get_string('suggest:startwhere', 'local_privateai')];
+        }
+        $name = trim((string)$settings['assistantname']) ?: get_string('assistantdefaultname', 'local_privateai');
+        $studytools = $courseid && !empty($settings['feature_studytools']);
+        return [
+            'uniqid' => \html_writer::random_id('lpai'),
+            'courseid' => $courseid,
+            'cmid' => $cmid,
+            'contextid' => (int)$page->context->id,
+            'attemptid' => $attemptid,
+            'assistantname' => format_string($name),
+            'welcome' => trim((string)$settings['welcome']) !== '' ? format_text((string)$settings['welcome'], FORMAT_PLAIN)
+                : get_string('drawer:welcome', 'local_privateai', format_string($name)),
+            'suggestions' => array_map(fn($s) => ['text' => $s], array_slice($suggestions, 0, 4)),
+            'socratic' => !empty($settings['feature_socratic']),
+            'defaultsocratic' => $settings['defaultmode'] === 'socratic',
+            'studytools' => $studytools,
+            'streaming' => (bool)config::get('streaming', 1),
+            'fullpageurl' => (new \moodle_url('/local/privateai/index.php', $courseid ? ['courseid' => $courseid]
+                : []))->out(false),
+            'canconfigure' => $courseid && has_capability('local/privateai:configure', $context),
+            'configureurl' => $courseid ? (new \moodle_url(
+                '/local/privateai/course_settings.php',
+                ['contextid' => $settingscontext->id]
+            ))->out(false) : '',
+            'local' => backend\factory::for_purpose('chat')->is_local(),
+        ];
+    }
+
+    /**
+     * Register the built-in extensions.
+     *
+     * @param register_extensions $hook Hook.
+     */
+    public static function register_extensions(register_extensions $hook): void {
+        $hook->add_source_provider(new source\book_provider());
+    }
+}

@@ -1,0 +1,31 @@
+<!--
+This file is part of Moodle - https://moodle.org/
+@package    local_privateai
+@copyright  2026 Nexterday {@link https://github.com/Nexterday}
+@author     Nexterday
+@license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+-->
+
+# Upgrading notes for plugin developers
+
+This file lists changes to the public API of `local_privateai`: the `\local_privateai\api` class, the
+`register_extensions` hook and its interfaces, and the `local_privateai_*` web services. The API
+follows semantic versioning through `\local_privateai\api::VERSION`.
+
+Deprecations are announced here one minor release before removal and marked with
+`\core\attribute\deprecated`, so calls show a debugging message on developer sites.
+
+## 1.0.0
+
+First public API.
+
+- `\local_privateai\api`: `is_available`, `get_capabilities`, `is_enabled_for`, `get_settings`,
+  `query`, `stream`, `search`, `embed`, `chat`, `complete`, `complete_structured`, `vision_analyze`,
+  `enqueue_job`, `get_job`.
+- Hook `\local_privateai\hook\register_extensions` with `add_client`, `add_source_provider`,
+  `add_tool` and `add_job_handler`.
+- Interfaces `\local_privateai\source\provider_interface`, `\local_privateai\tool\tool_interface`,
+  `\local_privateai\job\handler_interface`, value class `\local_privateai\source\document`.
+- Web services `local_privateai_ask`, `local_privateai_clear_conversation`,
+  `local_privateai_study_tool`, `local_privateai_explain_attempt`, `local_privateai_generate_quiz_xml`,
+  `local_privateai_get_job`, `local_privateai_admin_check`.

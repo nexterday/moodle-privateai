@@ -1,0 +1,102 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/dashboard
+
+    Health dashboard for administrators.
+
+    Context variables required for this template:
+    * needssetup, setupurl, needsrebuild - Banners.
+    * checks - List of {name, status, ok, message, fix}.
+    * stats - List of {label, value}.
+    * breakdown - List of {type, count, percent}.
+    * lastrun, backend, host, sesskey, actionurl - Details.
+    * links - List of {url, label}.
+
+    Example context (json):
+    {
+        "needssetup": false, "setupurl": "#", "needsrebuild": false,
+        "checks": [{"name": "AI server", "status": "ok", "ok": true, "message": "Reachable in 12 ms", "fix": ""}],
+        "stats": [{"label": "Indexed chunks", "value": 15230}],
+        "breakdown": [{"type": "page", "count": 1200, "percent": 40}], "hasbreakdown": true,
+        "lastrun": "", "backend": "Moodle database", "host": "moodle-cron-01", "sesskey": "x", "actionurl": "#",
+        "links": [{"url": "#", "label": "All settings"}]
+    }
+}}
+<div class="local-privateai local-privateai-dashboard">
+    {{#needssetup}}
+    <div class="alert alert-info d-flex align-items-center justify-content-between flex-wrap">
+        <span>{{#str}}dashboard:setupfirst, local_privateai{{/str}}</span>
+        <a class="btn btn-primary" href="{{setupurl}}">{{#str}}setup:start, local_privateai{{/str}}</a>
+    </div>
+    {{/needssetup}}
+    {{#needsrebuild}}
+    <div class="alert alert-warning">{{#str}}dashboard:needsrebuild, local_privateai{{/str}}</div>
+    {{/needsrebuild}}
+
+    <div class="local-privateai-stats">
+        {{#stats}}
+        <div class="local-privateai-stat"><span class="local-privateai-stat-value">{{value}}</span>{{label}}</div>
+        {{/stats}}
+    </div>
+
+    <h3 class="h4">{{#str}}dashboard:checks, local_privateai{{/str}}</h3>
+    <div class="mb-4">
+        {{#checks}}
+        <div class="local-privateai-check">
+            <span class="local-privateai-dot local-privateai-dot-{{status}}" aria-hidden="true"></span>
+            <div>
+                <strong>{{name}}</strong>
+                <span class="visually-hidden">{{status}}</span>
+                <div>{{message}}</div>
+                {{#fix}}<div class="small mt-1"><strong>{{#str}}dashboard:howtofix, local_privateai{{/str}}</strong> {{fix}}</div>{{/fix}}
+            </div>
+        </div>
+        {{/checks}}
+    </div>
+
+    <div class="mb-4">
+        <button type="button" class="btn btn-secondary" data-action="lpai-ping">{{#str}}dashboard:latency, local_privateai{{/str}}</button>
+        <input type="hidden" name="endpoint" value="">
+        <div class="local-privateai-result" data-region="lpai-result" role="status" aria-live="polite"></div>
+    </div>
+
+    <h3 class="h4">{{#str}}dashboard:index, local_privateai{{/str}}</h3>
+    <p>{{#str}}dashboard:backendis, local_privateai, {{backend}}{{/str}} {{lastrun}}</p>
+    {{#hasbreakdown}}
+    <table class="table table-sm generaltable">
+        <thead><tr><th scope="col">{{#str}}dashboard:sourcetype, local_privateai{{/str}}</th><th scope="col">{{#str}}dashboard:chunks, local_privateai{{/str}}</th><th scope="col"><span class="visually-hidden">%</span></th></tr></thead>
+        <tbody>
+        {{#breakdown}}
+        <tr><td>{{type}}</td><td>{{count}}</td><td class="w-50"><div class="local-privateai-bar" style="width: {{percent}}%"></div></td></tr>
+        {{/breakdown}}
+        </tbody>
+    </table>
+    {{/hasbreakdown}}
+    {{^hasbreakdown}}<p>{{#str}}dashboard:empty, local_privateai{{/str}}</p>{{/hasbreakdown}}
+
+    <form method="post" action="{{actionurl}}" class="d-flex flex-wrap mb-4">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <button type="submit" name="action" value="indexnow" class="btn btn-primary me-2">{{#str}}dashboard:indexnow, local_privateai{{/str}}</button>
+        <button type="submit" name="action" value="rebuild" class="btn btn-outline-danger me-2">{{#str}}dashboard:rebuild, local_privateai{{/str}}</button>
+        <button type="submit" name="action" value="purgecache" class="btn btn-outline-secondary">{{#str}}dashboard:purgecache, local_privateai{{/str}}</button>
+    </form>
+    <p class="small">{{#str}}dashboard:host, local_privateai, {{host}}{{/str}}</p>
+    <ul class="list-inline">
+        {{#links}}<li class="list-inline-item"><a href="{{url}}">{{label}}</a></li>{{/links}}
+    </ul>
+</div>

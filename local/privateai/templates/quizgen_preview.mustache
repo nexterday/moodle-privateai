@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/quizgen_preview
+
+    Preview of generated draft questions with download and import links.
+
+    Example context (json):
+    {
+        "count": 1,
+        "downloadurl": "#",
+        "importurl": "#",
+        "questions": [{
+            "number": 1, "text": "Welche Aussage über den Median ist richtig?", "type": "Multiple choice",
+            "hasoptions": true,
+            "options": [{"text": "Er ist robust gegen Ausreißer", "correct": true}, {"text": "Er ist immer gleich dem Mittelwert", "correct": false}],
+            "answer": "", "explanation": "Der Median hängt nur von der Reihenfolge ab."
+        }]
+    }
+}}
+<section class="local-privateai-quizgen card mb-4" aria-labelledby="local-privateai-quizgen-title">
+    <div class="card-body">
+        <h3 id="local-privateai-quizgen-title" class="h5">{{#str}} quizgen:preview, local_privateai, {{count}} {{/str}}</h3>
+        <p class="local-privateai-muted">{{#str}} quizgen:reviewnote, local_privateai {{/str}}</p>
+        <ol class="local-privateai-quizgen-list">
+            {{#questions}}
+            <li class="mb-3">
+                <div><span class="badge text-bg-secondary me-2">{{type}}</span>{{text}}</div>
+                {{#hasoptions}}
+                <ul class="mt-1">
+                    {{#options}}
+                    <li>{{text}}{{#correct}} <strong>({{#str}} quizgen:correct, local_privateai {{/str}})</strong>{{/correct}}</li>
+                    {{/options}}
+                </ul>
+                {{/hasoptions}}
+                {{#answer}}<div class="mt-1">{{#str}} quizgen:answer, local_privateai {{/str}}: <strong>{{answer}}</strong></div>{{/answer}}
+                {{#explanation}}<div class="local-privateai-muted small">{{explanation}}</div>{{/explanation}}
+            </li>
+            {{/questions}}
+        </ol>
+        <a class="btn btn-primary me-2" href="{{downloadurl}}">{{#str}} quizgen:download, local_privateai {{/str}}</a>
+        <a class="btn btn-secondary" href="{{importurl}}">{{#str}} quizgen:import, local_privateai {{/str}}</a>
+    </div>
+</section>

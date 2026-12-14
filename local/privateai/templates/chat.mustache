@@ -1,0 +1,118 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/chat
+
+    Chat panel used by the full page assistant and the course drawer.
+
+    Classes required for JS:
+    * none; JS uses data-region and data-action attributes.
+
+    Context variables required for this template:
+    * uniqid - Unique element id.
+    * courseid, cmid, contextid, attemptid - Scope.
+    * assistantname - Assistant name.
+    * welcome - Welcome text (HTML, already formatted).
+    * suggestions - List of {text}.
+    * socratic, defaultsocratic, studytools, streaming, local, fullpage - Flags.
+    * courses - List of {id, name, selected} (full page only).
+    * history - List of {isuser, html, sources}.
+    * fullpageurl, configureurl, canconfigure - Links.
+
+    Example context (json):
+    {
+        "uniqid": "lpai1", "courseid": 2, "cmid": 0, "contextid": 20, "attemptid": 0,
+        "assistantname": "Study Buddy", "welcome": "Hi Lena, ask me anything about Grundlagen der Statistik.",
+        "suggestions": [{"text": "What is due this week?"}, {"text": "Explain standard deviation"}],
+        "socratic": true, "defaultsocratic": false, "studytools": true, "streaming": true, "local": true,
+        "fullpage": true, "courses": [{"id": 2, "name": "Grundlagen der Statistik", "selected": true}],
+        "history": [], "hashistory": false, "fullpageurl": "#", "configureurl": "#", "canconfigure": true
+    }
+}}
+<section class="local-privateai local-privateai-chat {{#fullpage}}local-privateai-chat-fullpage{{/fullpage}}" id="{{uniqid}}"
+    data-region="local-privateai-chat" data-courseid="{{courseid}}" data-cmid="{{cmid}}" data-contextid="{{contextid}}"
+    data-attemptid="{{attemptid}}" data-streaming="{{#streaming}}1{{/streaming}}{{^streaming}}0{{/streaming}}"
+    data-mode="{{#defaultsocratic}}socratic{{/defaultsocratic}}{{^defaultsocratic}}tutor{{/defaultsocratic}}"
+    aria-label="{{assistantname}}">
+    <header class="local-privateai-chat-header">
+        <div class="local-privateai-title">
+            <span class="local-privateai-avatar" aria-hidden="true">{{#pix}}i/messagecontentaudio, core{{/pix}}</span>
+            <div>
+                <h2 class="h5 mb-0">{{assistantname}}</h2>
+                {{#local}}<span class="local-privateai-badge" title="{{#str}}badge:local_help, local_privateai{{/str}}">{{#pix}}i/lock, core{{/pix}} {{#str}}badge:local, local_privateai{{/str}}</span>{{/local}}
+            </div>
+        </div>
+        <div class="local-privateai-header-actions">
+            {{^fullpage}}{{#fullpageurl}}<a class="btn btn-link btn-sm" href="{{fullpageurl}}" title="{{#str}}openfullpage, local_privateai{{/str}}">{{#pix}}i/externallink, core, {{#str}}openfullpage, local_privateai{{/str}}{{/pix}}</a>{{/fullpageurl}}{{/fullpage}}
+            {{#canconfigure}}<a class="btn btn-link btn-sm" href="{{configureurl}}" title="{{#str}}nav:settings, local_privateai{{/str}}">{{#pix}}i/settings, core, {{#str}}nav:settings, local_privateai{{/str}}{{/pix}}</a>{{/canconfigure}}
+            <button type="button" class="btn btn-link btn-sm" data-action="clear" title="{{#str}}clearconversation, local_privateai{{/str}}">{{#pix}}i/trash, core, {{#str}}clearconversation, local_privateai{{/str}}{{/pix}}</button>
+            {{^fullpage}}<button type="button" class="btn btn-link btn-sm" data-action="close" title="{{#str}}closebuttontitle, core{{/str}}">{{#pix}}e/cancel, core, {{#str}}closebuttontitle, core{{/str}}{{/pix}}</button>{{/fullpage}}
+        </div>
+    </header>
+    {{#fullpage}}
+    <div class="local-privateai-toolbar">
+        <label class="local-privateai-label" for="{{uniqid}}-course">{{#str}}scope, local_privateai{{/str}}</label>
+        <select class="form-select local-privateai-course" id="{{uniqid}}-course" data-action="course">
+            {{#courses}}<option value="{{id}}" {{#selected}}selected{{/selected}}>{{name}}</option>{{/courses}}
+        </select>
+    </div>
+    {{/fullpage}}
+    <div class="local-privateai-modes" role="group" aria-label="{{#str}}mode, local_privateai{{/str}}">
+        {{#socratic}}
+        <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" id="{{uniqid}}-socratic" data-action="socratic" {{#defaultsocratic}}checked{{/defaultsocratic}}>
+            <label class="form-check-label" for="{{uniqid}}-socratic">{{#str}}mode:socratic, local_privateai{{/str}}</label>
+        </div>
+        {{/socratic}}
+    </div>
+    <div class="local-privateai-messages" data-region="messages" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+        <div class="local-privateai-msg local-privateai-msg-assistant local-privateai-welcome">
+            <div class="local-privateai-bubble">{{{welcome}}}</div>
+        </div>
+        {{#history}}
+        <div class="local-privateai-msg {{#isuser}}local-privateai-msg-user{{/isuser}}{{^isuser}}local-privateai-msg-assistant{{/isuser}}">
+            <div class="local-privateai-bubble">{{{html}}}</div>
+            {{#sources.0}}
+            <ol class="local-privateai-sources">
+                {{#sources}}<li value="{{index}}">{{#url}}<a href="{{url}}">{{label}}</a>{{/url}}{{^url}}{{label}}{{/url}}</li>{{/sources}}
+            </ol>
+            {{/sources.0}}
+        </div>
+        {{/history}}
+    </div>
+    <div class="local-privateai-suggestions" data-region="suggestions">
+        {{#attemptid}}<button type="button" class="btn btn-primary btn-sm" data-action="coach">{{#str}}coach:button, local_privateai{{/str}}</button>{{/attemptid}}
+        {{#suggestions}}<button type="button" class="btn btn-outline-secondary btn-sm" data-action="suggest">{{text}}</button>{{/suggestions}}
+    </div>
+    {{#studytools}}
+    <div class="local-privateai-study" role="group" aria-label="{{#str}}study:title, local_privateai{{/str}}">
+        <span class="local-privateai-label">{{#str}}study:title, local_privateai{{/str}}</span>
+        <button type="button" class="btn btn-light btn-sm" data-action="study" data-tool="summary">{{#str}}study:summary, local_privateai{{/str}}</button>
+        <button type="button" class="btn btn-light btn-sm" data-action="study" data-tool="flashcards">{{#str}}study:flashcards, local_privateai{{/str}}</button>
+        <button type="button" class="btn btn-light btn-sm" data-action="study" data-tool="practice">{{#str}}study:practice, local_privateai{{/str}}</button>
+    </div>
+    {{/studytools}}
+    <form class="local-privateai-form" data-region="form">
+        <label class="visually-hidden" for="{{uniqid}}-input">{{#str}}askplaceholder, local_privateai{{/str}}</label>
+        <textarea class="form-control local-privateai-input" id="{{uniqid}}-input" rows="2" maxlength="4000"
+            placeholder="{{#str}}askplaceholder, local_privateai{{/str}}" data-region="input"></textarea>
+        <button type="submit" class="btn btn-primary local-privateai-send" data-action="send">
+            {{#pix}}t/sendmessage, core{{/pix}}<span class="visually-hidden">{{#str}}send, local_privateai{{/str}}</span>
+        </button>
+    </form>
+    <p class="local-privateai-disclaimer">{{#str}}disclaimer, local_privateai{{/str}}</p>
+</section>
