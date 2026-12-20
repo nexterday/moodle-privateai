@@ -21,17 +21,20 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/../fixtures/testcase_trait.php');
 
 
+#[\PHPUnit\Framework\Attributes\CoversClass(ask::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(clear_conversation::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\assistant::class)]
 /**
  * The assistant through its web services, the way the browser and the mobile app call it.
  *
+ * @covers     \local_privateai\external\ask
+ * @covers     \local_privateai\external\clear_conversation
+ * @covers     \local_privateai\assistant
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(ask::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(clear_conversation::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\assistant::class)]
 final class ask_test extends \advanced_testcase {
     use \local_privateai\testcase_trait;
 

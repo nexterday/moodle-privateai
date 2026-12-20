@@ -20,15 +20,16 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(context_collector::class)]
 /**
  * Retrieval only returns material the user is allowed to see.
  *
+ * @covers     \local_privateai\context_collector
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(context_collector::class)]
 final class context_collector_test extends \advanced_testcase {
     use testcase_trait;
 

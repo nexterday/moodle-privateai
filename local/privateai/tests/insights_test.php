@@ -22,15 +22,16 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
 use local_privateai\local\insights;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(insights::class)]
 /**
  * Anonymous course insights.
  *
+ * @covers     \local_privateai\local\insights
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(insights::class)]
 final class insights_test extends \advanced_testcase {
     use testcase_trait;
 

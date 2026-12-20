@@ -16,15 +16,16 @@
 
 namespace filter_privateai;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(text_filter::class)]
 /**
  * Checkpoint codes in course text.
  *
+ * @covers     \filter_privateai\text_filter
  * @package    filter_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(text_filter::class)]
 final class text_filter_test extends \advanced_testcase {
     /**
      * Attributes are read from editor-encoded text.

@@ -25,15 +25,16 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
 use local_privateai\local\context_settings;
 
+#[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
  * Course and activity AI settings and conversations survive backup and restore.
  *
+ * @coversNothing
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversNothing]
 final class backup_test extends \advanced_testcase {
     use testcase_trait;
 

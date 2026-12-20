@@ -20,16 +20,18 @@ defined('MOODLE_INTERNAL') || die();
 
 require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
+#[\PHPUnit\Framework\Attributes\CoversClass(indexer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(store\moodle_store::class)]
 /**
  * Indexing of course content.
  *
+ * @covers     \local_privateai\indexer
+ * @covers     \local_privateai\store\moodle_store
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(indexer::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(store\moodle_store::class)]
 final class indexer_test extends \advanced_testcase {
     use testcase_trait;
 
