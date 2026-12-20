@@ -47,7 +47,8 @@ same zips locally.
 
 ## Documentation
 
-[docs/MASTER_SPEC.md](docs/MASTER_SPEC.md) is the single source of truth. A change to a table, an
-API, a capability, a setting or a page updates it in the same pull request. Keep every user-facing
+A change to the public API updates [local/privateai/UPGRADING.md](local/privateai/UPGRADING.md) and
+[local/privateai/SDK.md](local/privateai/SDK.md); a change to what administrators set up updates
+[docs/OPERATIONS.md](docs/OPERATIONS.md), in the same pull request. Keep every user-facing
 text warm and plain, and give every switch its *What it does*, *Why turn it on or off* and *Server
 impact* lines.
