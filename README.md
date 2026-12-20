@@ -13,7 +13,7 @@ This file is part of Moodle - https://moodle.org/
 - **License:** GNU General Public License v3.0 (GPLv3)
 - **Cost:** 100% Free, Forever (Zero Subscriptions, Zero Token Fees)
 - **Privacy:** 100% On-Premise & Network-Isolated
-- **Current release:** 1.0.0 (2026121400). Next: 1.5.0 (Round 1). Items marked *(Round N)* below are planned and specified in [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md).
+- **Current release:** 1.0.0 (2026121400); 1.5.0-alpha1 is available as a preview. Items marked *(Round N)* below are planned, not yet released.
 
 ---
 
@@ -75,7 +75,7 @@ Private AI uses a **Hub-and-Spoke architecture** delivering 100% coverage across
 
 ### Expanding Modular Spokes (Full Moodle Ecosystem Coverage)
 
-To give institutions complete Moodle coverage without bloating the core, additional capabilities are built as optional zero-config spokes (see [`ROADMAP.md`](ROADMAP.md) for the full 5-Round rollout):
+To give institutions complete Moodle coverage without bloating the core, additional capabilities are built as optional zero-config spokes, released in rounds:
 
 * **`local_aivideo`:** Local Whisper transcription, `.vtt` auto-captions, timestamped video RAG citations, `mod_bigbluebuttonbn` session ingestion, `mod_book`/`mod_page` audio narration, and voice-to-voice language labs, plus teacher video creation (narrated slides, STEM animations) on a local media worker, with a `tiny_aivideo` editor button.
 * **`assignfeedback_privateai`:** Rubric-aware draft feedback inside Moodle's assignment grading panel (strict human-in-the-loop teacher approval).
@@ -202,13 +202,13 @@ Other Moodle plugins can leverage Private AI's models, vector index, and admin p
 * **Extension Hook (`register_extensions`):** Index custom activity modules, register new assistant tools, or add background job workers.
 * **Web Services (`local_privateai_*`):** Seven external functions ready for AJAX, external integrations, and the Moodle App.
 
-See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples, [`local/privateai/UPGRADING.md`](local/privateai/UPGRADING.md) for API changes, and section 5 of [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md) for the full contract.
+See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`local/privateai/UPGRADING.md`](local/privateai/UPGRADING.md) for API changes.
 
 ### Capabilities
 
 | Capability | Default roles | Purpose |
 | :--- | :--- | :--- |
-| `local/privateai:use` | Student, teacher, editing teacher | Use the assistant and study tools |
+| `local/privateai:use` | Student, teacher, editing teacher, manager | Use the assistant and study tools |
 | `local/privateai:readprivate` | Teacher, editing teacher, manager | See private and other groups' content in answers |
 | `local/privateai:generatequiz` | Editing teacher, manager | Generate quiz questions |
 | `local/privateai:useteachertools` | Teacher, editing teacher, manager | Teacher tools such as missing submissions |
@@ -242,8 +242,7 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples, [`loca
 
 | Document | What it holds |
 | :--- | :--- |
-| [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md) | Single source of truth: architecture, schemas, APIs, security, runbook, spoke specs, Round 1 spec |
-| [`ROADMAP.md`](ROADMAP.md) | The five Rounds (plus horizon) and progress |
+| [`docs/OPERATIONS.md`](docs/OPERATIONS.md) | Running the AI server: hardware, HTTP security, streaming, pgvector, clusters, backups |
 | [`CHANGELOG.md`](CHANGELOG.md) | Changes per release |
 | [`local/privateai/SDK.md`](local/privateai/SDK.md) | Building on the hub |
 | [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) | How to help, how to report a vulnerability |
@@ -260,7 +259,7 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples, [`loca
 | `php local/privateai/cli/index.php --course=42` | Index a single course by ID |
 | `php local/privateai/cli/index.php --sync` | Sync external REST/database knowledge connections |
 
-Every command has a button in the admin interface. The full sysadmin runbook (Ollama, HTTP security, streaming, pgvector, clusters, backups, monitoring) is section 8 of [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md).
+Every command has a button in the admin interface. The full sysadmin guide (Ollama, HTTP security, streaming, pgvector, clusters, backups, monitoring) is [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 
 ---
 
