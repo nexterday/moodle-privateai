@@ -21,19 +21,24 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/../fixtures/testcase_trait.php');
 
 
-/**
- * Study tools, question generator, jobs and admin checks through their web services.
- *
- * @package    local_privateai
- * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
- * @author     Nexterday
- * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
- */
 #[\PHPUnit\Framework\Attributes\CoversClass(study_tool::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(generate_quiz_xml::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(get_job::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(admin_check::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\quiz_tools::class)]
+/**
+ * Study tools, question generator, jobs and admin checks through their web services.
+ *
+ * @covers     \local_privateai\external\study_tool
+ * @covers     \local_privateai\external\generate_quiz_xml
+ * @covers     \local_privateai\external\get_job
+ * @covers     \local_privateai\external\admin_check
+ * @covers     \local_privateai\quiz_tools
+ * @package    local_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
 final class tools_test extends \advanced_testcase {
     use \local_privateai\testcase_trait;
 

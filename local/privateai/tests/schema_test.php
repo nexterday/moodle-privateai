@@ -16,15 +16,16 @@
 
 namespace local_privateai;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\local\schema_sync::class)]
 /**
  * The installed tables match install.xml.
  *
+ * @covers     \local_privateai\local\schema_sync
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\local\schema_sync::class)]
 final class schema_test extends \advanced_testcase {
     /**
      * Every table and column of install.xml exists, and schema_sync finds nothing to repair.

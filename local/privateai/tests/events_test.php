@@ -16,15 +16,16 @@
 
 namespace local_privateai;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(event\base::class)]
 /**
  * Every event can be created, described, named and linked.
  *
+ * @covers     \local_privateai\event\base
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(event\base::class)]
 final class events_test extends \advanced_testcase {
     /**
      * Create each event with its required data and check it.

@@ -22,17 +22,20 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
 use local_privateai\local\clients;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(api::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(clients::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(backend\factory::class)]
 /**
  * The public API used by other plugins.
  *
+ * @covers     \local_privateai\api
+ * @covers     \local_privateai\local\clients
+ * @covers     \local_privateai\backend\factory
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(api::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(clients::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(backend\factory::class)]
 final class api_test extends \advanced_testcase {
     use testcase_trait;
 

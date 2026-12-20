@@ -22,16 +22,18 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
 use local_privateai\local\context_settings;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(context_settings::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(form\context_settings_form::class)]
 /**
  * Site, course and activity settings resolve in the right order and respect admin limits.
  *
+ * @covers     \local_privateai\local\context_settings
+ * @covers     \local_privateai\form\context_settings_form
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(context_settings::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(form\context_settings_form::class)]
 final class context_settings_test extends \advanced_testcase {
     use testcase_trait;
 

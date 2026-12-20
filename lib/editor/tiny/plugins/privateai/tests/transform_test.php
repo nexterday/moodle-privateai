@@ -16,16 +16,18 @@
 
 namespace tiny_privateai;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(external\transform::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(plugininfo::class)]
 /**
  * Editor actions through the web service.
  *
+ * @covers     \tiny_privateai\external\transform
+ * @covers     \tiny_privateai\plugininfo
  * @package    tiny_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(external\transform::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(plugininfo::class)]
 final class transform_test extends \advanced_testcase {
     /**
      * Teachers can simplify text; learners cannot; only own draft images are read.

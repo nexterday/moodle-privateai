@@ -40,6 +40,14 @@ Before opening a pull request:
 
 ## Releases
 
-Update [CHANGES.md](CHANGES.md), bump the versions, tag `vX.Y.Z` and push the tag. CI builds the
-plugin zips and attaches them to the GitHub release. `bin/build-release.sh` builds the same zips
-locally.
+Update [CHANGELOG.md](CHANGELOG.md) and bump `version.php` of every plugin in the same pull
+request. When it is merged into `main`, the release workflow tags `vX.Y.Z`, builds one zip per plugin
+plus the all-in-one suite zip, and publishes the GitHub release. `bin/build-release.sh` builds the
+same zips locally.
+
+## Documentation
+
+[docs/MASTER_SPEC.md](docs/MASTER_SPEC.md) is the single source of truth. A change to a table, an
+API, a capability, a setting or a page updates it in the same pull request. Keep every user-facing
+text warm and plain, and give every switch its *What it does*, *Why turn it on or off* and *Server
+impact* lines.
