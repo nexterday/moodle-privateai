@@ -52,7 +52,7 @@ final class schema_sync {
      * @return string[] Tables that were renamed.
      */
     public static function sync(\database_manager $dbman): array {
-        global $CFG, $DB;
+        global $DB;
         $file = \core_component::get_component_directory('local_privateai') . '/db/install.xml';
         $xmldb = new \xmldb_file($file);
         $xmldb->loadXMLStructure();
