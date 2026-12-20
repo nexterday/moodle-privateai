@@ -18,15 +18,16 @@ namespace local_privateai;
 
 use local_privateai\admin\setting_toggle;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(setting_toggle::class)]
 /**
  * Switches that explain themselves.
  *
+ * @covers     \local_privateai\admin\setting_toggle
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(setting_toggle::class)]
 final class setting_toggle_test extends \advanced_testcase {
     /**
      * Load the admin tree of the plugin and return its switches.

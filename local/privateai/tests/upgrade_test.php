@@ -16,15 +16,16 @@
 
 namespace local_privateai;
 
+#[\PHPUnit\Framework\Attributes\CoversFunction('xmldb_local_privateai_upgrade')]
 /**
  * Upgrade from 1.0.0.
  *
+ * @covers     ::xmldb_local_privateai_upgrade
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversFunction('xmldb_local_privateai_upgrade')]
 final class upgrade_test extends \advanced_testcase {
     /**
      * The 1.0.0 schema becomes the install.xml schema, and index content survives.
