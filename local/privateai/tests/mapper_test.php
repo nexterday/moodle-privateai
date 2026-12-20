@@ -18,15 +18,16 @@ namespace local_privateai;
 
 use local_privateai\local\mapper;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(mapper::class)]
 /**
  * Mapping of external records.
  *
+ * @covers     \local_privateai\local\mapper
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(mapper::class)]
 final class mapper_test extends \advanced_testcase {
     /** @var array Sample record from an institutional AI centre. */
     private const RECORD = [

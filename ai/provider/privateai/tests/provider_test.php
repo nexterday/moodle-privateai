@@ -16,16 +16,18 @@
 
 namespace aiprovider_privateai;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(abstract_processor::class)]
 /**
  * Moodle AI subsystem requests through Private AI.
  *
+ * @covers     \aiprovider_privateai\provider
+ * @covers     \aiprovider_privateai\abstract_processor
  * @package    aiprovider_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(abstract_processor::class)]
 final class provider_test extends \advanced_testcase {
     /**
      * Each text action produces content and is logged under this component.

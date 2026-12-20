@@ -18,15 +18,16 @@ namespace local_privateai;
 
 use local_privateai\local\diagnostics;
 
+#[\PHPUnit\Framework\Attributes\CoversClass(diagnostics::class)]
 /**
  * Diagnostics and the safe HTTP security exception.
  *
+ * @covers     \local_privateai\local\diagnostics
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-#[\PHPUnit\Framework\Attributes\CoversClass(diagnostics::class)]
 final class diagnostics_test extends \advanced_testcase {
     /**
      * Excluding one address keeps the rest of the range blocked.
