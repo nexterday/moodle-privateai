@@ -1,8 +1,9 @@
 #!/usr/bin/env bash
 # This file is part of Moodle - https://moodle.org/
 #
-# Builds one installable zip per plugin of the Private AI suite.
-# Each zip has the plugin folder at its top, as the Moodle plugin installer expects.
+# Builds one installable zip per plugin of the Private AI suite, and one zip with the whole suite.
+# Each plugin zip has the plugin folder at its top, as the Moodle plugin installer expects. The suite zip
+# mirrors the Moodle code tree, ready to unpack into a Moodle checkout (into public/ on Moodle 5.1 and later).
 #
 # Usage: bin/build-release.sh [output directory, default: dist]
 #
@@ -51,10 +52,20 @@ for entry in "${plugins[@]}"; do
 
     rm -rf "${work:?}/$folder"
     mkdir -p "$work/$folder"
-    (cd "$src" && tar --exclude='./node_modules' --exclude='./.git' --exclude='*.swp' -cf - .) | (cd "$work/$folder" && tar -xf -)
+    (cd "$src" && tar --exclude='./node_modules' --exclude='./.git' --exclude='*.swp' --exclude='.DS_Store' -cf - .) | (cd "$work/$folder" && tar -xf -)
 
     zipfile="$out/${component}_${release}_${version}.zip"
     rm -f "$zipfile"
     (cd "$work" && zip -qr -X "$zipfile" "$folder")
     echo "Built $(basename "$zipfile")"
+
+    mkdir -p "$work/suite/$(dirname "$path")"
+    mv "$work/$folder" "$work/suite/$path"
 done
+
+# All plugins share one release number, so the last one read names the suite.
+zipfile="$out/moodle-privateai-suite_${release}_${version}.zip"
+rm -f "$zipfile"
+cp "$root/LICENSE" "$root/README.md" "$root/CHANGELOG.md" "$work/suite/"
+(cd "$work/suite" && zip -qr -X "$zipfile" .)
+echo "Built $(basename "$zipfile")"

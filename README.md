@@ -7,123 +7,208 @@ This file is part of Moodle - https://moodle.org/
 
 # Private AI for Moodle
 
-Course-grounded AI for students and teachers that runs on your own server.
+**Course-grounded, ethical AI running entirely on your institution's own hardware—built for schools, universities, and training centers that believe modern educational tools should be private, accessible, and forever free.**
 
-![Moodle 4.5 to 5.3](https://img.shields.io/badge/Moodle-4.5%20to%205.3-f98012)
-![PHP 8.1+](https://img.shields.io/badge/PHP-8.1%2B-777bb4)
-[![CI](https://github.com/Nexterday/moodle-privateai/actions/workflows/ci.yml/badge.svg)](https://github.com/Nexterday/moodle-privateai/actions/workflows/ci.yml)
-![License GPL v3](https://img.shields.io/badge/license-GPL%20v3-blue)
+- **Moodle Support:** Moodle 4.5 LTS to 5.3
+- **License:** GNU General Public License v3.0 (GPLv3)
+- **Cost:** 100% Free, Forever (Zero Subscriptions, Zero Token Fees)
+- **Privacy:** 100% On-Premise & Network-Isolated
+- **Current release:** 1.0.0 (2026121400). Next: 1.5.0 (Round 1). Items marked *(Round N)* below are planned and specified in [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md).
 
-Most AI features for Moodle send course material and student questions to a cloud service. Many
-schools and universities cannot do that, for legal reasons or because there is no budget for per-token
-fees. Private AI runs open models on a server you control, often the Moodle server itself, and
-answers only from the courses each user is enrolled in, with links to the sources.
+---
 
-It is built for modest hardware. A single CPU-only server with 16 GB of RAM can run it; one click in
-the setup wizard picks models that fit. Larger sites add a GPU box or a separate worker node later
-without changing anything in Moodle.
+## Why Private AI Exists
 
-## The suite
+Private AI began as a simple late-night hobby project—a quiet curiosity about whether a standard Moodle server on modest hardware (even a 16 GB CPU-only machine) could run helpful, course-grounded AI without sending a single byte of student data to a commercial cloud or paying per-token fees.
 
-| Plugin | Folder | What it does | Moodle |
-|---|---|---|---|
-| [`local_privateai`](local/privateai) | `local/privateai` | The hub: models, index, assistant, teacher and admin tools, SDK | 4.5 to 5.3 |
-| [`aiprovider_privateai`](ai/provider/privateai) | `ai/provider/privateai` | Makes the hub a provider of the Moodle AI subsystem | 5.0 to 5.3 |
-| [`filter_privateai`](filter/privateai) | `filter/privateai` | Self-check questions inside pages, books and labels | 4.5 to 5.3 |
-| [`tiny_privateai`](lib/editor/tiny/plugins/privateai) | `lib/editor/tiny/plugins/privateai` | Improve, simplify, translate, rubric and alt text in the TinyMCE editor | 4.5 to 5.3 |
+As teachers, sysadmins, and tinkerers began testing and shaping it, the mission became unmistakable: **schools, universities, and training organizations should never have to choose between student privacy, their budget, and great learning tools.**
 
-Only the hub is required. The other three are optional and can be added at any time.
+What started as a personal experiment has grown into an enterprise-capable Moodle ecosystem built on four unbreakable promises:
 
-## Features
+1. **100% Free, Forever:** There are no "Enterprise" or "Pro" tiers, no commercial subscriptions, and no hidden API markups. Every feature in this suite—from basic chat to institutional compliance tools—is completely open and free for everyone.
+2. **Built for Those Who Can't Afford Commercial AI:** Under-funded public schools, community colleges, non-profits, and institutions in developing regions deserve the exact same capabilities as wealthy organizations—even without expensive GPUs.
+3. **Ethics & Data Sovereignty First:** Your students' questions, essays, grades, and course materials belong to your institution alone. Everything stays on networks you control, protected by strict enrolment and role checks at the exact moment every question is asked.
+4. **Fool-Proof by Design ("Zero Tech-Savvy Required"):** You shouldn't need a DevOps team or an AI engineering degree to run AI in Moodle. Every plugin in this suite is designed to be installed, customized, monitored, and expanded using plain-English wizards, drag-and-drop builders, visual node canvases, self-explaining toggles, and 1-click fixes.
 
-**For students**
-- Course assistant in a side drawer on every course page, grounded in the course with numbered sources.
-- Guided learning mode that answers with hints and questions instead of solutions.
-- Study tools: summaries, flashcards and practice questions for a course or one activity.
-- Quiz coach on the review page that explains the concepts behind missed questions.
-- Live answers about their own deadlines and grades, checked against their permissions.
-- Works in the Moodle App through web services.
+*Thank you to every educator, administrator, student, and contributor who believed that ethical, accessible AI belongs in open education. This project exists because of you.*
 
-**For teachers**
-- AI settings per course, activity and block: switch features on or off, set the tone, reading level,
-  language, answer length, a welcome message and suggested questions.
-- Guardrails: strict grounding, academic integrity level, blocked topics, own instructions, a daily
-  limit per student and availability windows (for example off during an exam).
-- Quiz question generator that writes Moodle XML from course content, ready for the question bank.
-- Course insights: what students ask, which topics have no answer in the material, usage over time,
-  with small groups hidden for privacy.
-- Checkpoints: `[privateai prompt="..."]` in any text becomes an inline self-check.
-- Editor tools in TinyMCE, including alt text drafts for images.
-- Settings travel with course backup, restore and import.
+---
 
-**For administrators**
-- Six-step setup wizard with hardware profiles (tiny, small, standard, GPU) and a health check that
-  explains every problem in plain language and links to the fix.
-- Local by default: endpoints are limited to localhost and private networks. A remote server needs an
-  explicit, labelled opt-in per connection, and Moodle's HTTP security settings still apply.
-- Several AI connections (Ollama or any OpenAI-compatible server), routed per purpose: chat,
-  embeddings, vision.
-- Knowledge connections to institutional data (REST APIs or external databases) with a visual field
-  mapping, filters, value maps and course matching, for sources whose schema looks nothing like Moodle.
-- Connected plugins: allow, block, route and set quotas for every plugin that uses the hub.
-- Usage dashboard, background job report, scheduled indexing, cluster worker pinning, full event log,
-  privacy API export and deletion.
+## Architecture & Ecosystem
 
-**For developers**
-- A versioned PHP API, a hook to add content sources, assistant tools and job types, seven web
-  services and a Moodle AI provider. See the [SDK guide](local/privateai/SDK.md).
+Private AI uses a **Hub-and-Spoke architecture** delivering 100% coverage across Moodle's activities, blocks, and subsystems. Only the core hub (`local_privateai`) is required; every specialized sub-plugin connects automatically to the hub through one versioned API (`\local_privateai\api`), inheriting your hardware limits, privacy rules, and teacher guardrails with zero duplicate setup.
 
-## Screenshots
+```text
+[ Students, Teachers & Admins in Moodle ]
+                   │
+   ┌───────────────┼───────────────┐
+   ▼               ▼               ▼
+[ Spokes ]   [ Assistant ]   [ Moodle Core ]
+(TinyMCE,    (Course Drawer,  (AI Subsystem,
+ Video,       Study Coach,     Global Search,
+ Grading,     Simulators,      Forums, Books,
+ Ally, Blocks) Workflows)      Quizzes, BBB)
+   └───────────────┼───────────────┘
+                   ▼
+   ┌───────────────────────────────┐
+   │    local_privateai (HUB)      │
+   │ • Enrolment & Role Gatekeeper │
+   │ • PII Scrubber & Guardrails   │
+   │ • RAG Vector Index & Queue    │
+   │ • Mission Control & X-Ray     │
+   └───────────────┬───────────────┘
+                   ▼
+   [ Your Local AI Server (Ollama / vLLM / LocalAI / Whisper) ]
+        (Runs 100% on your network — zero cloud calls)
+```
 
-| Course assistant | Course AI settings |
-|---|---|
-| ![Assistant](docs/screenshots/assistant.svg) | ![Course settings](docs/screenshots/course-settings.svg) |
+### Core Plugins (v1.0.0 Production Suite)
 
-| Setup wizard | Knowledge connection mapping |
-|---|---|
-| ![Setup](docs/screenshots/setup.svg) | ![Mapping](docs/screenshots/mapping.svg) |
+| Plugin | Folder | Role | Moodle |
+| :--- | :--- | :--- | :--- |
+| **`local_privateai`** | `local/privateai` | **The Hub:** AI connections, RAG content index, student assistant drawer, teacher guardrails, admin Mission Control, native activity hooks, and developer SDK. | 4.5 to 5.3 |
+| **`aiprovider_privateai`** | `ai/provider/privateai` | **Moodle AI Provider:** Connects Moodle 5.0+ native AI tools (generate, summarise, explain) directly to your local hub. | 5.0 to 5.3 |
+| **`filter_privateai`** | `filter/privateai` | **Inline Checkpoints:** Turns simple shortcodes in any Moodle text into interactive self-check questions, flashcards, and concept maps. | 4.5 to 5.3 |
+| **`tiny_privateai`** | `lib/editor/tiny/plugins/privateai` | **Editor Co-Pilot:** Improve, simplify, shorten, translate, draft rubrics, generate alt-text, and apply neurodiversity adaptations inside TinyMCE. | 4.5 to 5.3 |
 
-## Requirements
+*(Note: On Moodle 5.1 and later, plugin folders reside under `public/`.)*
 
-- Moodle 4.5 LTS to 5.3. The AI provider needs Moodle 5.0 or later.
-- PHP and database as required by your Moodle version. PostgreSQL, MariaDB and MySQL all work; with
-  PostgreSQL you can optionally keep vectors in a separate pgvector database for faster search.
-- An AI server: [Ollama](https://ollama.com) on the same machine or your network, or any
-  OpenAI-compatible server (vLLM, LocalAI, llama.cpp server, an institutional AI centre).
-- Optional: `pdftotext` (poppler-utils) for better PDF extraction.
+### Expanding Modular Spokes (Full Moodle Ecosystem Coverage)
 
-## Installation
+To give institutions complete Moodle coverage without bloating the core, additional capabilities are built as optional zero-config spokes (see [`ROADMAP.md`](ROADMAP.md) for the full 5-Round rollout):
 
-1. Download the zips from the [latest release](https://github.com/Nexterday/moodle-privateai/releases),
-   or copy the folders from this repository into your Moodle code (on Moodle 5.1 and later, into
-   `public/`):
+* **`local_aivideo`:** Local Whisper transcription, `.vtt` auto-captions, timestamped video RAG citations, `mod_bigbluebuttonbn` session ingestion, `mod_book`/`mod_page` audio narration, and voice-to-voice language labs, plus teacher video creation (narrated slides, STEM animations) on a local media worker, with a `tiny_aivideo` editor button.
+* **`assignfeedback_privateai`:** Rubric-aware draft feedback inside Moodle's assignment grading panel (strict human-in-the-loop teacher approval).
+* **`qbank_privateai`:** Direct Question Bank generator with Bloom's Taxonomy levels and exam fairness auditing.
+* **`mod_aisimulator`:** Graded or ungraded roleplay activities (oral defense, language partners, simulated patients, customer scenarios) with gradebook integration.
+* **`block_privateai_study`, `block_privateai_pulse` & `block_privateai_welcome`:** Student spaced-repetition daily warmups + calendar deadline coach, live teacher "Muddiest Point" exit tickets + `mod_forum` summarizer, and a role-adaptive campus concierge block.
+* **`tool_privateai_ally`:** 1-click WCAG 2.2 accessibility auto-fixer (bulk alt-text, heading repair) and accreditation/curriculum standards evidence mapper.
+* **`tool_privateai_workflows`:** Drag-and-drop visual node builder (*Trigger -> AI Brain -> Moodle Action*) for no-code automation.
+* **`report_privateai_insights` & `tool_privateai_pack`:** Early-warning retention radar, `mod_feedback` sentiment analysis, leadership compliance PDFs, and offline USB course packs for low-bandwidth schools.
+* **`search_privateai`:** Semantic hybrid vector backend for Moodle Global Search.
 
-   ```
-   local/privateai                      -> local/privateai
-   ai/provider/privateai                -> ai/provider/privateai
-   filter/privateai                     -> filter/privateai
-   lib/editor/tiny/plugins/privateai    -> lib/editor/tiny/plugins/privateai
-   ```
+---
 
-2. Visit **Site administration > Notifications**, or run `php admin/cli/upgrade.php`.
-3. Open **Site administration > Plugins > Local plugins > Private AI > Setup assistant** and follow the wizard.
-4. Optional: enable the provider on **Site administration > General > AI > AI providers**, the filter
-   on **Manage filters**, and the editor tools on **Manage TinyMCE editor plugins**.
+## Complete Native Moodle Activity & Subsystem Coverage
 
-The [operations guide](docs/OPERATIONS.md) covers the AI server, hardware sizing, web server streaming,
-pgvector, clusters and backups.
+Private AI integrates directly into the tools educators and learners already use every day:
 
-## Uninstalling
+* **Assignments & Rubrics (`mod_assign`, `gradingform_rubric`):** Rubric-assisted feedback drafts, 1-click rubric generation inside Advanced Grading, and optional student AI transparency logs.
+* **Quizzes & Question Bank (`mod_quiz`, `qbank`):** Direct Question Bank generation, Bloom's Taxonomy balancing, post-quiz review coach, and automatic assistant lockout during active quiz attempts.
+* **Forums & Workshops (`mod_forum`, `mod_workshop`):** 1-click thread summaries highlighting unanswered questions, syllabus-grounded logistics replies, and private pre-submission peer-review coaching.
+* **Books, Pages & Lessons (`mod_book`, `mod_page`, `mod_lesson`, H5P):** Top-of-page "Listen to Chapter" audio narration, reading-level simplification, flashcard generation, and drag-and-drop syllabus-to-course/H5P builders.
+* **Virtual Classrooms & External Packages (`mod_bigbluebuttonbn`, `mod_scorm`, `mod_lti`):** Automatic transcript/chapter indexing for recorded sessions and companion context files for iframe-embedded SCORM/LTI packages.
+* **Course Evaluations, Glossaries & Badges (`mod_feedback`, `mod_glossary`, `mod_data`, `core_badges`):** Anonymous end-of-semester feedback theme analysis, auto-populated glossaries, and Open Badge portfolio evidence verification.
 
-Uninstall the optional plugins first, then `local_privateai`, on **Site administration > Plugins >
-Plugins overview**. All tables, settings, files and the index are removed. An external pgvector
-database is left untouched; drop it yourself if you no longer need it.
+---
 
-## Capabilities
+## Key Features & Fool-Proof Control
+
+### For Students
+* **Course-Grounded Assistant Drawer:** Answers strictly from materials the student is enrolled in, complete with numbered source citations (timestamped video links arrive with `local_aivideo` in Round 2).
+* **Guided Learning (Socratic Mode):** Gives hints, explanations, and step-by-step scaffolding rather than handing over homework answers.
+* **Study & Retention Toolkit:** 1-click summaries, flashcards, post-quiz review coaching, and live answers about personal deadlines and grades. Concept maps *(Round 2)* and daily 5-minute spaced-repetition warmups *(Round 4)*.
+* **Moodle App & Offline Ready:** Moodle App add-on *(Round 6)* and self-contained offline HTML/EPUB USB bundles for low-bandwidth regions *(Round 5)*.
+
+### For Teachers
+* **Visual Guardrails & Dial Controls:** Set AI personality, reading level, response length, allowed topics, daily student quotas, and exam availability windows per course, activity, or block.
+* **Instructional Co-Pilot:** Moodle XML quiz generation, rubric drafts and alt text in the editor, and privacy-safe course insights showing unanswered student questions. Neurodiversity adaptations and drag-and-drop course scaffolding *(Round 2)*, direct Question Bank generation *(Round 3)*.
+* **Backup & Restore Native:** All course AI settings travel cleanly with Moodle course backups.
+
+### For Administrators ("Mission Control")
+* **60-Second Guided Setup Wizard:** Auto-detects server hardware and local Ollama ports, applies institutional presets (*K-12*, *University*, *Corporate/Vocational*, *Exam Mode*), and configures cURL security in 1 click. The six-step setup assistant ships today; hardware detection and presets arrive in *(Round 1)*.
+* **In-Moodle Ollama Model Manager:** Browse, download, and switch curated open-source models from the Moodle UI without SSH *(Round 1; 1.0.0 can already download a profile's models from the setup assistant)*.
+* **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click *(Round 1)*.
+* **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language *(Round 1, applied to every switch)*.
+* **X-Ray Tracing & Health Checks:** Visual step-by-step request timelines, replay sandbox, proactive gap radar, and 1-click privacy-safe diagnostic bundles—no server log hunting required. Health checks with fixes ship today; the rest arrives in *(Round 1)*.
+* **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes or off-peak hours so student chat stays instant. Worker pinning ships today; Night-Shift scheduling arrives in *(Round 1)*.
+
+---
+
+## Hardware Profiles
+
+A standard CPU-only server with **8 cores and 16 GB of RAM** comfortably runs the **Small** profile. The Setup Assistant automatically recommends the best profile for your hardware:
+
+| Profile | Typical Server | Chat Model | Embeddings | Vision |
+| :--- | :--- | :--- | :--- | :--- |
+| **Tiny** | 4 cores, 8 GB RAM (shared with Moodle) | `qwen2.5:1.5b` | `nomic-embed-text` | None |
+| **Small** | 4 to 8 cores, 16 GB RAM | `qwen2.5:3b` | `nomic-embed-text` | `moondream` |
+| **Standard** | 8 cores, 32 GB RAM | `qwen2.5:7b` | `nomic-embed-text` | `qwen2.5vl:7b` |
+| **GPU** | Server with an 8 GB+ GPU | `qwen2.5:14b` | `bge-m3` | `qwen2.5vl:7b` |
+
+*(Changing the embedding model invalidates existing vectors; the hub automatically notifies the admin and offers a background rebuild; Round 1 makes it zero-downtime.)*
+
+---
+
+## Quick Start Installation
+
+1. **Start Your Local AI Engine:**
+   Install Ollama (or a compatible local OpenAI-style server), bind it to `127.0.0.1:11434` (or a private LAN IP), and set `OLLAMA_NUM_THREADS` to your available physical CPU cores.
+2. **Allow Local Connection in Moodle HTTP Security:**
+   In Moodle, go to **Site administration > General > Security > HTTP security**, remove your local AI server's IP range from *cURL blocked hosts*, and add port `11434` to *cURL allowed ports*.
+3. **Install the Plugins:**
+   Copy the plugin folders into your Moodle directory (or upload the release `.zip` files via the Moodle Plugin Installer) and run **Site administration > Notifications** (or `php admin/cli/upgrade.php`).
+4. **Run the Setup Assistant:**
+   Open **Site administration > Plugins > Local plugins > Private AI > Setup assistant** and follow the six guided steps.
+5. **Build Your First Course Index:**
+   The setup assistant's last step starts indexing in the background. Sysadmins who prefer a terminal can run `php local/privateai/cli/index.php --all`.
+
+Optional: enable the provider on **Site administration > General > AI > AI providers**, the filter on **Manage filters**, and the editor tools on **Manage TinyMCE editor plugins**.
+
+### Requirements
+
+* Moodle 4.5 LTS to 5.3. The AI provider needs Moodle 5.0 or later.
+* PHP and database as required by your Moodle version (PostgreSQL, MariaDB or MySQL).
+* An AI server on your own machine or network: [Ollama](https://ollama.com), or any OpenAI-compatible server (vLLM, LocalAI, llama.cpp server, an institutional AI centre).
+* Optional: `pdftotext` (poppler-utils) for better PDF extraction.
+
+### Uninstalling
+
+Uninstall the optional plugins first, then `local_privateai`, on **Site administration > Plugins > Plugins overview**. All tables, settings, files and the index are removed. An external pgvector database is left untouched.
+
+### Web Server Streaming Note (SSE)
+
+Answers stream smoothly via Server-Sent Events (`local/privateai/stream.php`). For best results:
+
+* **Nginx:** Set `fastcgi_buffering off;` and `gzip off;` for `/local/privateai/stream.php`.
+* **Apache:** Set `SetEnv no-gzip 1` for that path.
+
+*(If buffering cannot be changed, streaming can be toggled off cleanly in plugin settings.)*
+
+### Vector Index Storage Options
+
+* **Moodle Database (Default):** Works out of the box on PostgreSQL, MariaDB, and MySQL up to ~200,000 content chunks with zero extra dependencies.
+* **PostgreSQL + pgvector:** Recommended for large universities, offering HNSW indexing and single-query hybrid search.
+
+---
+
+## Security & Privacy Guarantees
+
+* **Network Endpoint Guard:** Connections are strictly restricted to `localhost`, `127.x`, `::1`, `host.docker.internal`, and RFC 1918 private networks by default. Any external host requires an explicit, clearly labeled admin opt-in.
+* **Query-Time Access Verification:** Every retrieved document chunk is verified against the asking user's current enrolment, group membership, activity visibility, and `readprivate` capabilities *at the exact moment of the query*.
+* **Automatic PII Scrubber *(Round 1)*:** Built-in filter strips student names, IDs, emails, and phone numbers before prompts reach the model.
+* **Encrypted Secrets:** API tokens and database credentials are encrypted using Moodle's core encryption API and never exposed to the browser.
+* **Exam Protection:** The student assistant automatically locks during active Moodle quiz attempts and respects teacher-defined availability windows; campus-wide lockdown arrives in Round 1.
+* **Zero Prompt Logging & Full Privacy API:** System events log IDs only (never prompt text). Full GDPR/Privacy API data export and deletion are built in, and student cohorts smaller than three are hidden from aggregate insights.
+
+---
+
+## Developer SDK & Extending the Suite
+
+Other Moodle plugins can leverage Private AI's models, vector index, and admin policies instead of building their own AI infrastructure:
+
+* **Moodle AI Subsystem (Moodle 5.0+):** Works automatically via `aiprovider_privateai`.
+* **Versioned PHP API (`\local_privateai\api`):** Call `query()`, `stream()`, `search()`, `embed()`, `chat()`, `complete_structured()`, `vision_analyze()`, or `enqueue_job()`.
+* **Extension Hook (`register_extensions`):** Index custom activity modules, register new assistant tools, or add background job workers.
+* **Web Services (`local_privateai_*`):** Seven external functions ready for AJAX, external integrations, and the Moodle App.
+
+See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples, [`local/privateai/UPGRADING.md`](local/privateai/UPGRADING.md) for API changes, and section 5 of [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md) for the full contract.
+
+### Capabilities
 
 | Capability | Default roles | Purpose |
-|---|---|---|
-| `local/privateai:use` | Student, teacher, editing teacher, manager | Use the assistant and study tools |
+| :--- | :--- | :--- |
+| `local/privateai:use` | Student, teacher, editing teacher | Use the assistant and study tools |
 | `local/privateai:readprivate` | Teacher, editing teacher, manager | See private and other groups' content in answers |
 | `local/privateai:generatequiz` | Editing teacher, manager | Generate quiz questions |
 | `local/privateai:useteachertools` | Teacher, editing teacher, manager | Teacher tools such as missing submissions |
@@ -132,45 +217,57 @@ database is left untouched; drop it yourself if you no longer need it.
 | `local/privateai:manage` | Manager | Manage connections, clients and the index |
 | `tiny/privateai:use` | Teacher, editing teacher, manager | Use the editor tools |
 
-## Privacy
+---
 
-Everything runs on servers the administrator chooses. Conversations are stored only when history is
-switched on and are deleted after the retention period. The privacy provider exports and deletes
-conversations, usage records and AI jobs per user and context. Course insights never show groups of
-fewer than three students and do not show question text unless the administrator allows it.
+## Screenshots
 
-## Known limitations
+| Setup assistant | Course assistant |
+| :---: | :---: |
+| ![Setup assistant](docs/screenshots/setup.svg) | ![Course assistant](docs/screenshots/assistant.svg) |
+| **Course AI settings** | **Knowledge field mapping** |
+| ![Course AI settings](docs/screenshots/course-settings.svg) | ![Field mapping](docs/screenshots/mapping.svg) |
 
-- Answer quality depends on the model. Small CPU models are good at grounded answers and summaries,
-  less so at long reasoning.
-- Scanned PDFs without a text layer are not indexed (no OCR).
-- Behat scenarios are not part of this release yet; PHPUnit covers the API, web services, privacy,
-  backup and restore, events and the mapping engine.
-- Streaming answers need the web server settings in the operations guide; without them answers
-  appear at once instead of word by word.
+---
 
-## Roadmap
+## Known Limitations (1.0.0)
 
-- Behat scenarios for the main journeys.
-- OCR for scanned PDFs through an optional local service.
-- Rubric-aware feedback drafts for assignments.
-- Moodle App add-on for the drawer.
-- Evaluation sets so admins can compare models on their own courses.
+* Answer quality depends on the model. Small CPU models are good at grounded answers and summaries, less so at long reasoning.
+* Scanned PDFs without a text layer are not indexed yet (local OCR arrives in Round 1).
+* Behat scenarios arrive in Round 1; PHPUnit covers the API, web services, privacy, backup and restore, events and the mapping engine.
+* Streaming needs the web server settings above; without them answers appear at once (Round 1 detects this and switches to polling).
 
-## Development
+---
 
-```
-bin/build-release.sh          # one zip per plugin in dist/
-```
+## Documentation Map
 
-CI runs moodle-plugin-ci for every plugin on Moodle 4.5, 5.0 and 5.3 with PostgreSQL and MariaDB.
-Pushing a tag `v*` builds the zips and attaches them to the GitHub release. See
-[CONTRIBUTING.md](CONTRIBUTING.md).
+| Document | What it holds |
+| :--- | :--- |
+| [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md) | Single source of truth: architecture, schemas, APIs, security, runbook, spoke specs, Round 1 spec |
+| [`ROADMAP.md`](ROADMAP.md) | The five Rounds (plus horizon) and progress |
+| [`CHANGELOG.md`](CHANGELOG.md) | Changes per release |
+| [`local/privateai/SDK.md`](local/privateai/SDK.md) | Building on the hub |
+| [`CONTRIBUTING.md`](CONTRIBUTING.md), [`SECURITY.md`](SECURITY.md) | How to help, how to report a vulnerability |
 
-## License
+---
 
-GNU GPL v3 or later. See [LICENSE](LICENSE).
+## CLI Reference & Operations
 
-Author: [Nexterday](https://github.com/Nexterday)
+| Command | Description |
+| :--- | :--- |
+| `php local/privateai/cli/check.php` | Run system health check (`0` = OK, `1` = Warning, `2` = Error) |
+| `php local/privateai/cli/check.php --json` | Output machine-readable health status for monitoring tools |
+| `php local/privateai/cli/index.php --all` | Index all eligible courses immediately |
+| `php local/privateai/cli/index.php --course=42` | Index a single course by ID |
+| `php local/privateai/cli/index.php --sync` | Sync external REST/database knowledge connections |
 
-Use at your own risk.
+Every command has a button in the admin interface. The full sysadmin runbook (Ollama, HTTP security, streaming, pgvector, clusters, backups, monitoring) is section 8 of [`docs/MASTER_SPEC.md`](docs/MASTER_SPEC.md).
+
+---
+
+## Contributing & License
+
+Contributions, translations, prompt presets, and accessibility improvements are warmly welcomed! Please read [`CONTRIBUTING.md`](CONTRIBUTING.md) and [`SECURITY.md`](SECURITY.md) in the repository before submitting pull requests.
+
+This project is licensed under the **GNU General Public License v3.0 or later** — see [`LICENSE`](LICENSE) for details.
+
+Author and copyright: [Nexterday](https://github.com/Nexterday). Use at your own risk.

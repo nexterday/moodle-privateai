@@ -9,6 +9,18 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## Unreleased
+
+Documentation and tooling only; no plugin code changed.
+
+- One master specification, `docs/MASTER_SPEC.md`, now holds the architecture, schemas, APIs,
+  security notes, operations runbook, every planned spoke (including `local_aivideo`) and the
+  Round 1 technical plan. The operations guide moved into it.
+- New `ROADMAP.md` with the five Rounds, a horizon Round 6 and a progress tracker.
+- `CHANGES.md` is now `CHANGELOG.md`.
+- CI runs every plugin across Moodle 4.5 to 5.3 with one required `ci-result` check; releases are
+  published automatically when the hub version changes, with an all-in-one suite zip.
+
 ## 1.0.0 (2026121400)
 
 First release.
