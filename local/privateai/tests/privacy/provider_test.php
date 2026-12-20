@@ -52,6 +52,11 @@ final class provider_test extends provider_testcase {
         $this->pai()->create_message(['userid' => $other->id, 'courseid' => $course->id]);
         $this->pai()->create_chunk(['courseid' => $course->id, 'userid' => $student->id, 'isprivate' => 1,
             'sourcetype' => 'grades', 'chunktext' => 'Your grade is 7.']);
+        foreach ([$student, $other] as $user) {
+            $DB->insert_record('local_privateai_traces', (object)['traceid' => md5((string)$user->id),
+                'component' => 'local_privateai', 'purpose' => 'chat', 'userid' => $user->id, 'contextid' => $coursectx->id,
+                'status' => 'ok', 'spans' => '[{"stage":"infer","ms":12}]', 'timecreated' => time()]);
+        }
 
         $contextlist = provider::get_contexts_for_userid((int)$student->id);
         $this->assertContains((int)$coursectx->id, array_map('intval', $contextlist->get_contextids()));
@@ -62,14 +67,21 @@ final class provider_test extends provider_testcase {
 
         $this->export_context_data_for_user((int)$student->id, $coursectx, 'local_privateai');
         $this->assertTrue(writer::with_context($coursectx)->has_any_data());
+        $traces = writer::with_context($coursectx)->get_data([get_string('pluginname', 'local_privateai'),
+            get_string('privacy:traces', 'local_privateai')]);
+        $this->assertCount(1, $traces->traces);
+        $this->assertSame('infer', $traces->traces[0]['stages'][0]['stage']);
 
         provider::delete_data_for_user(new approved_contextlist($student, 'local_privateai', [$coursectx->id]));
         $this->assertSame(0, $DB->count_records('local_privateai_messages', ['userid' => $student->id]));
         $this->assertSame(0, $DB->count_records('local_privateai_chunks', ['userid' => $student->id]));
+        $this->assertSame(0, $DB->count_records('local_privateai_traces', ['userid' => $student->id]));
+        $this->assertSame(1, $DB->count_records('local_privateai_traces', ['userid' => $other->id]));
         $this->assertSame(1, $DB->count_records('local_privateai_messages', ['userid' => $other->id]));
 
         provider::delete_data_for_users(new approved_userlist($coursectx, 'local_privateai', [(int)$other->id]));
         $this->assertSame(0, $DB->count_records('local_privateai_messages', ['userid' => $other->id]));
+        $this->assertSame(0, $DB->count_records('local_privateai_traces', ['userid' => $other->id]));
 
         $this->pai()->create_message(['userid' => $other->id, 'courseid' => $course->id]);
         provider::delete_data_for_all_users_in_context($coursectx);

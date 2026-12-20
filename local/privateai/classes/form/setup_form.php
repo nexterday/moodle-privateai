@@ -123,7 +123,7 @@ class setup_form extends \moodleform {
                         'advcheckbox',
                         'source_' . $source,
                         get_string('source_' . $source, $c),
-                        get_string('source_' . $source . '_desc', $c)
+                        get_string('source_' . $source . '_what', $c)
                     );
                     $mform->setDefault('source_' . $source, (int)config::source_enabled($source));
                 }
@@ -169,13 +169,13 @@ class setup_form extends \moodleform {
                     'advcheckbox',
                     'storehistory',
                     get_string('storehistory', $c),
-                    get_string('storehistory_desc', $c)
+                    get_string('storehistory_what', $c)
                 );
                 $mform->setDefault('storehistory', (int)config::get('storehistory', 1));
                 break;
 
             case 'finish':
-                $mform->addElement('advcheckbox', 'enabled', get_string('enabled', $c), get_string('enabled_desc', $c));
+                $mform->addElement('advcheckbox', 'enabled', get_string('enabled', $c), get_string('enabled_what', $c));
                 $mform->setDefault('enabled', 1);
                 $mform->addElement('advcheckbox', 'indexnow', get_string('setup:indexnow', $c), get_string(
                     'setup:indexnow_desc',

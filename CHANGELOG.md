@@ -9,9 +9,19 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
-## Unreleased
+## 1.5.0-alpha1 (2026122000)
 
-Documentation and tooling only; no plugin code changed.
+First step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
+
+- Every on/off setting of the hub now says what it does, why to turn it on or off and what it costs
+  the server.
+- New permissions for Mission Control and for pausing AI across the site, given to managers. The
+  pages that use them follow in the next steps of Round 1.
+- Tables for request traces, model downloads and worker servers, and index builds that can be
+  prepared next to the current one. Traces hold stages and timings, never questions or answers. They
+  are covered by privacy export, deletion and the statistics retention period.
+
+Documentation and tooling:
 
 - One master specification, `docs/MASTER_SPEC.md`, now holds the architecture, schemas, APIs,
   security notes, operations runbook, every planned spoke (including `local_aivideo`) and the

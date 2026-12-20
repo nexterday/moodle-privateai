@@ -280,7 +280,9 @@ class moodle_store implements store_interface {
      * @return \stdClass
      */
     public static function cast(\stdClass $record): \stdClass {
-        foreach (['id', 'courseid', 'cmid', 'userid', 'groupid', 'sourceid', 'chunkindex', 'isprivate', 'timemodified'] as $f) {
+        $fields = ['id', 'courseid', 'cmid', 'userid', 'groupid', 'sourceid', 'chunkindex', 'isprivate', 'timemodified',
+            'generation'];
+        foreach ($fields as $f) {
             if (isset($record->$f)) {
                 $record->$f = (int)$record->$f;
             }

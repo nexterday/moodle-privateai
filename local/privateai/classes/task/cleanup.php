@@ -21,7 +21,7 @@ namespace local_privateai\task;
 use local_privateai\config;
 
 /**
- * Removes old conversations, finished jobs and usage records according to the retention settings.
+ * Removes old conversations, finished jobs, usage records and request traces according to the retention settings.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -48,7 +48,9 @@ class cleanup extends \core\task\scheduled_task {
         $jobs = $DB->count_records_select('local_privateai_jobs', 'timemodified < :t AND status IN (:done, :failed)', $jobparams);
         $DB->delete_records_select('local_privateai_jobs', 'timemodified < :t AND status IN (:done, :failed)', $jobparams);
         $usagedays = max(30, (int)config::get('usageretention', 365));
-        $DB->delete_records_select('local_privateai_usage', 'timecreated < :t', ['t' => time() - $usagedays * DAYSECS]);
+        $usageparams = ['t' => time() - $usagedays * DAYSECS];
+        $DB->delete_records_select('local_privateai_usage', 'timecreated < :t', $usageparams);
+        $DB->delete_records_select('local_privateai_traces', 'timecreated < :t', $usageparams);
         // Settings of contexts that no longer exist (deleted activities or blocks whose events were missed).
         $orphans = $DB->get_fieldset_sql('SELECT s.id FROM {local_privateai_ctxcfg} s
                                             LEFT JOIN {context} ctx ON ctx.id = s.contextid

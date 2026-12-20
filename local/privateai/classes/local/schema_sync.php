@@ -32,7 +32,8 @@ namespace local_privateai\local;
 final class schema_sync {
     /** @var string[] Plugin tables. */
     public const TABLES = ['local_privateai_chunks', 'local_privateai_messages', 'local_privateai_jobs',
-        'local_privateai_conns', 'local_privateai_ctxcfg', 'local_privateai_usage'];
+        'local_privateai_conns', 'local_privateai_ctxcfg', 'local_privateai_usage', 'local_privateai_traces',
+        'local_privateai_modelops', 'local_privateai_nodes'];
 
     /**
      * Name used for a renamed table (at most 28 characters).
@@ -51,7 +52,7 @@ final class schema_sync {
      * @return string[] Tables that were renamed.
      */
     public static function sync(\database_manager $dbman): array {
-        global $CFG, $DB;
+        global $DB;
         $file = \core_component::get_component_directory('local_privateai') . '/db/install.xml';
         $xmldb = new \xmldb_file($file);
         $xmldb->loadXMLStructure();

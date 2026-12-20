@@ -99,4 +99,22 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Open Mission Control and the request traces, which show who made a request but never what was asked.
+    'local/privateai:missioncontrol' => [
+        'riskbitmask' => RISK_PERSONAL,
+        'captype' => 'read',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+    // Pause all AI, lock it for exams or force grounded answers for the whole site.
+    'local/privateai:breakers' => [
+        'riskbitmask' => RISK_CONFIG,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_SYSTEM,
+        'archetypes' => [
+            'manager' => CAP_ALLOW,
+        ],
+    ],
 ];

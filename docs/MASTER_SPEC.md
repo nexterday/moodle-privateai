@@ -420,8 +420,8 @@ All are AJAX-enabled, validate context once, and never use `VALUE_OPTIONAL` para
 | `local/privateai:manage` | manager | Connections, clients, index |
 | `tiny/privateai:use` | teacher, editingteacher, manager | Editor tools |
 
-Round 1 adds `local/privateai:missioncontrol` (manager; view Mission Control and X-ray) and
-`local/privateai:breakers` (manager; flip circuit breakers, `RISK_CONFIG`).
+1.5.0 adds `local/privateai:missioncontrol` (manager; view Mission Control and X-ray,
+`RISK_PERSONAL`) and `local/privateai:breakers` (manager; flip circuit breakers, `RISK_CONFIG`).
 
 ---
 
@@ -626,7 +626,9 @@ On Moodle 5.1+ the scripts live under `public/`. Each has a button equivalent in
 ### 9.2 The switch triad
 
 Every on/off control, admin or teacher, renders through the shared `local_privateai/toggle`
-template (Round 1) with three lines:
+template with three lines. Admin settings use `classes/admin/setting_toggle.php`, which takes the
+setting name and finds the strings itself. The course settings form moves to the template with the
+setup wizard (12.4):
 
 ```text
 [on/off]  Guided learning
@@ -636,7 +638,7 @@ template (Round 1) with three lines:
 ```
 
 Language strings follow the pattern `<key>`, `<key>_what`, `<key>_why`, `<key>_impact`, and
-`<key>_help` for the help popup.
+optionally `<key>_help` for the help popup.
 
 ### 9.3 Voice
 
@@ -882,7 +884,11 @@ to honour breakers. Stages and their order are in `ROADMAP.md`.
 | `local_privateai_modelops` | `id`, `connectionid`, `model`, `action` char(20) (`pull`, `delete`), `status`, `progress`, `bytesdone`, `bytestotal`, `error`, `userid`, `timecreated`, `timemodified` | Model Manager jobs |
 | `local_privateai_nodes` | `id`, `hostname`, `role` char(20), `lastseen`, `info` text | Worker heartbeats |
 
-`local_privateai_chunks` gains `generation` int(10) default 0 with index `gensource`. The active
+Savepoint `2026122000` creates these tables. Privacy export and deletion, user deletion and the
+nightly clean-up cover `local_privateai_traces` from the start.
+
+`local_privateai_chunks` gains `generation` int(10) default 0 with index `gensource`. The pgvector
+store gets the same column together with the index swap (12.5). The active
 generation lives in config `activegeneration`. Breakers live in config (`breaker_pause`,
 `breaker_lockdown`, `breaker_grounded`, each with `_by`, `_since`, `_until`, `_reason`) so they
 are read from the config cache on every request without a query.

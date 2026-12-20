@@ -31,7 +31,7 @@ final class schema_test extends \advanced_testcase {
      * Every table and column of install.xml exists, and schema_sync finds nothing to repair.
      */
     public function test_installed_schema_matches_install_xml(): void {
-        global $DB, $CFG;
+        global $DB;
         $this->resetAfterTest();
         $xmldb = new \xmldb_file(__DIR__ . '/../db/install.xml');
         $this->assertTrue($xmldb->loadXMLStructure());
