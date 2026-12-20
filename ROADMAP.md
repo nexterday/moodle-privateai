@@ -16,7 +16,7 @@ This file is part of Moodle - https://moodle.org/
 | Round | Release | Scope | Status |
 | :--- | :--- | :--- | :--- |
 | Core | 1.0.0 (2026121400) | Hub, AI provider, filter, editor co-pilot | Released |
-| Round 1 | `local_privateai` 1.5.0 | Frictionless core, Mission Control, X-ray, breakers, scrubber, OCR, Behat | Planned, stages R1.0 to R1.7 below; awaiting go-ahead |
+| Round 1 | `local_privateai` 1.5.0 | Frictionless core, Mission Control, X-ray, breakers, scrubber, OCR, Behat | In progress, stages R1.0 to R1.7 below |
 | Round 2 | 2.0.0 | `local_aivideo` + `tiny_aivideo`, inclusive authoring | Specified (MASTER_SPEC 11.1) |
 | Round 3 | 2.x | `assignfeedback_privateai`, `qbank_privateai`, `mod_aisimulator` | Specified |
 | Round 4 | 2.x | Study, pulse and welcome blocks, `tool_privateai_ally` | Specified |
@@ -95,7 +95,7 @@ Every major Moodle surface is covered natively without forcing users out of thei
 
 **Execution stages** (one reviewed change each, in dependency order; detail in MASTER_SPEC section 12):
 
-- [ ] **R1.0 Foundations:** schema (traces, model operations, node heartbeats, index generation), upgrade steps, new capabilities, shared triad-switch template, version 1.5.0 alpha. (CI, PR hygiene and release workflows were upgraded during the documentation consolidation.)
+- [x] **R1.0 Foundations:** schema (traces, model operations, node heartbeats, index generation), upgrade steps, new capabilities, shared triad-switch template, version 1.5.0 alpha. (CI, PR hygiene and release workflows were upgraded during the documentation consolidation.)
 - [ ] **R1.1 Circuit breakers & policy engine:** Pause All AI, Exam Lockdown, Grounded-Only Lock enforced centrally for every caller and spoke.
 - [ ] **R1.2 X-Ray tracer:** pipeline spans, trace report, timeline, replay sandbox, privacy-safe diagnostic zip.
 - [ ] **R1.3 60-Second Campus Launch Wizard & auto-fixer:** hardware and server detection, institutional presets, confirmed cURL fix, streaming probe with polling fallback.
