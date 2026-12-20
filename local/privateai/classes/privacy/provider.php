@@ -68,6 +68,19 @@ class provider implements
             'model' => 'privacy:metadata:usage:model',
             'timecreated' => 'privacy:metadata:usage:timecreated',
         ], 'privacy:metadata:usage');
+        $collection->add_database_table('local_privateai_traces', [
+            'userid' => 'privacy:metadata:traces:userid',
+            'component' => 'privacy:metadata:traces:component',
+            'purpose' => 'privacy:metadata:traces:purpose',
+            'status' => 'privacy:metadata:traces:status',
+            'spans' => 'privacy:metadata:traces:spans',
+            'timecreated' => 'privacy:metadata:traces:timecreated',
+        ], 'privacy:metadata:traces');
+        $collection->add_database_table('local_privateai_modelops', [
+            'userid' => 'privacy:metadata:modelops:userid',
+            'model' => 'privacy:metadata:modelops:model',
+            'timecreated' => 'privacy:metadata:modelops:timecreated',
+        ], 'privacy:metadata:modelops');
         $collection->add_database_table('local_privateai_chunks', [
             'userid' => 'privacy:metadata:chunks:userid',
             'courseid' => 'privacy:metadata:chunks:courseid',
@@ -94,6 +107,7 @@ class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         $list = new contextlist();
         $params = ['u1' => $userid, 'u2' => $userid, 'u3' => $userid, 'u4' => $userid, 'u5' => $userid, 'u6' => $userid,
+            'u7' => $userid,
             'course' => CONTEXT_COURSE, 'course2' => CONTEXT_COURSE, 'user' => CONTEXT_USER, 'site' => (int)SITEID];
         $list->add_from_sql("SELECT ctx.id FROM {context} ctx
             JOIN {local_privateai_messages} m ON m.courseid = ctx.instanceid AND ctx.contextlevel = :course
@@ -103,6 +117,7 @@ class provider implements
             WHERE m.userid = :u2 AND (m.courseid = 0 OR m.courseid = :site)", $params);
         $list->add_from_sql('SELECT contextid FROM {local_privateai_jobs} WHERE userid = :u3', $params);
         $list->add_from_sql('SELECT contextid FROM {local_privateai_usage} WHERE userid = :u4 AND contextid > 0', $params);
+        $list->add_from_sql('SELECT contextid FROM {local_privateai_traces} WHERE userid = :u7 AND contextid > 0', $params);
         $list->add_from_sql("SELECT ctx.id FROM {context} ctx
             JOIN {local_privateai_chunks} c ON c.courseid = ctx.instanceid AND ctx.contextlevel = :course2
             WHERE c.userid = :u5", $params);
@@ -132,6 +147,7 @@ class provider implements
         $params = ['contextid' => $context->id];
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_jobs} WHERE contextid = :contextid', $params);
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_usage} WHERE contextid = :contextid', $params);
+        $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_traces} WHERE contextid = :contextid', $params);
         $userlist->add_from_sql(
             'usermodified',
             'SELECT usermodified FROM {local_privateai_ctxcfg} WHERE contextid = :contextid',
@@ -208,7 +224,32 @@ class provider implements
                     )]
                 );
             }
+            self::export_traces($context, $userid, $subcontext);
         }
+    }
+
+    /**
+     * Export the request traces of a user in a context.
+     *
+     * @param \context $context Context.
+     * @param int $userid User id.
+     * @param string[] $subcontext Path of the plugin in the export.
+     */
+    private static function export_traces(\context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $traces = $DB->get_records('local_privateai_traces', ['userid' => $userid, 'contextid' => $context->id], 'id');
+        if (!$traces) {
+            return;
+        }
+        writer::with_context($context)->export_data(
+            array_merge($subcontext, [get_string('privacy:traces', 'local_privateai')]),
+            (object)['traces' => array_map(
+                fn($t) => ['component' => $t->component, 'purpose' => $t->purpose, 'status' => $t->status,
+                    'stages' => json_decode((string)$t->spans, true) ?: [],
+                    'timecreated' => \core_privacy\local\request\transform::datetime($t->timecreated)],
+                array_values($traces)
+            )]
+        );
     }
 
     /**
@@ -243,6 +284,7 @@ class provider implements
         }
         $DB->delete_records('local_privateai_jobs', ['contextid' => $context->id]);
         $DB->delete_records('local_privateai_usage', ['contextid' => $context->id]);
+        $DB->delete_records('local_privateai_traces', ['contextid' => $context->id]);
         $DB->set_field('local_privateai_ctxcfg', 'usermodified', 0, ['contextid' => $context->id]);
     }
 
@@ -283,6 +325,7 @@ class provider implements
         }
         $DB->delete_records('local_privateai_jobs', ['userid' => $userid, 'contextid' => $context->id]);
         $DB->delete_records('local_privateai_usage', ['userid' => $userid, 'contextid' => $context->id]);
+        $DB->delete_records('local_privateai_traces', ['userid' => $userid, 'contextid' => $context->id]);
         $DB->set_field('local_privateai_ctxcfg', 'usermodified', 0, ['contextid' => $context->id, 'usermodified' => $userid]);
     }
 

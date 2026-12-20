@@ -197,7 +197,7 @@ final class context_settings {
         }
         $defs = self::definitions();
         $values = [];
-        foreach ($defs as $key => $def) {
+        foreach (array_keys($defs) as $key) {
             $values[$key] = self::site_default($key);
         }
         if (config::get('coursepolicy', 'optout') === 'optin') {

@@ -78,12 +78,7 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
             '',
             get_string('settings:setupintro', $c, (new moodle_url('/local/privateai/setup.php'))->out())
         ));
-        $page->add(new admin_setting_configcheckbox(
-            'local_privateai/enabled',
-            new lang_string('enabled', $c),
-            new lang_string('enabled_desc', $c),
-            0
-        ));
+        $page->add(new \local_privateai\admin\setting_toggle('enabled', 0));
         $setting = new \local_privateai\admin\setting_endpoint(
             'local_privateai/endpoint',
             new lang_string('endpoint', $c),
@@ -141,24 +136,9 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
             120,
             1
         ));
-        $page->add(new admin_setting_configcheckbox(
-            'local_privateai/streaming',
-            new lang_string('streaming', $c),
-            new lang_string('streaming_desc', $c),
-            1
-        ));
-        $page->add(new admin_setting_configcheckbox(
-            'local_privateai/showdrawer',
-            new lang_string('showdrawer', $c),
-            new lang_string('showdrawer_desc', $c),
-            1
-        ));
-        $page->add(new admin_setting_configcheckbox(
-            'local_privateai/drawerdashboard',
-            new lang_string('drawerdashboard', $c),
-            new lang_string('drawerdashboard_desc', $c),
-            1
-        ));
+        $page->add(new \local_privateai\admin\setting_toggle('streaming', 1));
+        $page->add(new \local_privateai\admin\setting_toggle('showdrawer', 1));
+        $page->add(new \local_privateai\admin\setting_toggle('drawerdashboard', 1));
         $page->add(new admin_setting_configtext(
             'local_privateai/contextchunks',
             new lang_string('contextchunks', $c),
@@ -167,12 +147,7 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
             PARAM_INT,
             4
         ));
-        $page->add(new admin_setting_configcheckbox(
-            'local_privateai/storehistory',
-            new lang_string('storehistory', $c),
-            new lang_string('storehistory_desc', $c),
-            1
-        ));
+        $page->add(new \local_privateai\admin\setting_toggle('storehistory', 1));
         $page->add(new admin_setting_configtext(
             'local_privateai/historyturns',
             new lang_string('historyturns', $c),
@@ -205,12 +180,7 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
             PARAM_INT,
             6
         ));
-        $page->add(new admin_setting_configcheckbox(
-            'local_privateai/insightsquestiontext',
-            new lang_string('insightsquestiontext', $c),
-            new lang_string('insightsquestiontext_desc', $c),
-            1
-        ));
+        $page->add(new \local_privateai\admin\setting_toggle('insightsquestiontext', 1));
     }
     $ADMIN->add('local_privateai', $page);
 
@@ -218,10 +188,8 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
     $page = new admin_settingpage('local_privateai_sources', new lang_string('settings:sources', $c));
     if ($ADMIN->fulltree) {
         foreach (array_merge(\local_privateai\config::PUBLIC_SOURCES, \local_privateai\config::PRIVATE_SOURCES) as $source) {
-            $page->add(new admin_setting_configcheckbox(
-                'local_privateai/source_' . $source,
-                new lang_string('source_' . $source, $c),
-                new lang_string('source_' . $source . '_desc', $c),
+            $page->add(new \local_privateai\admin\setting_toggle(
+                'source_' . $source,
                 in_array($source, \local_privateai\config::PUBLIC_SOURCES, true) ? 1 : 0
             ));
         }
@@ -232,12 +200,7 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
             '',
             PARAM_SEQUENCE
         ));
-        $page->add(new admin_setting_configcheckbox(
-            'local_privateai/globalknowledge',
-            new lang_string('globalknowledge', $c),
-            new lang_string('globalknowledge_desc', $c),
-            1
-        ));
+        $page->add(new \local_privateai\admin\setting_toggle('globalknowledge', 1));
         $page->add(new admin_setting_configtext(
             'local_privateai/maxfilesize',
             new lang_string('maxfilesize', $c),
@@ -427,19 +390,9 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
     // Live tools and cluster.
     $page = new admin_settingpage('local_privateai_tools', new lang_string('settings:tools', $c));
     if ($ADMIN->fulltree) {
-        $page->add(new admin_setting_configcheckbox(
-            'local_privateai/toolsenabled',
-            new lang_string('toolsenabled', $c),
-            new lang_string('toolsenabled_desc', $c),
-            1
-        ));
+        $page->add(new \local_privateai\admin\setting_toggle('toolsenabled', 1));
         foreach (['deadlines', 'grades', 'missing'] as $tool) {
-            $page->add(new admin_setting_configcheckbox(
-                'local_privateai/tool_' . $tool,
-                new lang_string('tool_' . $tool, $c),
-                new lang_string('tool_' . $tool . '_desc', $c),
-                1
-            ));
+            $page->add(new \local_privateai\admin\setting_toggle('tool_' . $tool, 1));
             $page->hide_if('local_privateai/tool_' . $tool, 'local_privateai/toolsenabled', 'notchecked');
         }
         $page->add(new admin_setting_heading(

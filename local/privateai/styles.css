@@ -524,3 +524,25 @@
 .local-privateai-overview td:last-child {
     white-space: nowrap;
 }
+
+/* Switch with its three explanation lines. */
+.local-privateai-toggle-about {
+    margin: 0.25rem 0 0;
+    font-size: 0.875rem;
+    color: var(--lpai-muted);
+}
+
+.local-privateai-toggle-about dt,
+.local-privateai-toggle-about dd {
+    display: inline;
+    margin: 0;
+}
+
+.local-privateai-toggle-about dt::after {
+    content: ":";
+}
+
+/* Boost puts a block-level spacer before every description. */
+.local-privateai-toggle-about dd::before {
+    content: none;
+}

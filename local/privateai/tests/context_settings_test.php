@@ -110,7 +110,7 @@ final class context_settings_test extends \advanced_testcase {
     public function test_event_and_form_conversion(): void {
         $this->resetAfterTest();
         $this->pai()->setup_mock();
-        [$course, $cm, $teacher] = $this->course_with_page();
+        [, $cm, $teacher] = $this->course_with_page();
         $this->setUser($teacher);
         $modctx = \context_module::instance($cm->id);
         $sink = $this->redirectEvents();
