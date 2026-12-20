@@ -9,6 +9,11 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## Unreleased
+
+- Internal planning documents (the master specification and the roadmap) are no longer kept in this
+  repository. The administrator guide is back as `docs/OPERATIONS.md`.
+
 ## 1.5.0-alpha1 (2026122000)
 
 First step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
