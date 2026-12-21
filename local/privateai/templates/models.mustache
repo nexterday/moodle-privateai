@@ -23,15 +23,13 @@
     * contextid, connectionid - For loading the list again.
     * servers - List of {name, url, current}, hasservers when there is more than one.
     * list - Context of local_privateai/models_list.
-    * links - Related pages: {url, label}.
 
     Example context (json):
     {
         "contextid": 1, "connectionid": 0, "hasservers": true,
         "servers": [{"name": "Main AI server", "url": "#", "current": true}, {"name": "GPU server", "url": "#", "current": false}],
         "list": {"error": "", "build": {"active": false, "failed": false}, "hasoperations": false, "operations": [],
-            "hasinstalled": false, "installed": [], "groups": []},
-        "links": [{"url": "#", "label": "Dashboard"}, {"url": "#", "label": "Setup assistant"}]
+            "hasinstalled": false, "installed": [], "groups": []}
     }
 }}
 <div class="local-privateai local-privateai-models" data-region="lpai-modelmanager" data-contextid="{{contextid}}" data-connectionid="{{connectionid}}">
@@ -58,10 +56,4 @@
             <button type="submit" class="btn btn-secondary">{{#str}}models:download, local_privateai{{/str}}</button>
         </div>
     </form>
-    <nav class="mt-4" aria-labelledby="lpai-models-next">
-        <h3 class="h5" id="lpai-models-next">{{#str}}models:next, local_privateai{{/str}}</h3>
-        <ul class="list-inline">
-            {{#links}}<li class="list-inline-item"><a href="{{url}}">{{label}}</a></li>{{/links}}
-        </ul>
-    </nav>
 </div>

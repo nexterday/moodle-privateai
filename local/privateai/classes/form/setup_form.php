@@ -88,7 +88,7 @@ class setup_form extends dynamic_form {
             'next' => $next,
             'ok' => !$blocked,
             'message' => get_string($blocked ? 'setup:savedblocked' : 'setup:saved', 'local_privateai'),
-            'url' => (new \moodle_url('/local/privateai/admin_stats.php'))->out(false),
+            'url' => (new \moodle_url('/local/privateai/missioncontrol.php'))->out(false),
         ];
     }
 
@@ -110,7 +110,7 @@ class setup_form extends dynamic_form {
         $this->html($this->template('setup_buttons', [
             'first' => $step === setup_steps::STEPS[0],
             'submit' => get_string($step === 'finish' ? 'setup:finishbutton' : 'setup:savecontinue', 'local_privateai'),
-            'laterurl' => (new \moodle_url('/local/privateai/admin_stats.php'))->out(false),
+            'laterurl' => (new \moodle_url('/local/privateai/missioncontrol.php'))->out(false),
         ]));
     }
 

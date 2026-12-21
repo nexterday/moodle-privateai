@@ -202,3 +202,29 @@ function local_privateai_output_fragment_models(array $args): string {
         \local_privateai\local\model_page::export((int)$connectionid)
     );
 }
+
+/**
+ * Live topology of Mission Control, loaded again every 30 seconds.
+ *
+ * @param array $args No arguments.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_topology(array $args): string {
+    global $OUTPUT;
+    require_capability('local/privateai:missioncontrol', context_system::instance());
+    return $OUTPUT->render_from_template('local_privateai/mission_topology', \local_privateai\local\mission_control::topology());
+}
+
+/**
+ * Gap radar of Mission Control, loaded again after an action.
+ *
+ * @param array $args No arguments.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_gaps(array $args): string {
+    global $OUTPUT;
+    require_capability('local/privateai:manage', context_system::instance());
+    $gaps = \local_privateai\local\gap_radar::items();
+    return $OUTPUT->render_from_template('local_privateai/mission_gaps', ['gaps' => $gaps, 'hasgaps' => (bool)$gaps,
+        'enabled' => \local_privateai\config::is_enabled()]);
+}

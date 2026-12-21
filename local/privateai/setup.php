@@ -59,9 +59,11 @@ $form = setup_form::for_step($step)->render();
 $PAGE->requires->js_call_amd('local_privateai/stepper', 'init');
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('setup:title', $c));
+echo \local_privateai\local\admin_nav::top('setup');
 echo $OUTPUT->render_from_template('local_privateai/setup', [
     'steps' => $strip,
     'label' => get_string('setup:step_' . $step, $c),
     'form' => $form,
 ]);
+echo \local_privateai\local\admin_nav::bottom('setup');
 echo $OUTPUT->footer();

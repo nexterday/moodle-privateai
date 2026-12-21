@@ -1,0 +1,57 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/admin_nav
+
+    Section navigation of the Private AI admin pages, with the work that is still running.
+    local_privateai/models keeps the progress up to date.
+
+    Context variables required for this template:
+    * pages - List of {key, url, label, current}.
+    * haswork, hasbuild - Whether to show the strip and the index build.
+    * build - Context of local_privateai/index_build.
+    * downloads - List of {id, model, percent, message}.
+
+    Example context (json):
+    {
+        "pages": [{"key": "missioncontrol", "url": "#", "label": "Mission Control", "current": true},
+            {"key": "models", "url": "#", "label": "Model Manager", "current": false}],
+        "haswork": true, "hasbuild": false, "build": {"active": false, "failed": false},
+        "downloads": [{"id": 3, "model": "bge-m3", "percent": 40, "message": "480 MB of 1.2 GB"}]
+    }
+}}
+<nav class="local-privateai local-privateai-nav mb-3" aria-label="{{#str}}nav:label, local_privateai{{/str}}">
+    <ul class="nav nav-pills flex-wrap">
+        {{#pages}}
+        <li class="nav-item"><a class="nav-link{{#current}} active{{/current}}" href="{{url}}"{{#current}} aria-current="page"{{/current}}>{{label}}</a></li>
+        {{/pages}}
+    </ul>
+</nav>
+{{#haswork}}
+<section class="local-privateai local-privateai-workstrip mb-3" data-region="lpai-workstrip" aria-label="{{#str}}nav:running, local_privateai{{/str}}">
+    {{#hasbuild}}{{#build}}{{> local_privateai/index_build }}{{/build}}{{/hasbuild}}
+    {{#downloads}}
+    <div class="local-privateai-workitem" data-operation="{{id}}">
+        <strong>{{#str}}nav:downloading, local_privateai, {{model}}{{/str}}</strong>
+        <div class="local-privateai-progress" role="progressbar" aria-label="{{model}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent}}">
+            <div class="local-privateai-bar" style="width: {{percent}}%"></div>
+        </div>
+        <div class="small" data-region="lpai-message">{{message}}</div>
+    </div>
+    {{/downloads}}
+</section>
+{{/haswork}}

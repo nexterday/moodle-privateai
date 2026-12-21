@@ -183,6 +183,10 @@ Indexing and background jobs can be pinned to dedicated worker nodes. Enter thei
 **Worker servers** on the settings page. Tasks that start on another node hand themselves back
 to the queue instead of running there, so front-end nodes stay free for users.
 
+Every server that runs cron reports a heartbeat with the index task, every 30 minutes. Mission Control
+lists them; a server that has not reported for 65 minutes is marked "Needs a look", and servers that
+have been silent for 30 days are forgotten.
+
 ## 8. Backups
 
 The index can always be rebuilt from Moodle content, so backing it up is optional. Course AI settings,
@@ -198,8 +202,15 @@ For an external pgvector database, a nightly dump is enough:
 
 ## 9. Monitoring
 
-- **Private AI > Dashboard**: requests, response times, errors and tokens per day, per purpose and per
-  plugin.
+- **Private AI > Mission Control** is the home of every Private AI admin page. It shows the next
+  recommended action, a live topology (people, queue, AI servers with typical and slowest response times
+  and error rates over the last hour, and the cron servers that reported in the last 30 days), the safety
+  controls, the gap radar and the health checks. Each gap has a button: index missing or changed courses,
+  read PDF files again, build a new index, download missing models or run a full index pass at 02:00.
+  The old dashboard address leads here. Viewing needs `local/privateai:missioncontrol`; the gap radar,
+  health checks and index need `local/privateai:manage`.
+- Every Private AI admin page shows the same navigation, the work still running (index builds and model
+  downloads) and a "Where to go next" block.
 - **Private AI > Background jobs**: every queued, running, finished and failed job.
 - **Private AI > X-ray**: the stages of every request, see section 11.
 - `cli/check.php --json` for your monitoring system.

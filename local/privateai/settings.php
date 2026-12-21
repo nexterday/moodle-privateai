@@ -31,16 +31,16 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
     $ADMIN->add('localplugins', new admin_category('local_privateai', new lang_string('pluginname', $c)));
 
     $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_missioncontrol',
+        new lang_string('mc:title', $c),
+        new moodle_url('/local/privateai/missioncontrol.php'),
+        'local/privateai:missioncontrol'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_setup',
         new lang_string('setup:title', $c),
         new moodle_url('/local/privateai/setup.php'),
         'moodle/site:config'
-    ));
-    $ADMIN->add('local_privateai', new admin_externalpage(
-        'local_privateai_dashboard',
-        new lang_string('dashboard:title', $c),
-        new moodle_url('/local/privateai/admin_stats.php'),
-        'local/privateai:manage'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_breakers',

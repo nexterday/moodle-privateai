@@ -26,6 +26,7 @@
 require(__DIR__ . '/../../config.php');
 require_once($CFG->libdir . '/adminlib.php');
 
+use local_privateai\local\admin_nav;
 use local_privateai\local\model_manager;
 use local_privateai\local\model_page;
 
@@ -50,17 +51,13 @@ foreach ($servers as $id => $name) {
 $PAGE->requires->js_call_amd('local_privateai/models', 'init');
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('models:title', 'local_privateai'));
+echo admin_nav::top('models');
 echo $OUTPUT->render_from_template('local_privateai/models', [
     'contextid' => $context->id,
     'connectionid' => $connectionid,
     'servers' => $tabs,
     'hasservers' => count($tabs) > 1,
     'list' => model_page::export($connectionid),
-    'links' => array_map(fn(array $link): array => ['url' => $link[0]->out(false), 'label' => get_string(...$link[1])], [
-        [new moodle_url('/local/privateai/admin_stats.php'), ['dashboard:title', 'local_privateai']],
-        [new moodle_url('/local/privateai/setup.php'), ['setup:title', 'local_privateai']],
-        [new moodle_url('/local/privateai/connections.php'), ['conn:title', 'local_privateai']],
-        [new moodle_url('/admin/category.php', ['category' => 'local_privateai']), ['dashboard:allsettings', 'local_privateai']],
-    ]),
 ]);
+echo admin_nav::bottom('models');
 echo $OUTPUT->footer();

@@ -14,8 +14,8 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Model Manager: downloads, removals, choices and their progress. Also keeps the progress of a new search index on the
- * dashboard up to date.
+ * Model Manager: downloads, removals, choices and their progress. Also keeps the strip of running work on the other
+ * admin pages up to date.
  *
  * @module     local_privateai/models
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -287,7 +287,7 @@ export const init = () => {
         await act('pull', {model: input.value.trim()});
         input.value = '';
     });
-    if (manager() || document.querySelector('[data-region="lpai-build"]')) {
+    if (manager() || document.querySelector('[data-region="lpai-build"], [data-region="lpai-workstrip"]')) {
         watch();
     }
 };

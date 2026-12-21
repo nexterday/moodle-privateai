@@ -271,6 +271,38 @@ class moodle_store implements store_interface {
     }
 
     #[\Override]
+    public function course_index_times(array $courseids): array {
+        global $DB;
+        if (!$courseids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_map('intval', $courseids));
+        $rows = $DB->get_records_sql('SELECT courseid, MAX(timemodified) AS newest
+                                        FROM {' . self::TABLE . '}
+                                       WHERE generation = ? AND courseid ' . $insql . '
+                                    GROUP BY courseid', array_merge([$this->generation], $params));
+        $times = [];
+        foreach ($rows as $row) {
+            $times[(int)$row->courseid] = (int)$row->newest;
+        }
+        return $times;
+    }
+
+    #[\Override]
+    public function indexed_sources(string $sourcetype, array $sourceids): array {
+        global $DB;
+        if (!$sourceids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_map('intval', $sourceids));
+        $sql = 'SELECT DISTINCT sourceid
+                  FROM {' . self::TABLE . '}
+                 WHERE generation = ? AND sourcetype = ? AND sourceid ' . $insql;
+        $ids = $DB->get_fieldset_sql($sql, array_merge([$this->generation, $sourcetype], $params));
+        return array_map('intval', $ids);
+    }
+
+    #[\Override]
     public function get_user_chunks(int $userid): array {
         global $DB;
         return array_map(

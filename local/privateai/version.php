@@ -26,8 +26,8 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_privateai';
-$plugin->version   = 2026122103;
+$plugin->version   = 2026122104;
 $plugin->requires  = 2024100700; // Moodle 4.5 LTS.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '1.5.0-alpha5';
+$plugin->release   = '1.5.0-alpha6';

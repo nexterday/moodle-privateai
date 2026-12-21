@@ -82,6 +82,7 @@ if ($canreplay) {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('xray:title', $c));
+echo \local_privateai\local\admin_nav::top('xray');
 echo $OUTPUT->tabtree($tabs, $isreplay ? 'replay' : 'requests');
 if ($isreplay) {
     $form = new replay_form($PAGE->url, null, 'post', '', ['data-region' => 'lpai-replay']);
@@ -95,4 +96,5 @@ if ($isreplay) {
         'report' => $report->output(),
     ]);
 }
+echo \local_privateai\local\admin_nav::bottom('xray');
 echo $OUTPUT->footer();

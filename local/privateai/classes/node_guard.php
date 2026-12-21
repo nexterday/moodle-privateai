@@ -37,6 +37,15 @@ final class node_guard {
     /** @var int Requeues after which a task runs anywhere, so work is never stuck when no worker node is alive. */
     public const MAX_REQUEUES = 240;
 
+    /** @var string Heartbeat table. */
+    public const TABLE = 'local_privateai_nodes';
+
+    /** @var int Seconds between two heartbeats of the same node. */
+    public const BEAT = 60;
+
+    /** @var int A node that has not been seen for this long counts as gone (the index task runs every 30 minutes). */
+    public const ALIVE = 65 * MINSECS;
+
     /**
      * This node's host name, lower case.
      *
@@ -84,5 +93,54 @@ final class node_guard {
         \core\task\manager::queue_adhoc_task($copy);
         mtrace('local_privateai: ' . self::hostname() . ' is not an allowed worker node; task requeued.');
         return false;
+    }
+
+    /**
+     * Record that this node runs cron, at most once a minute.
+     *
+     * @param int|null $now Time, for tests.
+     */
+    public static function heartbeat(?int $now = null): void {
+        global $CFG, $DB;
+        $now = $now ?? time();
+        $hostname = \core_text::substr(self::hostname(), 0, 255);
+        $record = $DB->get_record(self::TABLE, ['hostname' => $hostname]);
+        if ($record && (int)$record->lastseen > $now - self::BEAT) {
+            return;
+        }
+        $values = [
+            'hostname' => $hostname,
+            'role' => self::is_allowed_worker() ? 'worker' : 'web',
+            'lastseen' => $now,
+            'info' => json_encode(['php' => PHP_VERSION, 'moodle' => (string)$CFG->release]),
+        ];
+        try {
+            if ($record) {
+                $DB->update_record(self::TABLE, (object)(['id' => $record->id] + $values));
+            } else {
+                $DB->insert_record(self::TABLE, (object)$values);
+            }
+        } catch (\dml_write_exception $e) {
+            // Two cron processes of the same node started together; one heartbeat is enough.
+            debugging('local_privateai: heartbeat not saved: ' . $e->getMessage(), DEBUG_DEVELOPER);
+        }
+    }
+
+    /**
+     * Nodes seen in the last 30 days, newest first.
+     *
+     * @param int|null $now Time, for tests.
+     * @return array List of ['hostname', 'role', 'lastseen', 'alive'].
+     */
+    public static function nodes(?int $now = null): array {
+        global $DB;
+        $now = $now ?? time();
+        $nodes = [];
+        $records = $DB->get_records_select(self::TABLE, 'lastseen > :t', ['t' => $now - 30 * DAYSECS], 'lastseen DESC', '*', 0, 50);
+        foreach ($records as $record) {
+            $nodes[] = ['hostname' => (string)$record->hostname, 'role' => (string)$record->role,
+                'lastseen' => (int)$record->lastseen, 'alive' => (int)$record->lastseen > $now - self::ALIVE];
+        }
+        return $nodes;
     }
 }

@@ -15,6 +15,15 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## 1.5.0
+
+Released with 1.5.0-alpha6.
+
+- New web service `local_privateai_gap_action` (Mission Control gap radar, permission
+  `local/privateai:manage`).
+- `admin_stats.php` redirects to `missioncontrol.php`. Link to the new address, and use the admin page
+  name `local_privateai_missioncontrol` instead of `local_privateai_dashboard`.
+
 ## 1.4.0
 
 Released with 1.5.0-alpha5.

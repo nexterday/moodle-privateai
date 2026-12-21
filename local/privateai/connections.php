@@ -131,6 +131,7 @@ if ($action === 'edit') {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('conn:title', $c));
+echo \local_privateai\local\admin_nav::top('connections');
 echo html_writer::div(get_string('conn:intro', $c), 'alert alert-info');
 foreach (['backend', 'source'] as $k) {
     echo $OUTPUT->heading(get_string('conn:heading_' . $k, $c), 3);
@@ -180,4 +181,5 @@ foreach (['backend', 'source'] as $k) {
         'get'
     );
 }
+echo \local_privateai\local\admin_nav::bottom('connections');
 echo $OUTPUT->footer();

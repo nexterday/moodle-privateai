@@ -20,9 +20,8 @@
     Safety controls for the whole site, one card per breaker.
 
     Context variables required for this template:
-    * cards - List of {breaker, name, help, what, why, impact, on, summary, reason, changed, canundo, open, form}.
+    * cards - List of local_privateai/breaker_card contexts.
     * enabled - Whether Private AI is switched on.
-    * sesskey, actionurl - Form target.
 
     Example context (json):
     {
@@ -30,37 +29,14 @@
             "breaker": "pause", "name": "Pause all AI", "help": "", "what": "Stops every AI feature.",
             "why": "Something looks wrong.", "impact": "Frees the AI server.", "on": true,
             "summary": "It stays on until someone switches it off.", "reason": "Server maintenance",
-            "changed": "Last changed today by Lena Weber.", "canundo": true, "open": false, "form": "<form></form>"
+            "changed": "Last changed today by Lena Weber.", "canchange": true, "canundo": true, "open": false,
+            "form": "<form></form>", "sesskey": "x", "actionurl": "#"
         }],
-        "enabled": true, "sesskey": "x", "actionurl": "#"
+        "enabled": true
     }
 }}
 <div class="local-privateai local-privateai-breakers">
     <p>{{#str}}breakers:intro, local_privateai{{/str}}</p>
     {{^enabled}}<div class="alert alert-info">{{#str}}check:enabled_off, local_privateai{{/str}}</div>{{/enabled}}
-    {{#cards}}
-    <section class="local-privateai-breaker{{#on}} local-privateai-breaker-on{{/on}}" aria-labelledby="lpai-breaker-{{breaker}}">
-        <div class="local-privateai-breaker-head">
-            <h3 class="h4 mb-0" id="lpai-breaker-{{breaker}}">{{name}} {{{help}}}</h3>
-            <span class="badge {{#on}}text-bg-warning{{/on}}{{^on}}text-bg-secondary{{/on}}">{{#on}}{{#str}}on, local_privateai{{/str}}{{/on}}{{^on}}{{#str}}off, local_privateai{{/str}}{{/on}}</span>
-        </div>
-        <dl class="local-privateai-toggle-about">
-            <div><dt>{{#str}}toggle:what, local_privateai{{/str}}</dt> <dd>{{what}}</dd></div>
-            <div><dt>{{#str}}toggle:why, local_privateai{{/str}}</dt> <dd>{{why}}</dd></div>
-            <div><dt>{{#str}}toggle:impact, local_privateai{{/str}}</dt> <dd>{{impact}}</dd></div>
-        </dl>
-        {{#on}}<p class="mt-2 mb-0">{{summary}}{{#reason}} {{#str}}breaker:reasonis, local_privateai, {{reason}}{{/str}}{{/reason}}</p>{{/on}}
-        {{#changed}}<p class="small local-privateai-muted mt-2 mb-0">{{changed}}</p>{{/changed}}
-        <form method="post" action="{{actionurl}}" class="local-privateai-breaker-actions">
-            <input type="hidden" name="sesskey" value="{{sesskey}}">
-            <input type="hidden" name="breaker" value="{{breaker}}">
-            {{#on}}<button type="submit" name="action" value="off" class="btn btn-primary">{{#str}}breaker:turnoff, local_privateai{{/str}}</button>{{/on}}
-            {{#canundo}}<button type="submit" name="action" value="undo" class="btn btn-outline-secondary">{{#str}}breaker:undo, local_privateai{{/str}}</button>{{/canundo}}
-        </form>
-        <details class="mt-3"{{#open}} open{{/open}}>
-            <summary>{{#on}}{{#str}}breaker:change, local_privateai{{/str}}{{/on}}{{^on}}{{#str}}breaker:turnonwith, local_privateai{{/str}}{{/on}}</summary>
-            <div class="mt-3">{{{form}}}</div>
-        </details>
-    </section>
-    {{/cards}}
+    {{#cards}}{{> local_privateai/breaker_card }}{{/cards}}
 </div>

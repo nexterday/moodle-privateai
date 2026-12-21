@@ -1,0 +1,95 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/mission_topology
+
+    Live topology of Mission Control: Users -> Scrubber -> Queue -> AI servers, the AI servers and the cron servers.
+    local_privateai/mission_control loads it again every 30 seconds.
+
+    Context variables required for this template:
+    * window - Minutes of history shown.
+    * stages - List of {key, label, status, statuslabel, lines: [{text, y}], summary, x, last, arrowx, arrowend}.
+    * hasservers, servers - List of {name, calls, p50, p95, errorrate, status, statuslabel}.
+    * nodes - List of {hostname, role, seen, status, statuslabel}.
+
+    Example context (json):
+    {
+        "window": 60,
+        "stages": [
+            {"key": "users", "label": "Users", "status": "ok", "statuslabel": "Working", "summary": "Users: Working.",
+                "lines": [{"text": "12 people", "y": 62}, {"text": "40 requests", "y": 86}],
+                "x": 10, "last": false, "arrowx": 230, "arrowend": 260},
+            {"key": "servers", "label": "AI servers", "status": "warn", "statuslabel": "Needs a look", "summary": "AI servers.",
+                "lines": [{"text": "1 server", "y": 62}], "x": 260, "last": true, "arrowx": 480, "arrowend": 510}
+        ],
+        "hasservers": true,
+        "servers": [{"name": "Built-in AI server", "calls": 40, "p50": 900, "p95": 2400, "errorrate": 5,
+            "status": "warn", "statuslabel": "Needs a look"}],
+        "nodes": [{"hostname": "cron-01", "role": "Worker", "seen": "Seen 2 mins ago", "status": "ok", "statuslabel": "Working"}]
+    }
+}}
+<div class="local-privateai-topology-wrap">
+    <svg class="local-privateai-topology" viewBox="0 0 1000 150" role="img" aria-labelledby="lpai-topo-title lpai-topo-desc" focusable="false">
+        <title id="lpai-topo-title">{{#str}}mc:topology, local_privateai, {{window}}{{/str}}</title>
+        <desc id="lpai-topo-desc">{{#stages}}{{summary}} {{/stages}}</desc>
+        <defs>
+            <marker id="lpai-topo-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+                <path d="M 0 0 L 10 5 L 0 10 z" class="local-privateai-topology-head"></path>
+            </marker>
+        </defs>
+        {{#stages}}
+        <g class="local-privateai-stage local-privateai-stage-{{status}}" transform="translate({{x}} 10)">
+            <rect width="220" height="130" rx="10"></rect>
+            <circle class="local-privateai-stage-dot" cx="198" cy="24" r="7"></circle>
+            <text class="local-privateai-stage-label" x="16" y="30">{{label}}</text>
+            {{#lines}}<text class="local-privateai-stage-line" x="16" y="{{y}}">{{text}}</text>{{/lines}}
+            <text class="local-privateai-stage-state" x="16" y="118">{{statuslabel}}</text>
+        </g>
+        {{^last}}<line class="local-privateai-topology-link" x1="{{arrowx}}" y1="75" x2="{{arrowend}}" y2="75" marker-end="url(#lpai-topo-arrow)"></line>{{/last}}
+        {{/stages}}
+    </svg>
+</div>
+{{#hasservers}}
+<table class="table table-sm generaltable mt-3">
+    <caption>{{#str}}mc:serverstable, local_privateai, {{window}}{{/str}}</caption>
+    <thead>
+        <tr>
+            <th scope="col">{{#str}}mc:server, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}mc:calls, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}mc:p50, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}mc:p95, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}mc:errorrate, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}mc:state, local_privateai{{/str}}</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{#servers}}
+        <tr>
+            <td>{{name}}</td><td>{{calls}}</td><td>{{p50}} ms</td><td>{{p95}} ms</td><td>{{errorrate}} %</td>
+            <td><span class="local-privateai-dot local-privateai-dot-{{status}}" aria-hidden="true"></span> {{statuslabel}}</td>
+        </tr>
+        {{/servers}}
+    </tbody>
+</table>
+{{/hasservers}}
+<h4 class="h6 mt-3">{{#str}}mc:heartbeats, local_privateai{{/str}}</h4>
+<ul class="list-unstyled local-privateai-nodes">
+    {{#nodes}}
+    <li><span class="local-privateai-dot local-privateai-dot-{{status}}" aria-hidden="true"></span> <strong>{{hostname}}</strong> {{role}}, {{seen}} <span class="visually-hidden">{{statuslabel}}</span></li>
+    {{/nodes}}
+    {{^nodes}}<li>{{#str}}mc:noheartbeat, local_privateai{{/str}}</li>{{/nodes}}
+</ul>

@@ -291,6 +291,38 @@ class pgvector_store implements store_interface {
     }
 
     #[\Override]
+    public function course_index_times(array $courseids): array {
+        $courseids = array_values(array_map('intval', $courseids));
+        if (!$courseids) {
+            return [];
+        }
+        $marks = implode(', ', array_fill(0, count($courseids), '?'));
+        $rows = $this->db->get_records_sql('SELECT courseid, MAX(timemodified) AS newest
+                                              FROM ' . $this->table . '
+                                             WHERE courseid IN (' . $marks . ')
+                                          GROUP BY courseid', $courseids);
+        $times = [];
+        foreach ($rows as $row) {
+            $times[(int)$row->courseid] = (int)$row->newest;
+        }
+        return $times;
+    }
+
+    #[\Override]
+    public function indexed_sources(string $sourcetype, array $sourceids): array {
+        $sourceids = array_values(array_map('intval', $sourceids));
+        if (!$sourceids) {
+            return [];
+        }
+        $marks = implode(', ', array_fill(0, count($sourceids), '?'));
+        $ids = $this->db->get_fieldset_sql(
+            'SELECT DISTINCT sourceid FROM ' . $this->table . ' WHERE sourcetype = ? AND sourceid IN (' . $marks . ')',
+            array_merge([$sourcetype], $sourceids)
+        );
+        return array_map('intval', $ids);
+    }
+
+    #[\Override]
     public function get_user_chunks(int $userid): array {
         $rows = $this->db->get_records_sql('SELECT ' . self::FIELDS . ' FROM ' . $this->table . ' c WHERE c.userid = ?
             ORDER BY c.courseid, c.sourcetype, c.sourceid, c.chunkindex', [$userid]);

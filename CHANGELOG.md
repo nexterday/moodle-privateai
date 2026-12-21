@@ -14,6 +14,26 @@ All plugins of the suite share one version number and are released together.
 - Internal planning documents (the master specification and the roadmap) are no longer kept in this
   repository. The administrator guide is back as `docs/OPERATIONS.md`.
 
+## 1.5.0-alpha6 (2026122104)
+
+Sixth step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
+
+- New page **Mission Control** replaces the dashboard as the home of Private AI. The old address leads there.
+  - A **next recommended action** at the top, so you always know what to do first.
+  - A **live topology** of how requests flow from people through the queue to the AI servers, with typical
+    and slowest response times, error rates, waiting background work and the cron servers that last reported.
+    It updates every 30 seconds and never sends anything to an AI server.
+  - The **breaker deck**: the three safety controls as switch cards, right on the page.
+  - The **gap radar**: courses not in the index or changed since, PDF files without readable text, a search
+    index that does not fit the search model, failing connections, missing models and quiet nights.
+    Each comes with a button that deals with it.
+  - The health checks with their fixes and the diagnostic file, and the index with its maintenance buttons.
+- **All Private AI admin pages are connected.** Each shows the same section navigation with Mission Control
+  first, the work still running (index builds, model downloads) at the top, and a "Where to go next" block
+  at the end.
+- Servers that run cron now report a heartbeat, shown on Mission Control.
+- For developers: web service `local_privateai_gap_action`. The API version is 1.5.0.
+
 ## 1.5.0-alpha5 (2026122103)
 
 Fifth step of Round 1. A preview for test sites; keep 1.0.0 on production sites.

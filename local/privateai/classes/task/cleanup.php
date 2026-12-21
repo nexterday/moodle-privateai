@@ -52,6 +52,7 @@ class cleanup extends \core\task\scheduled_task {
         $jobs = $DB->count_records_select('local_privateai_jobs', 'timemodified < :t AND status IN (:done, :failed)', $jobparams);
         $DB->delete_records_select('local_privateai_jobs', 'timemodified < :t AND status IN (:done, :failed)', $jobparams);
         $DB->delete_records_select('local_privateai_modelops', 'timemodified < :t', ['t' => time() - 30 * DAYSECS]);
+        $DB->delete_records_select(\local_privateai\node_guard::TABLE, 'lastseen < :t', ['t' => time() - 30 * DAYSECS]);
         $usagedays = max(30, (int)config::get('usageretention', 365));
         $usageparams = ['t' => time() - $usagedays * DAYSECS];
         $DB->delete_records_select('local_privateai_usage', 'timecreated < :t', $usageparams);

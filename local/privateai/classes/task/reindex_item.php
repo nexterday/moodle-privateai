@@ -41,8 +41,9 @@ class reindex_item extends \core\task\adhoc_task {
      *
      * @param int $courseid Course id.
      * @param int $cmid Course module id, 0 for course level content.
+     * @param bool $full Index the whole course, every activity included.
      */
-    public static function queue(int $courseid, int $cmid = 0): void {
+    public static function queue(int $courseid, int $cmid = 0, bool $full = false): void {
         if (!config::is_enabled() || $courseid === (int)SITEID) {
             return;
         }
@@ -51,7 +52,7 @@ class reindex_item extends \core\task\adhoc_task {
             return;
         }
         $task = new self();
-        $task->set_custom_data(['courseid' => $courseid, 'cmid' => $cmid]);
+        $task->set_custom_data(['courseid' => $courseid, 'cmid' => $cmid, 'full' => $full && !$cmid]);
         $task->set_component('local_privateai');
         \core\task\manager::queue_adhoc_task($task, true);
     }
@@ -77,11 +78,16 @@ class reindex_item extends \core\task\adhoc_task {
         if (!$course) {
             return;
         }
-        $indexer = new indexer();
-        $stats = $cmid ? $indexer->index_cm($cmid) : $indexer->index_course_level($course);
+        $full = !empty($data['full']);
+        $index = fn(indexer $indexer): array => match (true) {
+            $full => $indexer->index_course($course),
+            $cmid > 0 => $indexer->index_cm($cmid),
+            default => $indexer->index_course_level($course),
+        };
+        $stats = $index(new indexer());
         mtrace("local_privateai: course $courseid, module $cmid: {$stats['chunks']} chunks written, "
             . "{$stats['embedded']} embedded, {$stats['deleted']} removed.");
-        index_build::mirror(fn(indexer $build) => $cmid ? $build->index_cm($cmid) : $build->index_course_level($course));
+        index_build::mirror($index);
         \local_privateai\event\item_reindexed::create([
             'context' => ($cmid ? \context_module::instance($cmid, IGNORE_MISSING) : null)
                 ?: \context_course::instance($courseid),

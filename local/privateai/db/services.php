@@ -84,6 +84,14 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'local/privateai:breakers',
     ],
+    'local_privateai_gap_action' => [
+        'classname' => '\local_privateai\external\gap_action',
+        'description' => 'Run the one-click action of a gap shown on Mission Control.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'local/privateai:manage',
+    ],
     'local_privateai_trace_get' => [
         'classname' => '\local_privateai\external\trace_get',
         'description' => 'Get the stages and timings of an AI request. Never returns the question or the answer.',

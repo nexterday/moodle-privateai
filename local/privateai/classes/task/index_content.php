@@ -45,6 +45,7 @@ class index_content extends \core\task\scheduled_task {
     #[\Override]
     public function execute(): void {
         global $DB;
+        node_guard::heartbeat();
         if (!config::is_enabled()) {
             mtrace('local_privateai: disabled, nothing to do.');
             return;

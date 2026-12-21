@@ -138,6 +138,23 @@ interface store_interface {
     public function get_user_chunks(int $userid): array;
 
     /**
+     * Newest change of the indexed content of each course that has any.
+     *
+     * @param int[] $courseids Courses, at most a few hundred.
+     * @return int[] Time of the newest chunk by course id; courses without chunks are left out.
+     */
+    public function course_index_times(array $courseids): array;
+
+    /**
+     * Which of the given sources have chunks.
+     *
+     * @param string $sourcetype Source type.
+     * @param int[] $sourceids Source ids, at most a few hundred.
+     * @return int[] Ids that have chunks.
+     */
+    public function indexed_sources(string $sourcetype, array $sourceids): array;
+
+    /**
      * Whether this generation holds no chunks.
      *
      * @return bool
