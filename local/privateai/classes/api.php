@@ -21,6 +21,7 @@ namespace local_privateai;
 use local_privateai\backend\factory;
 use local_privateai\local\clients;
 use local_privateai\local\context_settings;
+use local_privateai\local\policy;
 
 /**
  * Public service facade for other plugins. This is the supported integration contract.
@@ -41,7 +42,7 @@ use local_privateai\local\context_settings;
  */
 final class api {
     /** @var string Version of this integration contract. */
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.1.0';
 
     /** @var int Job status: queued. */
     public const JOB_QUEUED = 0;
@@ -74,7 +75,7 @@ final class api {
             'available' => self::is_available(),
             'local' => $chat->is_local() && factory::for_purpose('embed')->is_local() && $vision->is_local(),
             'features' => array_values(array_filter([
-                'query', 'stream', 'search', 'embed', 'complete', 'chat', 'complete_structured', 'jobs', 'tools',
+                'query', 'stream', 'search', 'embed', 'complete', 'chat', 'complete_structured', 'jobs', 'tools', 'policy',
                 $vision->get_model('vision') !== '' ? 'vision' : null,
             ])),
             'models' => ['chat' => $chat->get_model('chat'), 'embed' => factory::for_purpose('embed')->get_model('embed'),
@@ -91,6 +92,20 @@ final class api {
      */
     public static function is_enabled_for(\context $context, string $feature = ''): bool {
         return self::is_available() && context_settings::is_available($context, $feature);
+    }
+
+    /**
+     * Whether the site-wide breakers let AI answer a user right now. Use it to hide or replace your AI controls; calls
+     * are refused with the same message in any case.
+     *
+     * @param \context|null $context Where the request would happen, null for no particular place.
+     * @param int|null $userid User, defaults to the current user. 0 for automatic work.
+     * @return array Keys: resting (bool), breaker (pause, lockdown or empty), message (for the user), until (timestamp,
+     *               0 when unknown), groundedonly (bool).
+     */
+    public static function get_policy_state(?\context $context = null, ?int $userid = null): array {
+        global $USER;
+        return policy::get_state($userid ?? (isloggedin() ? (int)$USER->id : 0), $context);
     }
 
     /**
@@ -138,6 +153,7 @@ final class api {
         global $USER;
         self::require_available();
         $userid = (int)($options['userid'] ?? $USER->id);
+        policy::require_open($userid, assistant::settings_context(assistant::normalise($query, $options)));
         $collector = new context_collector(null, factory::for_purpose('embed'));
         $chunks = $collector->collect(
             $query,
@@ -174,6 +190,9 @@ final class api {
             if (trim((string)$settings['instructions']) !== '') {
                 array_unshift($messages, ['role' => 'system', 'content' => "Teacher instructions:\n" . $settings['instructions']]);
             }
+        }
+        if (policy::is_grounded_only()) {
+            array_unshift($messages, ['role' => 'system', 'content' => prompt_builder::GROUNDED_ONLY]);
         }
         $chatoptions = array_intersect_key($options, array_flip(['tools', 'format', 'temperature']));
         return self::call('chat', $options, fn($backend) => $backend->chat($messages, $chatoptions));
@@ -240,7 +259,8 @@ final class api {
     }
 
     /**
-     * Queue a background job. Built-in job types: complete, complete_structured, vision_analyze, reindex_course.
+     * Queue a background job. Jobs wait while a breaker keeps AI from answering and run afterwards. Built-in job types:
+     * complete, complete_structured, vision_analyze, reindex_course.
      * Register more with the register_extensions hook.
      *
      * @param string $component Calling component.
@@ -321,6 +341,7 @@ final class api {
         $component = (string)($options['component'] ?? 'local_privateai');
         $userid = (int)($options['userid'] ?? (isloggedin() ? $USER->id : 0));
         $context = ($options['context'] ?? null) instanceof \context ? $options['context'] : null;
+        policy::require_open($userid, $context);
         if ($context && $context->get_course_context(false) && !context_settings::is_available($context)) {
             throw new \moodle_exception('error:notavailablehere', 'local_privateai');
         }

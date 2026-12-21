@@ -147,6 +147,12 @@
     gap: 0.5rem;
 }
 
+.local-privateai-controls:not([hidden]) {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+}
+
 .local-privateai-chat-header {
     justify-content: space-between;
     flex-wrap: nowrap;
@@ -540,6 +546,34 @@
 
 .local-privateai-toggle-about dt::after {
     content: ":";
+}
+
+/* Safety controls. */
+.local-privateai-breaker {
+    padding: 1rem;
+    margin-bottom: 1.5rem;
+    border: 1px solid var(--lpai-border);
+    border-left: 0.35rem solid var(--lpai-border);
+    border-radius: var(--lpai-radius);
+}
+
+.local-privateai-breaker-on {
+    border-left-color: #b35c00;
+}
+
+.local-privateai-breaker-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+
+.local-privateai-breaker-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-top: 1rem;
 }
 
 /* Boost puts a block-level spacer before every description. */

@@ -20,6 +20,7 @@ namespace local_privateai;
 
 use local_privateai\hook\register_extensions;
 use local_privateai\local\context_settings;
+use local_privateai\local\policy;
 
 /**
  * Hook listeners.
@@ -71,6 +72,25 @@ final class hook_callbacks {
         $output = $hook->renderer;
         $hook->add_html($output->render_from_template('local_privateai/drawer', $data));
         $PAGE->requires->js_call_amd('local_privateai/drawer', 'init');
+    }
+
+    /**
+     * Tell staff on every page that a breaker is on, so nobody wonders why the assistant rests.
+     *
+     * @param \core\hook\output\after_http_headers $hook Hook.
+     */
+    public static function after_http_headers(\core\hook\output\after_http_headers $hook): void {
+        global $PAGE;
+        if (during_initial_install() || !config::is_enabled() || !isloggedin() || isguestuser()) {
+            return;
+        }
+        if (in_array($PAGE->pagelayout, array_merge(self::EXCLUDED_LAYOUTS, ['login']), true)) {
+            return;
+        }
+        $data = local\breaker_notice::export($PAGE->context);
+        if ($data) {
+            $hook->add_html($hook->renderer->render_from_template('local_privateai/breaker_notice', $data));
+        }
     }
 
     /**
@@ -141,6 +161,7 @@ final class hook_callbacks {
                 '/local/privateai/course_settings.php',
                 ['contextid' => $settingscontext->id]
             ))->out(false) : '',
+            'resting' => policy::get_state($userid, $settingscontext)['message'],
             'local' => backend\factory::for_purpose('chat')->is_local(),
         ];
     }

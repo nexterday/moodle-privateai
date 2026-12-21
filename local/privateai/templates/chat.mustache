@@ -31,6 +31,7 @@
     * socratic, defaultsocratic, studytools, streaming, local, fullpage - Flags.
     * courses - List of {id, name, selected} (full page only).
     * history - List of {isuser, html, sources}.
+    * resting - Why AI rests right now, empty when it answers. Hides the controls.
     * fullpageurl, configureurl, canconfigure - Links.
 
     Example context (json):
@@ -40,7 +41,7 @@
         "suggestions": [{"text": "What is due this week?"}, {"text": "Explain standard deviation"}],
         "socratic": true, "defaultsocratic": false, "studytools": true, "streaming": true, "local": true,
         "fullpage": true, "courses": [{"id": 2, "name": "Grundlagen der Statistik", "selected": true}],
-        "history": [], "hashistory": false, "fullpageurl": "#", "configureurl": "#", "canconfigure": true
+        "history": [], "hashistory": false, "resting": "", "fullpageurl": "#", "configureurl": "#", "canconfigure": true
     }
 }}
 <section class="local-privateai local-privateai-chat {{#fullpage}}local-privateai-chat-fullpage{{/fullpage}}" id="{{uniqid}}"
@@ -94,6 +95,8 @@
         </div>
         {{/history}}
     </div>
+    {{#resting}}<div class="alert alert-info mb-0" role="status">{{resting}}</div>{{/resting}}
+    <div class="local-privateai-controls"{{#resting}} hidden{{/resting}}>
     <div class="local-privateai-suggestions" data-region="suggestions">
         {{#attemptid}}<button type="button" class="btn btn-primary btn-sm" data-action="coach">{{#str}}coach:button, local_privateai{{/str}}</button>{{/attemptid}}
         {{#suggestions}}<button type="button" class="btn btn-outline-secondary btn-sm" data-action="suggest">{{text}}</button>{{/suggestions}}
@@ -114,5 +117,6 @@
             {{#pix}}t/sendmessage, core{{/pix}}<span class="visually-hidden">{{#str}}send, local_privateai{{/str}}</span>
         </button>
     </form>
+    </div>
     <p class="local-privateai-disclaimer">{{#str}}disclaimer, local_privateai{{/str}}</p>
 </section>

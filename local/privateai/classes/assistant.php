@@ -22,6 +22,7 @@ use local_privateai\backend\backend_interface;
 use local_privateai\backend\factory;
 use local_privateai\local\clients;
 use local_privateai\local\context_settings;
+use local_privateai\local\policy;
 
 /**
  * The question answering pipeline shared by the chat page, the drawer, streaming, web services and the filter.
@@ -164,6 +165,15 @@ class assistant {
                 unset($tools['get_missing_submissions']);
             }
         }
+        // Under the Grounded-Only Lock an answer needs a source: course material, or the learner's own data from a tool.
+        $needstool = !$chunks && policy::is_grounded_only();
+        if ($needstool && !$tools) {
+            $answer = get_string('notincourse', 'local_privateai');
+            if ($onevent) {
+                $onevent('token', $answer);
+            }
+            return $this->finish($r, $context, $answer, [], $onevent);
+        }
         $backend = $this->backend ?? factory::for_purpose('chat', $r['component']);
         $options = $tools ? ['tools' => agent_tools::definitions($tools)] : [];
 
@@ -175,12 +185,14 @@ class assistant {
                     // Last round: no more tools, so the model has to answer.
                     $options = [];
                 }
-                $result = $onevent
+                // Nothing is streamed before a tool ran, because an answer without a source is replaced below.
+                $result = $onevent && !$needstool
                     ? $backend->chat_stream($messages, fn(string $t) => $onevent('token', $t), $options)
                     : $backend->chat($messages, $options);
                 if (empty($result['tool_calls']) || !$options) {
                     break;
                 }
+                $needstool = false;
                 $messages[] = ['role' => 'assistant', 'content' => $result['content'], 'tool_calls' => $result['tool_calls']];
                 foreach ($result['tool_calls'] as $call) {
                     if ($onevent) {
@@ -215,9 +227,9 @@ class assistant {
             );
             throw $e;
         }
-        $answer = trim((string)($result['content'] ?? ''));
+        $answer = $needstool ? '' : trim((string)($result['content'] ?? ''));
         if ($answer === '') {
-            $answer = get_string('emptyanswer', 'local_privateai');
+            $answer = get_string($needstool ? 'notincourse' : 'emptyanswer', 'local_privateai');
             if ($onevent) {
                 $onevent('token', $answer);
             }
@@ -275,6 +287,7 @@ class assistant {
         if (!config::is_enabled()) {
             throw new \moodle_exception('error:disabled', 'local_privateai');
         }
+        policy::require_open($r['userid'], $context);
         clients::require_allowed($r['component'], $r['userid']);
         if ($r['question'] === '') {
             throw new \invalid_parameter_exception('Empty question.');

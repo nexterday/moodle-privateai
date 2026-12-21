@@ -76,6 +76,14 @@ $functions = [
         'capabilities' => 'local/privateai:use',
         'services' => [MOODLE_OFFICIAL_MOBILE_SERVICE],
     ],
+    'local_privateai_breaker_set' => [
+        'classname' => '\local_privateai\external\breaker_set',
+        'description' => 'Switch a site-wide AI breaker on or off.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'local/privateai:breakers',
+    ],
     'local_privateai_admin_check' => [
         'classname' => '\local_privateai\external\admin_check',
         'description' => 'Run setup and connection checks (administrators).',

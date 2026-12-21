@@ -42,6 +42,13 @@ $definitions = [
         'simplekeys' => true,
         'simpledata' => true,
     ],
+    // Whether a user is staff somewhere, for the notice about breakers. Only filled while a breaker is on.
+    'staff' => [
+        'mode' => cache_store::MODE_SESSION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 3600,
+    ],
     // Model list returned by the Ollama server, shown on the diagnostics page and used for health checks.
     'models' => [
         'mode' => cache_store::MODE_APPLICATION,

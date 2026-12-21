@@ -14,6 +14,27 @@ All plugins of the suite share one version number and are released together.
 - Internal planning documents (the master specification and the roadmap) are no longer kept in this
   repository. The administrator guide is back as `docs/OPERATIONS.md`.
 
+## 1.5.0-alpha2 (2026122100)
+
+Second step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
+
+- New page **Safety controls** with three switches for the whole site: *Pause all AI*, *Exam lockdown*
+  and *Grounded answers only*. Each takes an optional reason and end time, ends by itself and can be
+  undone with one click. Changes are in the Moodle logs, without the reason.
+- The exam lockdown covers the whole site, or chosen course categories during a time window together
+  with everyone who has an open quiz attempt in them. Teachers can keep AI if you allow it.
+- The controls apply to the assistant, study tools, question generator, editor tools, checkpoints, the
+  Moodle AI provider and every plugin that uses the API. Learners read why AI is resting and when it
+  returns; staff see a notice on every page.
+- Background jobs wait for the end of a pause or lockdown without using up their attempts. A pause
+  also holds indexing.
+- With *Grounded answers only*, a question without a source in the course gets an honest "I could not
+  find this" instead of general knowledge.
+- For developers: `api::get_policy_state()` and the web service `local_privateai_breaker_set`. The API
+  version is 1.1.0.
+- Fixed: opening the assistant also triggered the drawer script of the Boost theme, which reported the
+  wrong open state to screen readers and caused an error in the browser console.
+
 ## 1.5.0-alpha1 (2026122000)
 
 First step of Round 1. A preview for test sites; keep 1.0.0 on production sites.

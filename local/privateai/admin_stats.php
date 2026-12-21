@@ -119,6 +119,7 @@ $data = [
     'sesskey' => sesskey(),
     'actionurl' => $url->out(false),
     'links' => [
+        ['url' => (new moodle_url('/local/privateai/breakers.php'))->out(false), 'label' => get_string('breakers:title', $c)],
         ['url' => (new moodle_url('/admin/category.php', ['category' => 'local_privateai']))->out(false),
             'label' => get_string('dashboard:allsettings', $c)],
         ['url' => (new moodle_url('/local/privateai/connections.php'))->out(false), 'label' => get_string('conn:title', $c)],

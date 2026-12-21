@@ -25,7 +25,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-if ($hassiteconfig || has_capability('local/privateai:manage', context_system::instance())) {
+if ($hassiteconfig || has_any_capability(['local/privateai:manage', 'local/privateai:breakers'], context_system::instance())) {
     $c = 'local_privateai';
     $ADMIN->add('localplugins', new admin_category('local_privateai', new lang_string('pluginname', $c)));
 
@@ -40,6 +40,12 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
         new lang_string('dashboard:title', $c),
         new moodle_url('/local/privateai/admin_stats.php'),
         'local/privateai:manage'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_breakers',
+        new lang_string('breakers:title', $c),
+        new moodle_url('/local/privateai/breakers.php'),
+        'local/privateai:breakers'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_connections',

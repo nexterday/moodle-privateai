@@ -37,6 +37,9 @@ class index_all extends \core\task\adhoc_task {
         if (!\local_privateai\node_guard::enforce_or_requeue($this)) {
             return;
         }
+        if (\local_privateai\local\policy::defer_when_paused($this)) {
+            return;
+        }
         (new index_content())->execute();
     }
 }

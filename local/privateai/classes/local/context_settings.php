@@ -26,7 +26,8 @@ use local_privateai\helper;
  *
  * Values are resolved from the site defaults, then the course, then the activity or block. Teachers can only
  * change the setting groups the administrator made overridable, and features switched off for the whole site
- * stay off. A course switched off cannot be switched on again by one of its activities.
+ * stay off. A course switched off cannot be switched on again by one of its activities. The site-wide
+ * Grounded-Only Lock overrides every grounding choice.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -232,6 +233,9 @@ final class context_settings {
             if (!self::site_feature($feature)) {
                 $values['feature_' . $feature] = 0;
             }
+        }
+        if (policy::is_grounded_only()) {
+            $values['grounding'] = 'strict';
         }
         $now = time();
         $values['available'] = (bool)$values['enabled'] && config::is_enabled()

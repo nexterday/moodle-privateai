@@ -119,6 +119,7 @@ class quiz_tools {
         $types = array_values(array_intersect($types, self::TYPES)) ?: ['multichoice'];
         $count = min(30, max(1, $count));
         $context = \context_course::instance($courseid);
+        local\policy::require_open($userid, $context);
         if (!local\context_settings::is_available($context, 'teachertools')) {
             throw new \moodle_exception('error:featureoff', 'local_privateai');
         }

@@ -86,6 +86,7 @@ $data = array_merge($data, [
     'streaming' => (bool)config::get('streaming', 1),
     'assistantname' => format_string(trim((string)$settings['assistantname'])
         ?: get_string('assistantdefaultname', 'local_privateai')),
+    'resting' => \local_privateai\api::get_policy_state($context)['message'],
     'local' => \local_privateai\backend\factory::for_purpose('chat')->is_local(),
 ]);
 if (empty($data['welcome'])) {

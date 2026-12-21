@@ -20,10 +20,14 @@ namespace local_privateai\task;
 
 use local_privateai\api;
 use local_privateai\job\registry;
+use local_privateai\local\policy;
 use local_privateai\node_guard;
+use local_privateai\policy_exception;
 
 /**
  * Runs one queued background job. Custom data: jobid.
+ *
+ * While a breaker keeps AI from answering, the job stays queued and does not use up an attempt.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -50,6 +54,10 @@ class batch_worker extends \core\task\adhoc_task {
         if (!$job || in_array($job->status, [api::JOB_DONE, api::JOB_FAILED], true)) {
             return;
         }
+        if (policy::get_block($job->userid, \context::instance_by_id($job->contextid, IGNORE_MISSING) ?: null)) {
+            policy::defer($this);
+            return;
+        }
         $DB->update_record('local_privateai_jobs', (object)['id' => $jobid, 'status' => api::JOB_RUNNING,
             'attempts' => $job->attempts + 1, 'timemodified' => time()]);
         $handler = registry::get_handler($job->jobtype);
@@ -63,6 +71,11 @@ class batch_worker extends \core\task\adhoc_task {
                 'timemodified' => time()]);
             mtrace("local_privateai: job $jobid ({$job->component}/{$job->jobtype}) done.");
             $this->finished($job, true);
+        } catch (policy_exception $e) {
+            // A breaker was switched on while the job ran.
+            $DB->update_record('local_privateai_jobs', (object)['id' => $jobid, 'status' => api::JOB_QUEUED,
+                'attempts' => $job->attempts, 'timemodified' => time()]);
+            policy::defer($this);
         } catch (\Throwable $e) {
             $final = $job->attempts + 1 >= self::MAX_ATTEMPTS;
             $DB->update_record('local_privateai_jobs', (object)['id' => $jobid,

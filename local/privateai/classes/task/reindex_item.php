@@ -20,6 +20,7 @@ namespace local_privateai\task;
 
 use local_privateai\config;
 use local_privateai\indexer;
+use local_privateai\local\policy;
 use local_privateai\node_guard;
 
 /**
@@ -63,6 +64,9 @@ class reindex_item extends \core\task\adhoc_task {
     public function execute(): void {
         global $DB;
         if (!config::is_enabled() || !node_guard::enforce_or_requeue($this)) {
+            return;
+        }
+        if (policy::defer_when_paused($this)) {
             return;
         }
         $data = (array)$this->get_custom_data();

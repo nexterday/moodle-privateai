@@ -20,6 +20,7 @@ namespace local_privateai;
 
 use local_privateai\backend\factory;
 use local_privateai\local\context_settings;
+use local_privateai\local\policy;
 
 /**
  * Study tools for students: summary, flashcards and practice questions from the material of an activity or course.
@@ -51,6 +52,7 @@ class study_tools {
             throw new \invalid_parameter_exception('Unknown study tool.');
         }
         $context = $cmid ? \context_module::instance($cmid) : \context_course::instance($courseid);
+        policy::require_open($userid, $context);
         if (!context_settings::is_available($context, 'studytools')) {
             throw new \moodle_exception('error:featureoff', 'local_privateai');
         }

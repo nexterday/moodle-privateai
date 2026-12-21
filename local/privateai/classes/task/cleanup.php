@@ -19,9 +19,11 @@ declare(strict_types=1);
 namespace local_privateai\task;
 
 use local_privateai\config;
+use local_privateai\local\policy;
 
 /**
- * Removes old conversations, finished jobs, usage records and request traces according to the retention settings.
+ * Removes old conversations, finished jobs, usage records and request traces according to the retention settings, and
+ * closes breakers whose end time has passed.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -37,6 +39,7 @@ class cleanup extends \core\task\scheduled_task {
     #[\Override]
     public function execute(): void {
         global $DB;
+        policy::close_ended();
         $days = config::history_retention_days();
         $messages = 0;
         if ($days) {

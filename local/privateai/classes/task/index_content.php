@@ -21,6 +21,7 @@ namespace local_privateai\task;
 use local_privateai\config;
 use local_privateai\indexer;
 use local_privateai\local\context_settings;
+use local_privateai\local\policy;
 use local_privateai\node_guard;
 
 /**
@@ -45,6 +46,10 @@ class index_content extends \core\task\scheduled_task {
         global $DB;
         if (!config::is_enabled()) {
             mtrace('local_privateai: disabled, nothing to do.');
+            return;
+        }
+        if (policy::is_paused()) {
+            mtrace('local_privateai: all AI is paused, skipping.');
             return;
         }
         if (!node_guard::is_allowed_worker()) {
@@ -85,7 +90,7 @@ class index_content extends \core\task\scheduled_task {
         $finished = true;
         $rs = $db->get_recordset_select('course', $select, $params, 'id ASC');
         foreach ($rs as $course) {
-            if (time() - $started > $budget) {
+            if (time() - $started > $budget || policy::is_paused_now()) {
                 $finished = false;
                 break;
             }

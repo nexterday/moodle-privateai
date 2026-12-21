@@ -15,6 +15,20 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## 1.1.0
+
+Released with 1.5.0-alpha2.
+
+- New `\local_privateai\api::get_policy_state()`: whether the site-wide safety controls let AI answer a
+  user, with a message to show instead of your AI controls. `get_capabilities()['features']` lists
+  `policy`.
+- `query`, `stream`, `search`, `embed`, `chat`, `complete`, `complete_structured` and `vision_analyze`
+  throw `\local_privateai\policy_exception` (a `\moodle_exception`) while a control stops AI for the
+  user. The message is written for learners, so existing error handling keeps working.
+- Jobs from `enqueue_job` wait until the control is switched off.
+- While *Grounded answers only* is on, `chat` and `complete` calls get an extra first system message.
+- New web service `local_privateai_breaker_set`.
+
 ## 1.0.0
 
 First public API.

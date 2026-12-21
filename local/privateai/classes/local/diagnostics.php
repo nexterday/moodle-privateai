@@ -79,6 +79,9 @@ final class diagnostics {
      */
     public static function explain(\Throwable $e): string {
         $message = $e->getMessage();
+        if ($e instanceof \local_privateai\policy_exception) {
+            return $message;
+        }
         if (($e instanceof \moodle_exception && $e->errorcode === 'error:blocked') || stripos($message, 'blocked') !== false) {
             return get_string('explain:blocked', 'local_privateai');
         }

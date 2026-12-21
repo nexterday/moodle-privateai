@@ -22,16 +22,19 @@
     Example context (json):
     {
         "uniqid": "fpai1", "courseid": 2, "cmid": 5, "mode": "checkpoint", "checkpoint": true,
-        "prompt": "Warum ist der Median robust gegenüber Ausreißern?", "label": "Check my answer"
+        "prompt": "Warum ist der Median robust gegenüber Ausreißern?", "label": "Check my answer",
+        "resting": ""
     }
 }}
-<div class="filter-privateai card my-3" data-filter-privateai="1" data-courseid="{{courseid}}" data-cmid="{{cmid}}"
+<div class="filter-privateai card my-3"{{^resting}} data-filter-privateai="1"{{/resting}} data-courseid="{{courseid}}" data-cmid="{{cmid}}"
      data-mode="{{mode}}" data-prompt="{{prompt}}">
     <div class="card-body">
         <div class="filter-privateai-head mb-2">
             <span class="filter-privateai-tag">{{#checkpoint}}{{#str}} checkpoint, filter_privateai {{/str}}{{/checkpoint}}{{^checkpoint}}{{#str}} askheading, filter_privateai {{/str}}{{/checkpoint}}</span>
         </div>
         {{#checkpoint}}<p class="filter-privateai-prompt fw-bold" id="{{uniqid}}-prompt">{{prompt}}</p>{{/checkpoint}}
+        {{#resting}}<p class="alert alert-info mb-0" role="status">{{resting}}</p>{{/resting}}
+        {{^resting}}
         <form class="filter-privateai-form" novalidate>
             <label class="visually-hidden" for="{{uniqid}}-input">{{#checkpoint}}{{#str}} youranswer, filter_privateai {{/str}}{{/checkpoint}}{{^checkpoint}}{{#str}} yourquestion, filter_privateai {{/str}}{{/checkpoint}}</label>
             <textarea class="form-control mb-2" id="{{uniqid}}-input" rows="{{#checkpoint}}3{{/checkpoint}}{{^checkpoint}}2{{/checkpoint}}" maxlength="2000"
@@ -40,5 +43,6 @@
             <button type="submit" class="btn btn-primary btn-sm">{{label}}</button>
         </form>
         <div class="filter-privateai-result mt-3" aria-live="polite"></div>
+        {{/resting}}
     </div>
 </div>

@@ -118,7 +118,7 @@ Private AI integrates directly into the tools educators and learners already use
 ### For Administrators ("Mission Control")
 * **60-Second Guided Setup Wizard:** Auto-detects server hardware and local Ollama ports, applies institutional presets (*K-12*, *University*, *Corporate/Vocational*, *Exam Mode*), and configures cURL security in 1 click. The six-step setup assistant ships today; hardware detection and presets arrive in *(Round 1)*.
 * **In-Moodle Ollama Model Manager:** Browse, download, and switch curated open-source models from the Moodle UI without SSH *(Round 1; 1.0.0 can already download a profile's models from the setup assistant)*.
-* **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click *(Round 1)*.
+* **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click, with an optional end time and one-click undo.
 * **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language *(Round 1, applied to every switch)*.
 * **X-Ray Tracing & Health Checks:** Visual step-by-step request timelines, replay sandbox, proactive gap radar, and 1-click privacy-safe diagnostic bundles—no server log hunting required. Health checks with fixes ship today; the rest arrives in *(Round 1)*.
 * **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes or off-peak hours so student chat stays instant. Worker pinning ships today; Night-Shift scheduling arrives in *(Round 1)*.
@@ -215,6 +215,7 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 | `local/privateai:configure` | Editing teacher, manager | Change AI settings of a course, activity or block |
 | `local/privateai:viewinsights` | Teacher, editing teacher, manager | See course insights |
 | `local/privateai:manage` | Manager | Manage connections, clients and the index |
+| `local/privateai:breakers` | Manager | Pause AI, lock it for exams or allow grounded answers only |
 | `tiny/privateai:use` | Teacher, editing teacher, manager | Use the editor tools |
 
 ---
