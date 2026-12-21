@@ -126,7 +126,7 @@ Private AI integrates directly into the tools educators and learners already use
 
 ### For Administrators ("Mission Control")
 * **60-Second Guided Setup Wizard:** Auto-detects server hardware and local Ollama ports, applies institutional presets (*K-12*, *University*, *Corporate/Vocational*, *Exam Mode*), and configures cURL security in 1 click. Every change is shown before it is made and can be undone.
-* **In-Moodle Ollama Model Manager:** Browse, download, and switch curated open-source models from the Moodle UI without SSH *(Round 1; 1.0.0 can already download a profile's models from the setup assistant)*.
+* **In-Moodle Ollama Model Manager:** Browse, download, remove, and switch curated open-source models from the Moodle UI without SSH *(1.5.0 preview; 1.0.0 can already download a profile's models from the setup assistant)*.
 * **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click, with an optional end time and one-click undo.
 * **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language *(Round 1, applied to every switch)*.
 * **X-Ray Tracing & Health Checks:** Visual step-by-step request timelines, replay sandbox, proactive gap radar, and 1-click privacy-safe diagnostic bundles—no server log hunting required. Health checks with fixes ship today; the rest arrives in *(Round 1)*.
@@ -145,7 +145,7 @@ A standard CPU-only server with **8 cores and 16 GB of RAM** comfortably runs th
 | **Standard** | 8 cores, 32 GB RAM | `qwen2.5:7b` | `nomic-embed-text` | `qwen2.5vl:7b` |
 | **GPU** | Server with an 8 GB+ GPU | `qwen2.5:14b` | `bge-m3` | `qwen2.5vl:7b` |
 
-*(Changing the embedding model invalidates existing vectors; the hub automatically notifies the admin and offers a background rebuild; Round 1 makes it zero-downtime.)*
+*(Changing the embedding model needs a new index. The 1.5.0 preview prepares it in the background and keeps answering with the current one until it is complete; 1.0.0 notifies the admin and offers a rebuild.)*
 
 ---
 

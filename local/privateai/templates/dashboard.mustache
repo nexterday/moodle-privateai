@@ -21,6 +21,7 @@
 
     Context variables required for this template:
     * needssetup, setupurl, needsrebuild - Banners.
+    * build - Context of local_privateai/index_build.
     * checks - List of {name, status, ok, message, fix}.
     * stats - List of {label, value}.
     * breakdown - List of {type, count, percent}.
@@ -29,7 +30,7 @@
 
     Example context (json):
     {
-        "needssetup": false, "setupurl": "#", "needsrebuild": false,
+        "needssetup": false, "setupurl": "#", "needsrebuild": false, "build": {"active": false, "failed": false},
         "checks": [{"name": "AI server", "status": "ok", "ok": true, "message": "Reachable in 12 ms", "fix": ""}],
         "stats": [{"label": "Indexed chunks", "value": 15230}],
         "breakdown": [{"type": "page", "count": 1200, "percent": 40}], "hasbreakdown": true,
@@ -47,6 +48,7 @@
     {{#needsrebuild}}
     <div class="alert alert-warning">{{#str}}dashboard:needsrebuild, local_privateai{{/str}}</div>
     {{/needsrebuild}}
+    {{#build}}{{> local_privateai/index_build }}{{/build}}
 
     <div class="local-privateai-stats">
         {{#stats}}

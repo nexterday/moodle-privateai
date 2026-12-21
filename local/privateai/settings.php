@@ -55,6 +55,12 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
         'local/privateai:missioncontrol'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_models',
+        new lang_string('models:title', $c),
+        new moodle_url('/local/privateai/models.php'),
+        'local/privateai:manage'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_connections',
         new lang_string('conn:title', $c),
         new moodle_url('/local/privateai/connections.php'),
@@ -108,25 +114,8 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
             'qwen2.5:7b',
             PARAM_RAW_TRIMMED
         ));
-        $setting = new admin_setting_configtext(
-            'local_privateai/embedmodel',
-            new lang_string('embedmodel', $c),
-            new lang_string('embedmodel_desc', $c),
-            'nomic-embed-text',
-            PARAM_RAW_TRIMMED
-        );
-        $setting->set_updatedcallback($rebuildcallback);
-        $page->add($setting);
-        $setting = new admin_setting_configtext(
-            'local_privateai/embeddingdims',
-            new lang_string('embeddingdims', $c),
-            new lang_string('embeddingdims_desc', $c),
-            768,
-            PARAM_INT,
-            6
-        );
-        $setting->set_updatedcallback($rebuildcallback);
-        $page->add($setting);
+        $page->add(new \local_privateai\admin\setting_searchmodel('embedmodel', 'nomic-embed-text', PARAM_RAW_TRIMMED));
+        $page->add(new \local_privateai\admin\setting_searchmodel('embeddingdims', 768, PARAM_INT, 6));
         $page->add(new admin_setting_configtext(
             'local_privateai/visionmodel',
             new lang_string('visionmodel', $c),

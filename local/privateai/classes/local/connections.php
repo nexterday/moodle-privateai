@@ -116,12 +116,7 @@ final class connections {
             $record->lastsync = 0;
             $id = (int)$DB->insert_record(self::TABLE, $record);
         }
-        \local_privateai\event\connection_updated::create([
-            'objectid' => $id,
-            'context' => \context_system::instance(),
-            'userid' => helper::actor(),
-            'other' => ['kind' => $record->kind, 'driver' => $record->driver, 'action' => $existing ? 'update' : 'create'],
-        ])->trigger();
+        self::trigger_updated($id, $record, $existing ? 'update' : 'create');
         return $id;
     }
 
@@ -139,18 +134,14 @@ final class connections {
         if ($record->kind === 'source') {
             \local_privateai\db_manager::get_store()->delete_where(['sourcetype' => self::sourcetype($id)]);
         }
+        index_build::forget_connection($id);
         $DB->delete_records(self::TABLE, ['id' => $id]);
-        foreach (['chat', 'embed', 'vision'] as $purpose) {
+        foreach (['chat', 'vision'] as $purpose) {
             if ((int)\local_privateai\config::get('route_' . $purpose, 0) === $id) {
                 set_config('route_' . $purpose, 0, 'local_privateai');
             }
         }
-        \local_privateai\event\connection_updated::create([
-            'objectid' => $id,
-            'context' => \context_system::instance(),
-            'userid' => helper::actor(),
-            'other' => ['kind' => $record->kind, 'driver' => $record->driver, 'action' => 'delete'],
-        ])->trigger();
+        self::trigger_updated($id, $record, 'delete');
     }
 
     /**
@@ -167,6 +158,56 @@ final class connections {
             $update->lastsync = time();
         }
         $DB->update_record(self::TABLE, $update);
+    }
+
+    /**
+     * Choose the model a backend uses for a purpose.
+     *
+     * @param int $id Connection id.
+     * @param string $purpose chat, embed or vision.
+     * @param string $model Model.
+     */
+    public static function set_model(int $id, string $purpose, string $model): void {
+        global $DB;
+        // Only the model changes, so the stored secrets stay as they are.
+        $record = $DB->get_record(self::TABLE, ['id' => $id, 'kind' => 'backend']);
+        if (!$record) {
+            throw new \moodle_exception('error:connectiongone', 'local_privateai');
+        }
+        $config = json_decode((string)$record->config, true) ?: [];
+        if (($config[$purpose . 'model'] ?? '') === $model) {
+            return;
+        }
+        $config[$purpose . 'model'] = $model;
+        $DB->update_record(self::TABLE, (object)['id' => $id, 'config' => json_encode($config),
+            'usermodified' => helper::actor(), 'timemodified' => time()]);
+        self::trigger_updated($id, $record, 'update');
+    }
+
+    /**
+     * Let the next regular run sync a knowledge source, whatever its interval says.
+     *
+     * @param int $id Connection id.
+     */
+    public static function set_due(int $id): void {
+        global $DB;
+        $DB->set_field(self::TABLE, 'lastsync', 0, ['id' => $id]);
+    }
+
+    /**
+     * Log a change.
+     *
+     * @param int $id Connection id.
+     * @param \stdClass $record Record with kind and driver.
+     * @param string $action create, update or delete.
+     */
+    private static function trigger_updated(int $id, \stdClass $record, string $action): void {
+        \local_privateai\event\connection_updated::create([
+            'objectid' => $id,
+            'context' => \context_system::instance(),
+            'userid' => helper::actor(),
+            'other' => ['kind' => $record->kind, 'driver' => $record->driver, 'action' => $action],
+        ])->trigger();
     }
 
     /**

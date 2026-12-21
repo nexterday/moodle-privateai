@@ -308,6 +308,12 @@ class connection_form extends \moodleform {
             foreach (\local_privateai\backend\factory::PURPOSES as $purpose) {
                 $data['route_' . $purpose] = (int)((int)\local_privateai\config::get('route_' . $purpose, 0) === $connection->id);
             }
+            // While a new index is being prepared, show what it is for: saving the old values would cancel it.
+            $build = \local_privateai\local\index_build::pending();
+            if ($build) {
+                $data['route_embed'] = (int)($build['connectionid'] === $connection->id);
+                $data['embedmodel'] = $data['route_embed'] ? $build['model'] : ($data['embedmodel'] ?? '');
+            }
         }
         return $data;
     }

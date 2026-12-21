@@ -14,6 +14,24 @@ All plugins of the suite share one version number and are released together.
 - Internal planning documents (the master specification and the roadmap) are no longer kept in this
   repository. The administrator guide is back as `docs/OPERATIONS.md`.
 
+## 1.5.0-alpha5 (2026122103)
+
+Fifth step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
+
+- New page **Model Manager**: browse models with a plain description of what each is good for, its size,
+  memory needs and licence. Download them with a progress bar, remove them and choose what each is used
+  for, on the main AI server and every additional Ollama connection. Downloads run in the background, can
+  be stopped and go on where they ended. The page links to the dashboard, setup assistant and connections.
+- **Changing the search model no longer interrupts the assistant.** A new index is prepared next to the one in
+  use, on both the Moodle database and pgvector. The model, its server, the vector size and the index change
+  together once the new index is complete. An AI server that is down only pauses the work, a new index that
+  turns out empty is never used, and you can stop at any time.
+- *Rebuild index* on the dashboard works the same way and shows its progress. Before, it emptied the index first.
+- The vector size of the search model is measured, so a wrong number in the settings no longer breaks the search.
+- The setup assistant downloads models in the background and shows their progress.
+- For developers: web services `local_privateai_model_action` and `local_privateai_model_status`, and the
+  events `model_action_requested` and `index_generation_swapped`. The API version is 1.4.0.
+
 ## 1.5.0-alpha4 (2026122102)
 
 Fourth step of Round 1. A preview for test sites; keep 1.0.0 on production sites.

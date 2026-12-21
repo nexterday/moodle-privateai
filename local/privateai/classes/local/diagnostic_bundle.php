@@ -37,7 +37,7 @@ final class diagnostic_bundle {
     public const MAX_ERRORS = 200;
 
     /** @var string[] Settings whose value says nothing about people or the network. */
-    private const OPEN_SETTINGS = ['backend', 'breaker_grounded', 'breaker_lockdown', 'breaker_lockdown_scope',
+    private const OPEN_SETTINGS = ['activegeneration', 'backend', 'breaker_grounded', 'breaker_lockdown', 'breaker_lockdown_scope',
         'breaker_lockdown_teachers', 'breaker_pause', 'chatmodel', 'contextchunks', 'coursepolicy', 'drawerdashboard',
         'embeddingdims', 'embedmodel', 'enabled', 'globalknowledge', 'historyretention', 'historyturns', 'insightsquestiontext',
         'maxfilesize', 'maxquestionlength', 'maxruntime', 'needsrebuild', 'profile', 'ratelimit', 'scanlimit', 'setupcomplete',

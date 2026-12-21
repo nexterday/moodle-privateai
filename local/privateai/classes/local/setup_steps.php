@@ -39,22 +39,15 @@ final class setup_steps {
      * @param \stdClass $data Form data.
      */
     public static function save(string $step, \stdClass $data): void {
-        $before = [config::embed_model(), config::embedding_dims()];
         match ($step) {
             'profile' => self::save_profile($data),
             'server' => set_config('endpoint', rtrim((string)$data->endpoint, '/'), 'local_privateai'),
-            'models' => self::save_values($data, ['chatmodel', 'embedmodel', 'visionmodel', 'embeddingdims']),
+            'models' => self::save_models($data),
             'knowledge' => self::save_knowledge($data),
             'people' => self::save_people($data),
             'finish' => self::finish($data),
             default => throw new \invalid_parameter_exception('Unknown step.'),
         };
-        if ($before !== [config::embed_model(), config::embedding_dims()]) {
-            // Vectors of different models cannot be compared, so the index has to be built again.
-            set_config('needsrebuild', 1, 'local_privateai');
-            set_config('ext_provisioned', '', 'local_privateai');
-            \cache_helper::invalidate_by_event('local_privateai_modelchanged', [0]);
-        }
         \local_privateai\backend\factory::reset();
         \local_privateai\db_manager::reset();
         context_settings::reset();
@@ -84,6 +77,17 @@ final class setup_steps {
         if ($data->preset !== '') {
             presets::apply($data->preset);
         }
+    }
+
+    /**
+     * Models for chat, search and images.
+     *
+     * @param \stdClass $data Form data.
+     */
+    private static function save_models(\stdClass $data): void {
+        self::save_values($data, ['chatmodel', 'visionmodel']);
+        index_build::change_main_model((string)$data->embedmodel, (int)$data->embeddingdims);
+        index_build::change_dims((int)$data->embeddingdims);
     }
 
     /**

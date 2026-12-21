@@ -40,7 +40,7 @@ final class diagnostics {
     public const ERROR = 'error';
 
     /** @var string[] Causes that are recognised from the error message. */
-    private const CAUSES = ['blocked', 'modelmissing', 'notlocal', 'unreachable'];
+    private const CAUSES = ['blocked', 'diskfull', 'modelmissing', 'modelunknown', 'notlocal', 'unreachable'];
 
     /** @var array Hardware profiles: models and limits that fit typical school hardware. */
     public const PROFILES = [
@@ -67,11 +67,13 @@ final class diagnostics {
         if (!isset(self::PROFILES[$profile])) {
             throw new \invalid_parameter_exception('Unknown profile.');
         }
-        foreach (self::PROFILES[$profile] as $name => $value) {
+        $values = self::PROFILES[$profile];
+        foreach (array_diff_key($values, ['embedmodel' => true, 'embeddingdims' => true]) as $name => $value) {
             set_config($name, $value, 'local_privateai');
         }
         set_config('profile', $profile, 'local_privateai');
         factory::reset();
+        index_build::change_main_model($values['embedmodel'], $values['embeddingdims']);
     }
 
     /**
@@ -111,6 +113,12 @@ final class diagnostics {
         }
         if ($mentions('Connection refused', 'Failed to connect', 'timed out', 'Could not resolve')) {
             return 'unreachable';
+        }
+        if ($mentions('no space left')) {
+            return 'diskfull';
+        }
+        if ($mentions('file does not exist')) {
+            return 'modelunknown';
         }
         if ($mentions('not found') && $mentions('model')) {
             return 'modelmissing';
@@ -200,7 +208,7 @@ final class diagnostics {
                 $result['ok'] ? '' : get_string('fix:storage', 'local_privateai')
             );
         } else {
-            $count = $DB->count_records('local_privateai_chunks');
+            $count = $DB->count_records('local_privateai_chunks', ['generation' => config::generation()]);
             $add(
                 'storage',
                 $count > config::scan_limit() * 5 ? self::WARN : self::OK,

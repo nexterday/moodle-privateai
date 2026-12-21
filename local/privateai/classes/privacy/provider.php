@@ -107,7 +107,7 @@ class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         $list = new contextlist();
         $params = ['u1' => $userid, 'u2' => $userid, 'u3' => $userid, 'u4' => $userid, 'u5' => $userid, 'u6' => $userid,
-            'u7' => $userid,
+            'u7' => $userid, 'u8' => $userid, 'system' => CONTEXT_SYSTEM,
             'course' => CONTEXT_COURSE, 'course2' => CONTEXT_COURSE, 'user' => CONTEXT_USER, 'site' => (int)SITEID];
         $list->add_from_sql("SELECT ctx.id FROM {context} ctx
             JOIN {local_privateai_messages} m ON m.courseid = ctx.instanceid AND ctx.contextlevel = :course
@@ -122,6 +122,9 @@ class provider implements
             JOIN {local_privateai_chunks} c ON c.courseid = ctx.instanceid AND ctx.contextlevel = :course2
             WHERE c.userid = :u5", $params);
         $list->add_from_sql('SELECT contextid FROM {local_privateai_ctxcfg} WHERE usermodified = :u6', $params);
+        $list->add_from_sql('SELECT ctx.id FROM {context} ctx
+            JOIN {local_privateai_modelops} o ON o.userid = :u8
+            WHERE ctx.contextlevel = :system', $params);
         return $list;
     }
 
@@ -143,6 +146,8 @@ class provider implements
                 WHERE userid = :userid AND (courseid = 0 OR courseid = :site)',
                 ['userid' => $context->instanceid, 'site' => (int)SITEID]
             );
+        } else if ($context->contextlevel == CONTEXT_SYSTEM) {
+            $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_modelops} WHERE userid > 0', []);
         }
         $params = ['contextid' => $context->id];
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_jobs} WHERE contextid = :contextid', $params);
@@ -225,7 +230,33 @@ class provider implements
                 );
             }
             self::export_traces($context, $userid, $subcontext);
+            if ($context->contextlevel == CONTEXT_SYSTEM) {
+                self::export_modelops($context, $userid, $subcontext);
+            }
         }
+    }
+
+    /**
+     * Export the model downloads and removals a user asked for.
+     *
+     * @param \context $context System context.
+     * @param int $userid User id.
+     * @param string[] $subcontext Path of the plugin in the export.
+     */
+    private static function export_modelops(\context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $operations = $DB->get_records('local_privateai_modelops', ['userid' => $userid], 'id');
+        if (!$operations) {
+            return;
+        }
+        writer::with_context($context)->export_data(
+            array_merge($subcontext, [get_string('privacy:modelops', 'local_privateai')]),
+            (object)['modelops' => array_map(
+                fn($o) => ['model' => $o->model, 'action' => $o->action,
+                    'timecreated' => \core_privacy\local\request\transform::datetime($o->timecreated)],
+                array_values($operations)
+            )]
+        );
     }
 
     /**
@@ -281,6 +312,8 @@ class provider implements
                 'userid = :u AND (courseid = 0 OR courseid = :s)',
                 ['u' => $context->instanceid, 's' => (int)SITEID]
             );
+        } else if ($context->contextlevel == CONTEXT_SYSTEM) {
+            $DB->set_field_select('local_privateai_modelops', 'userid', 0, 'userid > 0');
         }
         $DB->delete_records('local_privateai_jobs', ['contextid' => $context->id]);
         $DB->delete_records('local_privateai_usage', ['contextid' => $context->id]);
@@ -322,6 +355,9 @@ class provider implements
                 'userid = :u AND (courseid = 0 OR courseid = :s)',
                 ['u' => $userid, 's' => (int)SITEID]
             );
+        } else if ($context->contextlevel == CONTEXT_SYSTEM) {
+            // A running download goes on, but nobody can see any more who asked for it.
+            $DB->set_field('local_privateai_modelops', 'userid', 0, ['userid' => $userid]);
         }
         $DB->delete_records('local_privateai_jobs', ['userid' => $userid, 'contextid' => $context->id]);
         $DB->delete_records('local_privateai_usage', ['userid' => $userid, 'contextid' => $context->id]);

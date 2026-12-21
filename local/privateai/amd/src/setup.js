@@ -26,6 +26,7 @@ import Ajax from 'core/ajax';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
 import Templates from 'core/templates';
+import {download} from 'local_privateai/models';
 import {arrivesLive} from 'local_privateai/sse';
 
 /**
@@ -246,7 +247,9 @@ const ACTIONS = {
         const names = ['chatmodel', 'embedmodel', 'visionmodel'].map((n) => field(n)?.value.trim()).filter((v) => v);
         for (const name of names) {
             await busy('setup:pulling', name);
-            const result = await check('pull', name);
+            const result = await download(name, ({percent, message}) => {
+                region('result').textContent = name + ': ' + percent + ' %. ' + message;
+            });
             if (!result.ok) {
                 show(false, result.message);
                 return;

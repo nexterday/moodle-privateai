@@ -23,6 +23,7 @@ use local_privateai\config;
 use local_privateai\local\context_settings;
 use local_privateai\local\diagnostics;
 use local_privateai\local\http_security;
+use local_privateai\local\index_build;
 use local_privateai\local\presets;
 use local_privateai\local\setup_steps;
 
@@ -159,7 +160,10 @@ class setup_form extends dynamic_form {
     private function define_models(): void {
         $mform = $this->_form;
         $c = 'local_privateai';
-        $models = ['chatmodel' => config::chat_model(), 'embedmodel' => config::embed_model(),
+        // While a new index is being prepared, show the model it is for: saving the old one would cancel it.
+        $build = index_build::pending();
+        $build = $build && !$build['connectionid'] ? $build : null;
+        $models = ['chatmodel' => config::chat_model(), 'embedmodel' => $build['model'] ?? config::embed_model(),
             'visionmodel' => config::vision_model()];
         foreach ($models as $name => $model) {
             $mform->addElement('text', $name, get_string($name, $c), ['size' => 30, 'list' => 'lpai-models']);
@@ -171,9 +175,11 @@ class setup_form extends dynamic_form {
         $mform->addRule('embedmodel', null, 'required', null, 'client');
         $mform->addElement('text', 'embeddingdims', get_string('embeddingdims', $c), ['size' => 6]);
         $mform->setType('embeddingdims', PARAM_INT);
-        $mform->setDefault('embeddingdims', config::embedding_dims());
+        $mform->setDefault('embeddingdims', ($build['dims'] ?? 0) ?: config::embedding_dims());
         $mform->addHelpButton('embeddingdims', 'embeddingdims', $c);
-        $this->html($this->template('setup_models', []));
+        $this->html($this->template('setup_models', [
+            'modelsurl' => (new \moodle_url('/local/privateai/models.php'))->out(false),
+        ]));
     }
 
     /**
@@ -307,7 +313,7 @@ class setup_form extends dynamic_form {
             }
         }
         if ($this->step() === 'models' && ((int)$data['embeddingdims'] < 8 || (int)$data['embeddingdims'] > 4096)) {
-            $errors['embeddingdims'] = get_string('error:dims', 'local_privateai');
+            $errors['embeddingdims'] = get_string('error:dimsrange', 'local_privateai');
         }
         return $errors;
     }

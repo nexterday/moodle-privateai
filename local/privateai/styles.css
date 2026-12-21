@@ -691,3 +691,79 @@
 .local-privateai-note {
     margin: 1rem 0;
 }
+.local-privateai-build {
+    margin-bottom: 1.5rem;
+    padding: 1rem;
+    border: 1px solid var(--lpai-primary);
+    border-radius: var(--lpai-radius);
+}
+.local-privateai-build-head {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.5rem;
+}
+.local-privateai-progress {
+    margin: 0.5rem 0;
+    overflow: hidden;
+    border-radius: 0.25rem;
+    background: var(--lpai-border);
+}
+.local-privateai-progress .local-privateai-bar {
+    transition: width 0.4s;
+}
+.local-privateai-operations,
+.local-privateai-catalogue {
+    padding: 0;
+    list-style: none;
+}
+.local-privateai-operations li {
+    padding: 0.75rem 0;
+    border-bottom: 1px solid var(--lpai-border);
+}
+.local-privateai-catalogue {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(15rem, 1fr));
+    gap: 1rem;
+}
+.local-privateai-model {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    padding: 1rem;
+    border: 1px solid var(--lpai-border);
+    border-radius: var(--lpai-radius);
+}
+.local-privateai-model-recommended {
+    border-color: var(--lpai-primary);
+}
+.local-privateai-model dl {
+    margin: 0;
+}
+.local-privateai-model dl div {
+    display: flex;
+    gap: 0.35rem;
+}
+.local-privateai-model dt::after {
+    content: ":";
+}
+.local-privateai-model dd {
+    margin: 0;
+}
+.local-privateai-model .btn {
+    margin-top: auto;
+    align-self: flex-start;
+}
+.local-privateai-modelactions {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .local-privateai-progress .local-privateai-bar {
+        transition: none;
+    }
+}

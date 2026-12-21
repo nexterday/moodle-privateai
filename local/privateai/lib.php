@@ -186,3 +186,19 @@ function local_privateai_coursemodule_edit_post_actions($data, $course) {
     }
     return $data;
 }
+
+/**
+ * Content of the Model Manager for one AI server, loaded again after every change.
+ *
+ * @param array $args Arguments with the key connectionid.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_models(array $args): string {
+    global $OUTPUT;
+    require_capability('local/privateai:manage', context_system::instance());
+    $connectionid = clean_param($args['connectionid'] ?? 0, PARAM_INT);
+    return $OUTPUT->render_from_template(
+        'local_privateai/models_list',
+        \local_privateai\local\model_page::export((int)$connectionid)
+    );
+}

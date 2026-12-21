@@ -29,6 +29,7 @@ require_once($CFG->libdir . '/adminlib.php');
 use local_privateai\config;
 use local_privateai\db_manager;
 use local_privateai\local\diagnostics;
+use local_privateai\local\index_build;
 
 admin_externalpage_setup('local_privateai_dashboard');
 $context = context_system::instance();
@@ -48,18 +49,7 @@ if ($action !== '' && confirm_sesskey()) {
             $message = get_string('dashboard:queued', $c);
             break;
         case 'rebuild':
-            if (config::backend() === 'external') {
-                $store = new \local_privateai\store\pgvector_store(db_manager::get_external_db());
-                $store->drop();
-                set_config('ext_provisioned', '', $c);
-            }
-            (new \local_privateai\store\moodle_store())->purge();
-            db_manager::reset();
-            set_config('needsrebuild', 0, $c);
-            set_config('indexcursor', 0, $c);
-            $task = new \local_privateai\task\index_all();
-            $task->set_component($c);
-            \core\task\manager::queue_adhoc_task($task, true);
+            index_build::start();
             $message = get_string('dashboard:rebuilt', $c);
             break;
         case 'purgecache':
@@ -107,7 +97,8 @@ $last = json_decode((string)config::get('lastindexstats', '{}'), true) ?: [];
 $data = [
     'needssetup' => !config::get('setupcomplete'),
     'setupurl' => (new moodle_url('/local/privateai/setup.php'))->out(false),
-    'needsrebuild' => (bool)config::get('needsrebuild', 0),
+    'needsrebuild' => config::get('needsrebuild', 0) && !index_build::pending(),
+    'build' => index_build::export(),
     'checks' => $checks,
     'stats' => $stats,
     'breakdown' => $breakdown,
@@ -123,12 +114,14 @@ $data = [
         ['url' => (new moodle_url('/local/privateai/xray.php'))->out(false), 'label' => get_string('xray:title', $c)],
         ['url' => (new moodle_url('/admin/category.php', ['category' => 'local_privateai']))->out(false),
             'label' => get_string('dashboard:allsettings', $c)],
+        ['url' => (new moodle_url('/local/privateai/models.php'))->out(false), 'label' => get_string('models:title', $c)],
         ['url' => (new moodle_url('/local/privateai/connections.php'))->out(false), 'label' => get_string('conn:title', $c)],
         ['url' => (new moodle_url('/local/privateai/clients.php'))->out(false), 'label' => get_string('clients:title', $c)],
         ['url' => (new moodle_url('/local/privateai/jobs.php'))->out(false), 'label' => get_string('jobs:title', $c)],
     ],
 ];
 $PAGE->requires->js_call_amd('local_privateai/setup', 'init');
+$PAGE->requires->js_call_amd('local_privateai/models', 'init');
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('dashboard:title', $c));
 echo $OUTPUT->render_from_template('local_privateai/dashboard', $data);

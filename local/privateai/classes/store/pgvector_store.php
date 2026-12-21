@@ -27,6 +27,9 @@ use local_privateai\config;
  * generated tsvector column with a GIN index. Hybrid search runs as a single SQL statement that fuses the vector
  * and keyword ranks with reciprocal rank fusion.
  *
+ * Every generation of the index has a table of its own, because the size of the vectors is part of the column type and
+ * an HNSW index over two generations would find fewer of the wanted rows. Generation 0 keeps the plain table name.
+ *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
@@ -41,15 +44,31 @@ class pgvector_store implements store_interface {
     private const FIELDS = 'c.id, c.courseid, c.cmid, c.userid, c.groupid, c.sourcetype, c.sourceid, c.chunkindex, c.isprivate,
                            c.contenthash, c.sourcelabel, c.sourceurl, c.chunktext, c.timemodified';
 
+    /** @var int Most dimensions that pgvector can index. */
+    public const MAX_DIMS = 2000;
+
+    /** @var string Table name without prefix. */
+    private const TABLE = 'local_privateai_chunks';
+
+    /** @var string Table of this generation, in curly brackets. */
+    private readonly string $table;
+
+    /** @var string Ending of the table and index names of this generation. */
+    private readonly string $suffix;
+
     /**
      * Constructor.
      *
      * @param \moodle_database $db Connection to the vector database.
+     * @param int $generation Build of the index to work on.
      */
     public function __construct(
         /** @var \moodle_database Connection to the vector database. */
         private readonly \moodle_database $db,
+        int $generation = 0,
     ) {
+        $this->suffix = $generation ? '_g' . $generation : '';
+        $this->table = '{' . self::TABLE . $this->suffix . '}';
     }
 
     #[\Override]
@@ -76,7 +95,7 @@ class pgvector_store implements store_interface {
                 DEBUG_DEVELOPER
             );
         }
-        $db->execute("CREATE TABLE IF NOT EXISTS {local_privateai_chunks} (
+        $db->execute("CREATE TABLE IF NOT EXISTS {$this->table} (
             id BIGSERIAL PRIMARY KEY,
             courseid BIGINT NOT NULL DEFAULT 0,
             cmid BIGINT NOT NULL DEFAULT 0,
@@ -105,15 +124,8 @@ class pgvector_store implements store_interface {
             'privateai_hash_idx' => '(contenthash)',
         ];
         foreach ($indexes as $name => $definition) {
-            $db->execute("CREATE INDEX IF NOT EXISTS {$prefix}{$name} ON {local_privateai_chunks} $definition");
+            $db->execute("CREATE INDEX IF NOT EXISTS {$prefix}{$name}{$this->suffix} ON {$this->table} $definition");
         }
-    }
-
-    /**
-     * Drop the table.
-     */
-    public function drop(): void {
-        $this->db->execute('DROP TABLE IF EXISTS {local_privateai_chunks}');
     }
 
     /**
@@ -126,7 +138,7 @@ class pgvector_store implements store_interface {
                   FROM pg_attribute a
                   JOIN pg_class c ON c.oid = a.attrelid
                  WHERE c.relname = ? AND a.attname = 'vector_embedding'";
-        $row = $this->db->get_record_sql($sql, [$this->db->get_prefix() . 'local_privateai_chunks']);
+        $row = $this->db->get_record_sql($sql, [$this->db->get_prefix() . self::TABLE . $this->suffix]);
         return $row ? (int)$row->dims : 0;
     }
 
@@ -142,7 +154,7 @@ class pgvector_store implements store_interface {
 
     #[\Override]
     public function get_source_hashes(string $sourcetype, int $sourceid): array {
-        $rows = $this->db->get_records_sql('SELECT id, contenthash FROM {local_privateai_chunks}
+        $rows = $this->db->get_records_sql('SELECT id, contenthash FROM ' . $this->table . '
             WHERE sourcetype = ? AND sourceid = ? ORDER BY chunkindex', [$sourcetype, $sourceid]);
         return array_values(array_map(fn($r) => (string)$r->contenthash, $rows));
     }
@@ -153,7 +165,7 @@ class pgvector_store implements store_interface {
         foreach (array_chunk(array_values(array_unique($hashes)), 500) as $batch) {
             [$insql, $params] = $this->db->get_in_or_equal($batch);
             $rows = $this->db->get_records_sql("SELECT DISTINCT ON (contenthash) contenthash, vector_embedding::text AS v
-                FROM {local_privateai_chunks} WHERE contenthash $insql AND vector_embedding IS NOT NULL", $params);
+                FROM {$this->table} WHERE contenthash $insql AND vector_embedding IS NOT NULL", $params);
             foreach ($rows as $row) {
                 $vector = json_decode((string)$row->v, true);
                 if (is_array($vector)) {
@@ -167,9 +179,9 @@ class pgvector_store implements store_interface {
     #[\Override]
     public function replace_source(string $sourcetype, int $sourceid, array $chunks): void {
         $transaction = $this->db->start_delegated_transaction();
-        $this->db->execute('DELETE FROM {local_privateai_chunks} WHERE sourcetype = ? AND sourceid = ?', [$sourcetype, $sourceid]);
+        $this->db->execute('DELETE FROM ' . $this->table . ' WHERE sourcetype = ? AND sourceid = ?', [$sourcetype, $sourceid]);
         $placeholders = implode(', ', array_fill(0, count(self::COLUMNS), '?')) . ', ?::vector';
-        $sql = 'INSERT INTO {local_privateai_chunks} (' . implode(', ', self::COLUMNS) . ', vector_embedding)
+        $sql = 'INSERT INTO ' . $this->table . ' (' . implode(', ', self::COLUMNS) . ', vector_embedding)
                 VALUES (' . $placeholders . ')';
         foreach ($chunks as $chunk) {
             $params = [];
@@ -185,7 +197,7 @@ class pgvector_store implements store_interface {
     #[\Override]
     public function touch_source(string $sourcetype, int $sourceid, int $time): void {
         $this->db->execute(
-            'UPDATE {local_privateai_chunks} SET timemodified = ? WHERE sourcetype = ? AND sourceid = ?',
+            'UPDATE ' . $this->table . ' SET timemodified = ? WHERE sourcetype = ? AND sourceid = ?',
             [$time, $sourcetype, $sourceid]
         );
     }
@@ -197,10 +209,7 @@ class pgvector_store implements store_interface {
             return 0;
         }
         $where = implode(' AND ', array_map(fn($k) => "$k = ?", array_keys($conditions)));
-        $params = array_values($conditions);
-        $count = (int)$this->db->count_records_sql("SELECT COUNT(1) FROM {local_privateai_chunks} WHERE $where", $params);
-        $this->db->execute("DELETE FROM {local_privateai_chunks} WHERE $where", $params);
-        return $count;
+        return $this->delete_everywhere($where, array_values($conditions));
     }
 
     #[\Override]
@@ -211,28 +220,19 @@ class pgvector_store implements store_interface {
             $where .= ' AND cmid = ?';
             $params[] = $cmid;
         }
-        $count = (int)$this->db->count_records_sql("SELECT COUNT(1) FROM {local_privateai_chunks} WHERE $where", $params);
-        $this->db->execute("DELETE FROM {local_privateai_chunks} WHERE $where", $params);
-        return $count;
+        return $this->delete($this->table, $where, $params);
     }
 
     #[\Override]
     public function delete_stale_type(string $sourcetype, int $before): int {
         $params = [$sourcetype, $before];
         $where = 'sourcetype = ? AND timemodified < ?';
-        $count = (int)$this->db->count_records_sql("SELECT COUNT(1) FROM {local_privateai_chunks} WHERE $where", $params);
-        $this->db->execute("DELETE FROM {local_privateai_chunks} WHERE $where", $params);
-        return $count;
+        return $this->delete($this->table, $where, $params);
     }
 
     #[\Override]
     public function delete_user_linked(int $courseid): int {
-        $count = (int)$this->db->count_records_sql(
-            'SELECT COUNT(1) FROM {local_privateai_chunks} WHERE courseid = ? AND userid > 0',
-            [$courseid]
-        );
-        $this->db->execute('DELETE FROM {local_privateai_chunks} WHERE courseid = ? AND userid > 0', [$courseid]);
-        return $count;
+        return $this->delete_everywhere('courseid = ? AND userid > 0', [$courseid]);
     }
 
     #[\Override]
@@ -249,13 +249,13 @@ class pgvector_store implements store_interface {
         $literal = self::literal($vector);
         $sql = "WITH sem AS (
                     SELECT id, ROW_NUMBER() OVER (ORDER BY vector_embedding <=> ?::vector) AS r
-                      FROM {local_privateai_chunks}
+                      FROM {$this->table}
                      WHERE $filter AND vector_embedding IS NOT NULL
                   ORDER BY vector_embedding <=> ?::vector
                      LIMIT ?
                 ), kw AS (
                     SELECT id, ROW_NUMBER() OVER (ORDER BY ts_rank_cd(ts_content, q) DESC) AS r
-                      FROM {local_privateai_chunks}, websearch_to_tsquery('$tsconfig'::regconfig, ?) q
+                      FROM {$this->table}, websearch_to_tsquery('$tsconfig'::regconfig, ?) q
                      WHERE $filter AND ts_content @@ q
                   ORDER BY ts_rank_cd(ts_content, q) DESC
                      LIMIT ?
@@ -264,7 +264,7 @@ class pgvector_store implements store_interface {
                        COALESCE(1.0 / (" . rrf::K . " + sem.r), 0.0) + COALESCE(1.0 / (" . rrf::K . " + kw.r), 0.0) AS score
                   FROM sem
              FULL JOIN kw ON kw.id = sem.id
-                  JOIN {local_privateai_chunks} c ON c.id = COALESCE(sem.id, kw.id)
+                  JOIN {$this->table} c ON c.id = COALESCE(sem.id, kw.id)
               ORDER BY score DESC, c.id DESC
                  LIMIT ?";
         $params = array_merge([$literal], $filterparams, [$literal, $pool], [$text], $filterparams, [$pool, $limit]);
@@ -280,7 +280,7 @@ class pgvector_store implements store_interface {
     #[\Override]
     public function count_by_sourcetype(): array {
         $rows = $this->db->get_records_sql('SELECT sourcetype, COUNT(1) AS total
-                                              FROM {local_privateai_chunks}
+                                              FROM ' . $this->table . '
                                           GROUP BY sourcetype');
         $counts = [];
         foreach ($rows as $row) {
@@ -292,13 +292,64 @@ class pgvector_store implements store_interface {
 
     #[\Override]
     public function get_user_chunks(int $userid): array {
-        $rows = $this->db->get_records_sql('SELECT ' . self::FIELDS . ' FROM {local_privateai_chunks} c WHERE c.userid = ?
+        $rows = $this->db->get_records_sql('SELECT ' . self::FIELDS . ' FROM ' . $this->table . ' c WHERE c.userid = ?
             ORDER BY c.courseid, c.sourcetype, c.sourceid, c.chunkindex', [$userid]);
         return array_map([moodle_store::class, 'cast'], array_values($rows));
     }
 
     #[\Override]
-    public function purge(): void {
-        $this->db->execute('TRUNCATE {local_privateai_chunks}');
+    public function is_empty(): bool {
+        return !$this->db->record_exists_sql("SELECT 1 FROM {$this->table}", []);
+    }
+
+    #[\Override]
+    public function drop_generations_except(array $keep): void {
+        $keep = array_map(fn(int $generation): string => self::TABLE . ($generation ? '_g' . $generation : ''), $keep);
+        foreach (array_diff($this->tables(), $keep) as $table) {
+            $this->db->execute('DROP TABLE IF EXISTS {' . $table . '}');
+        }
+    }
+
+    /**
+     * Tables of all generations, without prefix.
+     *
+     * @return string[]
+     */
+    private function tables(): array {
+        $prefix = $this->db->get_prefix();
+        $names = $this->db->get_fieldset_sql(
+            'SELECT tablename FROM pg_tables WHERE schemaname = current_schema() AND tablename LIKE ?',
+            [$this->db->sql_like_escape($prefix . self::TABLE) . '%']
+        );
+        $pattern = '/^' . preg_quote($prefix, '/') . '(' . self::TABLE . '(?:_g[1-9][0-9]*)?)$/';
+        return array_values(array_filter(array_map(
+            fn(string $name): string => preg_match($pattern, $name, $m) ? $m[1] : '',
+            $names
+        )));
+    }
+
+    /**
+     * Delete chunks of one table.
+     *
+     * @param string $table Table in curly brackets.
+     * @param string $where Condition.
+     * @param array $params Parameters.
+     * @return int Number of deleted chunks.
+     */
+    private function delete(string $table, string $where, array $params): int {
+        $count = (int)$this->db->count_records_sql("SELECT COUNT(1) FROM $table WHERE $where", $params);
+        $this->db->execute("DELETE FROM $table WHERE $where", $params);
+        return $count;
+    }
+
+    /**
+     * Delete chunks of all generations.
+     *
+     * @param string $where Condition.
+     * @param array $params Parameters.
+     * @return int Number of deleted chunks.
+     */
+    private function delete_everywhere(string $where, array $params): int {
+        return array_sum(array_map(fn(string $table): int => $this->delete('{' . $table . '}', $where, $params), $this->tables()));
     }
 }

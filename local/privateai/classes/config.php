@@ -114,6 +114,28 @@ final class config {
     }
 
     /**
+     * Refuse to change a setting that config.php fixes.
+     *
+     * @param string $name Setting.
+     * @throws \moodle_exception When it is fixed.
+     */
+    public static function require_not_forced(string $name): void {
+        global $CFG;
+        if (array_key_exists($name, $CFG->forced_plugin_settings[self::COMPONENT] ?? [])) {
+            throw new \moodle_exception('error:fixedinconfig', self::COMPONENT, '', $name);
+        }
+    }
+
+    /**
+     * Build of the search index that answers questions, see local\index_build.
+     *
+     * @return int
+     */
+    public static function generation(): int {
+        return max(0, (int)self::get('activegeneration', 0));
+    }
+
+    /**
      * Request timeout for generation calls in seconds.
      *
      * @return int

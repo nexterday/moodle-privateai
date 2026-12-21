@@ -20,10 +20,10 @@
     Tools of the step "Models": list, download and test models.
 
     Context variables required for this template:
-    * none
+    * modelsurl - Address of the Model Manager.
 
     Example context (json):
-    {}
+    {"modelsurl": "#"}
 }}
 <datalist id="lpai-models"></datalist>
 <div class="local-privateai mb-3">
@@ -33,5 +33,6 @@
         <button type="button" class="btn btn-secondary" data-action="lpai-testchat">{{#str}}setup:testchat, local_privateai{{/str}}</button>
         <button type="button" class="btn btn-secondary" data-action="lpai-testembed">{{#str}}setup:testembed, local_privateai{{/str}}</button>
     </div>
+    <p class="small"><a href="{{modelsurl}}">{{#str}}models:open, local_privateai{{/str}}</a></p>
     <div class="local-privateai-result" data-region="lpai-result" role="status" aria-live="polite"></div>
 </div>

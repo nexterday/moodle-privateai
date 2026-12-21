@@ -111,7 +111,7 @@ class context_collector {
      */
     public function embed_query(string $query): array {
         $cache = \cache::make('local_privateai', 'queryembeddings');
-        $key = sha1(config::embed_model() . "\n" . $query);
+        $key = sha1(($this->client->get_model('embed') ?: config::embed_model()) . "\n" . $query);
         $vector = $cache->get($key);
         if (!is_array($vector)) {
             $vector = $this->client->embed([$query])[0];

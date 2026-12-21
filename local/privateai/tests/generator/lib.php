@@ -52,6 +52,7 @@ class local_privateai_generator extends component_generator_base {
         global $DB;
         $text = (string)$data['chunktext'];
         $record = (object)array_merge([
+            'generation' => \local_privateai\config::generation(),
             'cmid' => 0,
             'userid' => 0,
             'groupid' => 0,

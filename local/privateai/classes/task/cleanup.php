@@ -19,10 +19,11 @@ declare(strict_types=1);
 namespace local_privateai\task;
 
 use local_privateai\config;
+use local_privateai\local\index_build;
 use local_privateai\local\policy;
 
 /**
- * Removes old conversations, finished jobs, usage records and request traces according to the retention settings, and
+ * Removes old conversations, finished jobs, usage records, request traces and index builds that are no longer used, and
  * closes breakers whose end time has passed.
  *
  * @package    local_privateai
@@ -50,6 +51,7 @@ class cleanup extends \core\task\scheduled_task {
         $jobparams = ['t' => time() - 30 * DAYSECS, 'done' => 2, 'failed' => 3];
         $jobs = $DB->count_records_select('local_privateai_jobs', 'timemodified < :t AND status IN (:done, :failed)', $jobparams);
         $DB->delete_records_select('local_privateai_jobs', 'timemodified < :t AND status IN (:done, :failed)', $jobparams);
+        $DB->delete_records_select('local_privateai_modelops', 'timemodified < :t', ['t' => time() - 30 * DAYSECS]);
         $usagedays = max(30, (int)config::get('usageretention', 365));
         $usageparams = ['t' => time() - $usagedays * DAYSECS];
         $DB->delete_records_select('local_privateai_usage', 'timecreated < :t', $usageparams);
@@ -60,6 +62,11 @@ class cleanup extends \core\task\scheduled_task {
                                            WHERE ctx.id IS NULL');
         foreach (array_chunk($orphans, 500) as $chunk) {
             $DB->delete_records_list('local_privateai_ctxcfg', 'id', $chunk);
+        }
+        try {
+            index_build::drop_old();
+        } catch (\Throwable $e) {
+            mtrace('local_privateai: old index builds could not be deleted: ' . $e->getMessage());
         }
         mtrace('local_privateai: removed ' . $messages . ' messages, ' . $jobs . ' finished jobs and ' . count($orphans)
             . ' orphaned context settings.');

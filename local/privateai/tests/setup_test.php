@@ -21,6 +21,7 @@ namespace local_privateai;
 use local_privateai\form\context_settings_form;
 use local_privateai\form\setup_form;
 use local_privateai\local\context_settings;
+use local_privateai\local\index_build;
 use local_privateai\local\policy;
 use local_privateai\local\presets;
 use local_privateai\local\setup_steps;
@@ -97,12 +98,13 @@ final class setup_test extends \advanced_testcase {
         set_config('curlsecurityblockedhosts', '10.0.0.0/8');
         $this->assertFalse($this->submit('server', ['endpoint' => 'http://10.0.0.5:11434'])['ok']);
 
-        $this->assertNull(config::get('needsrebuild'));
         $models = ['chatmodel' => 'llama3.2', 'embedmodel' => 'nomic-embed-text', 'visionmodel' => '', 'embeddingdims' => 768];
         $this->submit('models', $models);
-        $this->assertNull(config::get('needsrebuild'));
-        $this->submit('models', ['embedmodel' => 'other-embed'] + $models);
-        $this->assertSame('1', config::get('needsrebuild'));
+        $this->assertSame(0, config::generation());
+        // Nothing is indexed yet, so another search model is used at once.
+        $this->submit('models', ['embedmodel' => 'bge-m3'] + $models);
+        $this->assertSame(['bge-m3', 1024, 1], [config::embed_model(), config::embedding_dims(), config::generation()]);
+        $this->assertNull(index_build::get());
 
         $this->submit('knowledge', ['source_courses' => 1, 'source_files' => 0, 'backend' => 'moodle']);
         $this->assertTrue(config::source_enabled('courses'));
@@ -146,9 +148,13 @@ final class setup_test extends \advanced_testcase {
         set_config('chatmodel', 'my-model', 'local_privateai');
         $this->submit('profile', ['profile' => 'small', 'preset' => '']);
         $this->assertSame('my-model', config::chat_model());
+        $this->pai()->create_chunk(['courseid' => 2, 'chunktext' => 'The median.']);
         $this->submit('profile', ['profile' => 'gpu', 'preset' => '']);
         $this->assertSame('qwen2.5:14b', config::chat_model());
-        $this->assertSame('1', config::get('needsrebuild'));
+        // The index in use needs its model until the new index is ready, and saving the next step does not stop that.
+        $this->assertSame('nomic-embed-text', config::embed_model());
+        $this->assertSame('bge-m3', index_build::pending()['model']);
+        $this->assertStringContainsString('value="bge-m3"', setup_form::for_step('models')->render());
     }
 
     /**

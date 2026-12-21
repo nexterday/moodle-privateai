@@ -20,6 +20,7 @@ namespace local_privateai\task;
 
 use local_privateai\config;
 use local_privateai\indexer;
+use local_privateai\local\index_build;
 use local_privateai\local\policy;
 use local_privateai\node_guard;
 
@@ -80,6 +81,7 @@ class reindex_item extends \core\task\adhoc_task {
         $stats = $cmid ? $indexer->index_cm($cmid) : $indexer->index_course_level($course);
         mtrace("local_privateai: course $courseid, module $cmid: {$stats['chunks']} chunks written, "
             . "{$stats['embedded']} embedded, {$stats['deleted']} removed.");
+        index_build::mirror(fn(indexer $build) => $cmid ? $build->index_cm($cmid) : $build->index_course_level($course));
         \local_privateai\event\item_reindexed::create([
             'context' => ($cmid ? \context_module::instance($cmid, IGNORE_MISSING) : null)
                 ?: \context_course::instance($courseid),

@@ -28,6 +28,7 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use local_privateai\form\connection_form;
 use local_privateai\local\connections;
+use local_privateai\local\index_build;
 
 admin_externalpage_setup('local_privateai_connections');
 $c = 'local_privateai';
@@ -85,19 +86,23 @@ if ($action === 'edit') {
         redirect($baseurl);
     }
     if ($data = $form->get_data()) {
-        $newid = connections::save(connection_form::to_connection($data));
+        $connection = connection_form::to_connection($data);
+        if ($existing && $kind === 'backend' && (int)get_config($c, 'route_embed') === $id) {
+            // The index in use belongs to the old search model until a new index is ready.
+            $connection->config['embedmodel'] = $existing->config['embedmodel'] ?? '';
+        }
+        $newid = connections::save($connection);
         if ($kind === 'backend') {
-            foreach (\local_privateai\backend\factory::PURPOSES as $purpose) {
+            foreach (['chat', 'vision'] as $purpose) {
                 $current = (int)get_config($c, 'route_' . $purpose);
                 if (!empty($data->{'route_' . $purpose})) {
-                    if ($purpose === 'embed' && $current !== $newid) {
-                        set_config('needsrebuild', 1, $c);
-                    }
                     set_config('route_' . $purpose, $newid, $c);
                 } else if ($current === $newid) {
                     set_config('route_' . $purpose, 0, $c);
                 }
             }
+            \local_privateai\backend\factory::reset();
+            index_build::route($newid, !empty($data->route_embed) && !empty($data->enabled), (string)$data->embedmodel);
         }
         \local_privateai\backend\factory::reset();
         redirect(

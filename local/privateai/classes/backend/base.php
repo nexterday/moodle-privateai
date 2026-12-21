@@ -91,6 +91,16 @@ abstract class base implements backend_interface {
     }
 
     /**
+     * Whether the endpoint is a loopback address, so the AI server shares the hardware with Moodle.
+     *
+     * @return bool
+     */
+    public function is_on_this_host(): bool {
+        $host = (string)parse_url($this->endpoint, PHP_URL_HOST);
+        return in_array(strtolower(trim($host, '[]')), ['localhost', '::1'], true) || str_starts_with($host, '127.');
+    }
+
+    /**
      * Throw unless the URL points at localhost or a private (RFC 1918) address.
      *
      * Host names other than the fixed local names are resolved, and every address they resolve to must be private.

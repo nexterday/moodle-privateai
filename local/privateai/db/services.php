@@ -126,6 +126,23 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'moodle/site:config',
     ],
+    'local_privateai_model_action' => [
+        'classname' => '\local_privateai\external\model_action',
+        'description' => 'Download, remove or choose an AI model, or stop a download or index build (administrators).',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'local/privateai:manage',
+    ],
+    'local_privateai_model_status' => [
+        'classname' => '\local_privateai\external\model_status',
+        'description' => 'Progress of model downloads and of the new search index (administrators).',
+        'type' => 'read',
+        'ajax' => true,
+        'loginrequired' => true,
+        'readonlysession' => true,
+        'capabilities' => 'local/privateai:manage',
+    ],
     'local_privateai_admin_check' => [
         'classname' => '\local_privateai\external\admin_check',
         'description' => 'Run setup and connection checks (administrators).',

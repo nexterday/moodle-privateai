@@ -108,6 +108,7 @@ final class observer {
         $DB->delete_records('local_privateai_jobs', ['userid' => $userid]);
         $DB->delete_records('local_privateai_usage', ['userid' => $userid]);
         $DB->delete_records('local_privateai_traces', ['userid' => $userid]);
+        $DB->set_field('local_privateai_modelops', 'userid', 0, ['userid' => $userid]);
         self::safe(fn() => db_manager::get_store()->delete_where(['userid' => $userid]));
     }
 

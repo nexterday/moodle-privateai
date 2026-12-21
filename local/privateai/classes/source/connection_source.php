@@ -21,7 +21,6 @@ namespace local_privateai\source;
 use core\http_client;
 use GuzzleHttp\RequestOptions;
 use local_privateai\backend\base;
-use local_privateai\db_manager;
 use local_privateai\indexer;
 use local_privateai\local\connections;
 use local_privateai\local\mapper;
@@ -105,21 +104,23 @@ class connection_source {
      * Import everything and remove records that disappeared.
      *
      * @param callable|null $log Logger.
+     * @param indexer|null $indexer Indexer to use, defaults to one for the index that answers questions.
      * @return array Counters: records, documents, chunks, embedded, deleted.
      */
-    public function sync(?callable $log = null): array {
+    public function sync(?callable $log = null, ?indexer $indexer = null): array {
         $start = time();
         \local_privateai\local\mapper::reset_cache();
         $records = $this->fetch();
         $documents = $this->map($records);
-        $indexer = new indexer();
+        $indexer ??= new indexer();
+        $before = $indexer->get_stats();
         foreach ($documents as $document) {
             $indexer->index_document($document, $start);
         }
-        $deleted = db_manager::get_store()->delete_stale_type(connections::sourcetype($this->connection->id), $start);
+        $deleted = $indexer->get_store()->delete_stale_type(connections::sourcetype($this->connection->id), $start);
         $stats = $indexer->get_stats();
-        $result = ['records' => count($records), 'documents' => count($documents), 'chunks' => $stats['chunks'],
-            'embedded' => $stats['embedded'], 'deleted' => $deleted];
+        $result = ['records' => count($records), 'documents' => count($documents), 'chunks' => $stats['chunks'] - $before['chunks'],
+            'embedded' => $stats['embedded'] - $before['embedded'], 'deleted' => $deleted];
         if ($log) {
             $log(json_encode($result));
         }

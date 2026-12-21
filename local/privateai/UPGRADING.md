@@ -15,6 +15,15 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## 1.4.0
+
+Released with 1.5.0-alpha5.
+
+- New web services `local_privateai_model_action` and `local_privateai_model_status` (Model Manager,
+  permission `local/privateai:manage`).
+- `embed` can return vectors of another size from one request to the next, because the search model now
+  changes without a break. If your plugin stores vectors, store the model or the vector size with them.
+
 ## 1.3.0
 
 Released with 1.5.0-alpha4.

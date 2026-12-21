@@ -87,4 +87,38 @@ final class provider_test extends provider_testcase {
         provider::delete_data_for_all_users_in_context($coursectx);
         $this->assertSame(0, $DB->count_records('local_privateai_messages', ['courseid' => $course->id]));
     }
+
+    /**
+     * Model downloads belong to the site. Deleting a person's data keeps the operation without its name.
+     */
+    public function test_model_operations(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->pai()->setup_mock();
+        $system = \context_system::instance();
+        $admins = [$this->getDataGenerator()->create_user(), $this->getDataGenerator()->create_user()];
+        foreach ($admins as $i => $admin) {
+            $this->setUser($admin);
+            \local_privateai\local\model_manager::pull('model' . $i);
+        }
+        $this->assertSame([(int)$system->id], array_map('intval', provider::get_contexts_for_userid((int)$admins[0]->id)
+            ->get_contextids()));
+        $userlist = new userlist($system, 'local_privateai');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing(array_column($admins, 'id'), $userlist->get_userids());
+        $this->export_context_data_for_user((int)$admins[0]->id, $system, 'local_privateai');
+        $data = writer::with_context($system)->get_data([get_string('pluginname', 'local_privateai'),
+            get_string('privacy:modelops', 'local_privateai')]);
+        $this->assertSame(['model0'], array_column($data->modelops, 'model'));
+
+        provider::delete_data_for_user(new approved_contextlist($admins[0], 'local_privateai', [$system->id]));
+        $this->assertSame([0, (int)$admins[1]->id], array_map('intval', array_values($DB->get_records_menu(
+            'local_privateai_modelops',
+            null,
+            'id',
+            'id, userid'
+        ))));
+        provider::delete_data_for_all_users_in_context($system);
+        $this->assertSame(2, $DB->count_records('local_privateai_modelops', ['userid' => 0]));
+    }
 }

@@ -26,8 +26,20 @@ On CPU-only servers, answers take a few seconds to start and then stream word by
 (indexing, quiz generation, alt text for many images) runs in background tasks, so pages never wait
 for it.
 
-Changing the embedding model makes the existing index unusable. The plugin detects this, shows a
-notice and offers to rebuild the index.
+Vectors of different embedding models cannot be compared, so another embedding model needs a new index.
+The plugin prepares it in the background while the assistant keeps using the current model and index, and
+switches when the new index is complete. Until the old index is deleted a few minutes later, both need disk
+space. If the AI server stops answering, the work pauses and tries again every five minutes.
+
+### Model Manager
+
+**Site administration > Plugins > Local plugins > Private AI > Model Manager** lists the models on the main AI
+server and on every additional Ollama connection. You can download, remove and choose models there. Each
+suggestion shows its size, the memory it needs and its licence. Check the licence before you use a model
+commercially: `qwen2.5:3b` of the profile *Small*, for example, is licensed for research only.
+
+Downloads need a running cron. They continue when you close the page, and a download that was stopped goes on
+where it ended. The AI server downloads the models itself, so it needs access to the Ollama library.
 
 ## 2. Install the AI server (Ollama)
 
@@ -50,7 +62,7 @@ sudo systemctl daemon-reload && sudo systemctl enable --now ollama
 
 Set `OLLAMA_NUM_THREADS` to the number of physical cores you can spare, leaving at least two for the
 web server and database. You do not need to pull models by hand: the wizard's model step shows what
-is installed and can download the models of the chosen profile.
+is installed and can download the models of the chosen profile, and the Model Manager offers more.
 
 If Ollama runs on another machine in your network, bind it to that machine's private address
 (`OLLAMA_HOST=10.0.0.20:11434`) and firewall the port so only the Moodle servers can reach it.
@@ -159,7 +171,8 @@ The password is stored encrypted. The plugin creates its table and indexes on fi
 Maintenance:
 
 ```sql
--- Table and index names carry your Moodle table prefix (mdl_ by default).
+-- Table and index names carry your Moodle table prefix (mdl_ by default). After the first change of the search
+-- model they also end in _g and a number, for example mdl_local_privateai_chunks_g1.
 VACUUM ANALYZE mdl_local_privateai_chunks;
 REINDEX INDEX CONCURRENTLY mdl_privateai_vec_hnsw_idx;
 ```

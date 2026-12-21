@@ -21,6 +21,7 @@ namespace local_privateai\task;
 use local_privateai\config;
 use local_privateai\indexer;
 use local_privateai\local\context_settings;
+use local_privateai\local\index_build;
 use local_privateai\local\policy;
 use local_privateai\node_guard;
 
@@ -56,6 +57,8 @@ class index_content extends \core\task\scheduled_task {
             mtrace('local_privateai: ' . node_guard::hostname() . ' is not an allowed worker node, skipping.');
             return;
         }
+        // A new index that waits for the AI server, or whose worker stopped, goes on from here.
+        index_build::ensure_queued();
         $lock = \core\lock\lock_config::get_lock_factory('local_privateai')->get_lock('indexcontent', 0);
         if (!$lock) {
             mtrace('local_privateai: another index run is in progress.');
