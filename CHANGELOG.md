@@ -14,6 +14,21 @@ All plugins of the suite share one version number and are released together.
 - Internal planning documents (the master specification and the roadmap) are no longer kept in this
   repository. The administrator guide is back as `docs/OPERATIONS.md`.
 
+## 1.5.0-alpha3 (2026122101)
+
+Third step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
+
+- New page **X-ray**: every AI request with its stages, their duration and outcome, drawn as a timeline.
+  Refused and failed requests are explained in plain language. Traces hold stages, timings and counts,
+  never a question, a source or an answer.
+- **Replay sandbox**: ask a question the way a chosen person would and see what they would get and why.
+  Nothing is stored for that person. Testing as someone else needs the permission to log in as other
+  users, and the log records who was tested.
+- **Diagnostic file**: a zip for support requests with versions, masked settings, health checks and the
+  last 200 error codes, without names, addresses or text.
+- For developers: the `trace` option of `api::query()` and `api::chat()`, and the web services
+  `local_privateai_trace_get` and `local_privateai_replay`. The API version is 1.2.0.
+
 ## 1.5.0-alpha2 (2026122100)
 
 Second step of Round 1. A preview for test sites; keep 1.0.0 on production sites.

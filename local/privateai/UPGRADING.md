@@ -15,6 +15,15 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## 1.2.0
+
+Released with 1.5.0-alpha3.
+
+- `query`, `stream` and `chat` take the option `trace`. When it is true, the result has the extra key
+  `traceid`. `get_capabilities()['features']` lists `trace`.
+- `search` takes the option `component`, shown on the X-ray page.
+- New web services `local_privateai_trace_get` and `local_privateai_replay`.
+
 ## 1.1.0
 
 Released with 1.5.0-alpha2.

@@ -21,6 +21,7 @@ namespace local_privateai;
 use local_privateai\backend\factory;
 use local_privateai\local\context_settings;
 use local_privateai\local\policy;
+use local_privateai\local\tracer;
 
 /**
  * Study tools for students: summary, flashcards and practice questions from the material of an activity or course.
@@ -52,18 +53,57 @@ class study_tools {
             throw new \invalid_parameter_exception('Unknown study tool.');
         }
         $context = $cmid ? \context_module::instance($cmid) : \context_course::instance($courseid);
-        policy::require_open($userid, $context);
-        if (!context_settings::is_available($context, 'studytools')) {
-            throw new \moodle_exception('error:featureoff', 'local_privateai');
-        }
+        return tracer::run('local_privateai', $tool, $userid, $context, fn(tracer $trace) => self::create(
+            $trace,
+            $tool,
+            $userid,
+            $context,
+            $courseid,
+            $cmid,
+            $topic,
+            $count
+        ));
+    }
+
+    /**
+     * Collect the material and create the result.
+     *
+     * @param tracer $trace Trace.
+     * @param string $tool Tool.
+     * @param int $userid User id.
+     * @param \context $context Course or activity.
+     * @param int $courseid Course id.
+     * @param int $cmid Course module id, 0 for the whole course.
+     * @param string $topic Optional focus.
+     * @param int $count Number of cards or questions.
+     * @return array See run().
+     */
+    private static function create(
+        tracer $trace,
+        string $tool,
+        int $userid,
+        \context $context,
+        int $courseid,
+        int $cmid,
+        string $topic,
+        int $count
+    ): array {
+        $trace->span('breakers', fn() => policy::require_open($userid, $context));
+        $trace->span('access', function () use ($context): void {
+            if (!context_settings::is_available($context, 'studytools')) {
+                throw new \moodle_exception('error:featureoff', 'local_privateai');
+            }
+        });
         $settings = context_settings::resolve($context);
         $count = min(15, max(1, $count));
-        $collector = new context_collector(null, factory::for_purpose('embed'));
         $query = $topic !== '' ? $topic : 'main concepts, definitions and key facts';
-        $chunks = $collector->collect($query, $userid, $courseid, $cmid, 10);
-        if (!$chunks) {
-            throw new \moodle_exception('error:nomaterial', 'local_privateai');
-        }
+        $chunks = $trace->span('retrieve', function () use ($query, $userid, $courseid, $cmid): array {
+            $chunks = (new context_collector(null, factory::for_purpose('embed')))->collect($query, $userid, $courseid, $cmid, 10);
+            if (!$chunks) {
+                throw new \moodle_exception('error:nomaterial', 'local_privateai');
+            }
+            return $chunks;
+        });
         $material = '';
         foreach (array_values($chunks) as $i => $chunk) {
             $material .= '[' . ($i + 1) . '] ' . $chunk->sourcelabel . "\n" . $chunk->chunktext . "\n\n";

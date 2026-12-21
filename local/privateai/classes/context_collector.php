@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace local_privateai;
 
+use local_privateai\local\tracer;
 use local_privateai\store\store_interface;
 
 /**
@@ -139,7 +140,9 @@ class context_collector {
         // Over-fetch so access filtering still leaves enough results.
         $hits = $this->store->search($vector, $query, $courseids, $cmid, $limit * 3);
         $visible = $this->filter_visible($hits, $userid);
-        return array_slice($visible, 0, $limit);
+        $chunks = array_slice($visible, 0, $limit);
+        tracer::note(['found' => count($hits), 'allowed' => count($visible), 'used' => count($chunks)]);
+        return $chunks;
     }
 
     /**

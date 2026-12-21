@@ -1,0 +1,50 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/xray_result
+
+    Result of a replay: what the person would read, and the timeline of the request.
+
+    Context variables required for this template:
+    * ok, answerhtml, message - Answer or problem.
+    * hassources, sources - List of {index, label, url}.
+    * trace - Context of local_privateai/xray_timeline.
+
+    Example context (json):
+    {
+        "ok": true, "answerhtml": "<p>The median is the middle value.</p>", "message": "", "hassources": true,
+        "sources": [{"index": 1, "label": "Averages", "url": "#"}],
+        "trace": {"traceid": "0123456789abcdef0123456789abcdef", "component": "local_privateai", "purpose": "Question",
+        "status": "ok", "statusname": "Done", "errorcode": "", "explanation": "", "totalms": 2420,
+        "spans": [{"stage": "infer", "name": "Write the answer", "about": "The AI server writes the answer.", "outcome": "ok",
+                "outcomename": "Done", "start": 120, "ms": 2300, "left": 5, "width": 95, "details": "310 tokens written"}]}
+    }
+}}
+<div class="local-privateai">
+    <h3 class="h4">{{#str}}replay:result, local_privateai{{/str}}</h3>
+    {{#ok}}<div class="local-privateai-bubble mb-2">{{{answerhtml}}}</div>{{/ok}}
+    {{^ok}}<div class="alert alert-warning">{{message}}</div>{{/ok}}
+    {{#hassources}}
+    <ol class="local-privateai-sources mb-3">
+        {{#sources}}<li value="{{index}}">{{#url}}<a href="{{url}}">{{label}}</a>{{/url}}{{^url}}{{label}}{{/url}}</li>{{/sources}}
+    </ol>
+    {{/hassources}}
+    {{#trace}}
+    <h3 class="h4">{{#str}}xray:request, local_privateai{{/str}}</h3>
+    {{> local_privateai/xray_timeline }}
+    {{/trace}}
+</div>

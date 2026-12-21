@@ -407,11 +407,13 @@
     background: #1e7b34;
 }
 
-.local-privateai-dot-warn {
+.local-privateai-dot-warn,
+.local-privateai-dot-refused {
     background: #b35c00;
 }
 
-.local-privateai-dot-error {
+.local-privateai-dot-error,
+.local-privateai-dot-failed {
     background: #ca3120;
 }
 
@@ -579,4 +581,65 @@
 /* Boost puts a block-level spacer before every description. */
 .local-privateai-toggle-about dd::before {
     content: none;
+}
+
+/* X-ray timeline. */
+.local-privateai-timeline {
+    padding: 0;
+    margin: 0 0 1.5rem;
+    list-style: none;
+}
+
+.local-privateai-span {
+    display: grid;
+    grid-template-columns: minmax(14rem, 2fr) 3fr 5.5rem;
+    gap: 1rem;
+    align-items: center;
+    padding: 0.75rem;
+    border-bottom: 1px solid var(--lpai-border);
+    border-left: 0.35rem solid var(--lpai-span);
+    --lpai-span: #1e7b34;
+}
+
+.local-privateai-span-empty {
+    --lpai-span: #5c6b7a;
+}
+
+.local-privateai-span-refused {
+    --lpai-span: #b35c00;
+}
+
+.local-privateai-span-failed {
+    --lpai-span: #ca3120;
+}
+
+.local-privateai-span-track {
+    position: relative;
+    height: 0.75rem;
+    border-radius: 0.25rem;
+    background: var(--lpai-soft);
+}
+
+.local-privateai-span-bar {
+    position: absolute;
+    top: 0;
+    height: 100%;
+    border-radius: 0.25rem;
+    background: var(--lpai-span);
+}
+
+.local-privateai-span-ms {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+@media (max-width: 767.98px) {
+    .local-privateai-span {
+        grid-template-columns: 1fr auto;
+    }
+
+    .local-privateai-span-track {
+        grid-column: 1 / -1;
+        grid-row: 2;
+    }
 }

@@ -209,7 +209,7 @@ Other Moodle plugins can leverage Private AI's models, vector index, and admin p
 * **Moodle AI Subsystem (Moodle 5.0+):** Works automatically via `aiprovider_privateai`.
 * **Versioned PHP API (`\local_privateai\api`):** Call `query()`, `stream()`, `search()`, `embed()`, `chat()`, `complete_structured()`, `vision_analyze()`, or `enqueue_job()`.
 * **Extension Hook (`register_extensions`):** Index custom activity modules, register new assistant tools, or add background job workers.
-* **Web Services (`local_privateai_*`):** Seven external functions ready for AJAX, external integrations, and the Moodle App.
+* **Web Services (`local_privateai_*`):** External functions ready for AJAX, external integrations, and the Moodle App.
 
 See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`local/privateai/UPGRADING.md`](local/privateai/UPGRADING.md) for API changes.
 
@@ -225,6 +225,7 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 | `local/privateai:viewinsights` | Teacher, editing teacher, manager | See course insights |
 | `local/privateai:manage` | Manager | Manage connections, clients and the index |
 | `local/privateai:breakers` | Manager | Pause AI, lock it for exams or allow grounded answers only |
+| `local/privateai:missioncontrol` | Manager | Open X-ray: who made an AI request, its stages and timings |
 | `tiny/privateai:use` | Teacher, editing teacher, manager | Use the editor tools |
 
 ---

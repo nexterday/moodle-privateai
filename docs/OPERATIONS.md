@@ -174,6 +174,7 @@ For an external pgvector database, a nightly dump is enough:
 - **Private AI > Dashboard**: requests, response times, errors and tokens per day, per purpose and per
   plugin.
 - **Private AI > Background jobs**: every queued, running, finished and failed job.
+- **Private AI > X-ray**: the stages of every request, see section 11.
 - `cli/check.php --json` for your monitoring system.
 - All admin and teacher actions are in the standard Moodle logs.
 
@@ -198,3 +199,21 @@ being written finishes first.
 - Learners see why AI is resting and when it returns. Teachers and administrators see a notice with your
   reason above the content of every page.
 - Jobs that people started wait and run afterwards.
+
+## 11. Find out what happened to a request
+
+Open **Site administration > Plugins > Local plugins > Private AI > X-ray**. Managers can use the page
+(`local/privateai:missioncontrol`).
+
+- **Requests** lists every AI request with its result and duration. *Refused* means a rule said no, as
+  intended, for example a limit or the exam lockdown. *Failed* means something is broken. Open a request
+  to see which stage took the time or stopped it, and what to do.
+- **Replay sandbox** asks a question the way a chosen person would. Their courses, permissions and limits
+  apply, and nothing is added to their conversation or usage. Testing as someone else also needs
+  `moodle/user:loginas`, because the answer can contain anything that person may see. The Moodle log
+  records who was tested, without the question.
+- **Diagnostic file** creates a zip for a support request or a public issue. Private settings appear only
+  as set or empty.
+
+Traces never contain a question, a source or an answer. They are deleted together with the usage
+statistics (**Keep usage statistics for**).

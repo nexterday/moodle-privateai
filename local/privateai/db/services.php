@@ -84,6 +84,22 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'local/privateai:breakers',
     ],
+    'local_privateai_trace_get' => [
+        'classname' => '\local_privateai\external\trace_get',
+        'description' => 'Get the stages and timings of an AI request. Never returns the question or the answer.',
+        'type' => 'read',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'local/privateai:missioncontrol',
+    ],
+    'local_privateai_replay' => [
+        'classname' => '\local_privateai\external\replay',
+        'description' => 'Ask a question as a test user without storing anything for them.',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'local/privateai:missioncontrol, moodle/user:loginas',
+    ],
     'local_privateai_admin_check' => [
         'classname' => '\local_privateai\external\admin_check',
         'description' => 'Run setup and connection checks (administrators).',

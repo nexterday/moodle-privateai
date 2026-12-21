@@ -39,6 +39,9 @@ final class diagnostics {
     /** @var string Status: broken. */
     public const ERROR = 'error';
 
+    /** @var string[] Causes that are recognised from the error message. */
+    private const CAUSES = ['blocked', 'modelmissing', 'notlocal', 'unreachable'];
+
     /** @var array Hardware profiles: models and limits that fit typical school hardware. */
     public const PROFILES = [
         'tiny' => ['chatmodel' => 'qwen2.5:1.5b', 'embedmodel' => 'nomic-embed-text', 'embeddingdims' => 768,
@@ -78,26 +81,57 @@ final class diagnostics {
      * @return string
      */
     public static function explain(\Throwable $e): string {
-        $message = $e->getMessage();
         if ($e instanceof \local_privateai\policy_exception) {
-            return $message;
+            return $e->getMessage();
         }
-        if (($e instanceof \moodle_exception && $e->errorcode === 'error:blocked') || stripos($message, 'blocked') !== false) {
-            return get_string('explain:blocked', 'local_privateai');
+        $code = self::code($e);
+        return in_array($code, self::CAUSES, true)
+            ? get_string('explain:' . $code, 'local_privateai')
+            : get_string('explain:other', 'local_privateai', s($e->getMessage()));
+    }
+
+    /**
+     * Short code of an error that is safe to store: it never contains text from the error message.
+     *
+     * @param \Throwable $e Error.
+     * @return string One of CAUSES, a Moodle error code, or "internal".
+     */
+    public static function code(\Throwable $e): string {
+        $errorcode = $e instanceof \moodle_exception ? (string)$e->errorcode : '';
+        if ($e instanceof \local_privateai\policy_exception) {
+            return $errorcode;
         }
-        if ($e instanceof \moodle_exception && $e->errorcode === 'error:endpointnotlocal') {
-            return get_string('explain:notlocal', 'local_privateai');
+        $message = $e->getMessage();
+        $mentions = fn(string ...$needles): bool => (bool)array_filter($needles, fn($n) => stripos($message, $n) !== false);
+        if ($errorcode === 'error:blocked' || $mentions('blocked')) {
+            return 'blocked';
         }
-        if (
-            stripos($message, 'Connection refused') !== false || stripos($message, 'Failed to connect') !== false
-                || stripos($message, 'timed out') !== false || stripos($message, 'Could not resolve') !== false
-        ) {
-            return get_string('explain:unreachable', 'local_privateai');
+        if ($errorcode === 'error:endpointnotlocal') {
+            return 'notlocal';
         }
-        if (stripos($message, 'not found') !== false && stripos($message, 'model') !== false) {
-            return get_string('explain:modelmissing', 'local_privateai');
+        if ($mentions('Connection refused', 'Failed to connect', 'timed out', 'Could not resolve')) {
+            return 'unreachable';
         }
-        return get_string('explain:other', 'local_privateai', s($message));
+        if ($mentions('not found') && $mentions('model')) {
+            return 'modelmissing';
+        }
+        // Some code passes a whole sentence as the error code.
+        return preg_match('~^[a-z][a-z0-9_:/-]{0,59}$~i', $errorcode) ? $errorcode : 'internal';
+    }
+
+    /**
+     * Explain a stored error code in plain language.
+     *
+     * @param string $code Code from code().
+     * @return string
+     */
+    public static function explain_code(string $code): string {
+        if (in_array($code, self::CAUSES, true)) {
+            return get_string('explain:' . $code, 'local_privateai');
+        }
+        $key = 'explain:code_' . preg_replace('/^error:/', '', $code);
+        return get_string_manager()->string_exists($key, 'local_privateai')
+            ? get_string($key, 'local_privateai') : get_string('explain:code_other', 'local_privateai');
     }
 
     /**
@@ -185,13 +219,13 @@ final class diagnostics {
     /**
      * Health checks for the dashboard.
      *
-     * @return array List of ['name', 'status', 'message', 'fix'].
+     * @return array List of ['id', 'name', 'status', 'message', 'fix'].
      */
     public static function checks(): array {
         global $DB;
         $checks = [];
         $add = function (string $name, string $status, string $message, string $fix = '') use (&$checks) {
-            $checks[] = ['name' => get_string('check:' . $name, 'local_privateai'), 'status' => $status,
+            $checks[] = ['id' => $name, 'name' => get_string('check:' . $name, 'local_privateai'), 'status' => $status,
                 'message' => $message, 'fix' => $fix];
         };
         $add(

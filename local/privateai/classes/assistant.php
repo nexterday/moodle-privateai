@@ -23,6 +23,7 @@ use local_privateai\backend\factory;
 use local_privateai\local\clients;
 use local_privateai\local\context_settings;
 use local_privateai\local\policy;
+use local_privateai\local\tracer;
 
 /**
  * The question answering pipeline shared by the chat page, the drawer, streaming, web services and the filter.
@@ -48,6 +49,9 @@ class assistant {
     /** @var backend_interface|null Chat backend override. */
     private ?backend_interface $backend;
 
+    /** @var int|null Administrator who runs a replay, null for a normal request. */
+    private ?int $replayedby = null;
+
     /**
      * Constructor.
      *
@@ -63,7 +67,7 @@ class assistant {
      * Normalise request options.
      *
      * @param string $question Question.
-     * @param array $options Keys: userid, courseid, cmid, contextid, mode, prompt, remember, component.
+     * @param array $options Keys: userid, courseid, cmid, contextid, mode, prompt, remember, component, trace.
      * @return array
      */
     public static function normalise(string $question, array $options): array {
@@ -79,6 +83,7 @@ class assistant {
             'prompt' => trim((string)($options['prompt'] ?? '')),
             'remember' => (bool)($options['remember'] ?? true),
             'component' => (string)($options['component'] ?? 'local_privateai'),
+            'trace' => !empty($options['trace']),
         ];
     }
 
@@ -111,16 +116,62 @@ class assistant {
      * @param array $options See normalise().
      * @param callable|null $onevent Receives (string $type, mixed $data) for "sources", "token", "tool" and "done" when
      *                               streaming; null for a blocking answer.
-     * @return array Keys: answer, sources (list of index, label, url), messageid, mode.
+     * @return array Keys: answer, sources (list of index, label, url), messageid, mode, and traceid when asked for.
      */
     public function answer(string $question, array $options = [], ?callable $onevent = null): array {
         $r = self::normalise($question, $options);
         $context = self::settings_context($r);
+        return tracer::run(
+            $r['component'],
+            $this->replayedby === null ? 'chat' : 'replay',
+            $this->replayedby ?? $r['userid'],
+            $context,
+            function (tracer $trace) use ($r, $context, $onevent): array {
+                $result = $this->process($r, $context, $trace, $onevent);
+                return $r['trace'] ? $result + ['traceid' => $trace->id] : $result;
+            }
+        );
+    }
+
+    /**
+     * Answer a question the way a user would get it, without storing anything for that user. The caller checks that the
+     * administrator may see what the user sees.
+     *
+     * @param string $question Question.
+     * @param array $options See normalise(). The conversation so far is never used.
+     * @param int $adminid Administrator who runs the replay; owns the trace and the usage record.
+     * @return array See answer().
+     */
+    public function replay(string $question, array $options, int $adminid): array {
+        $this->replayedby = $adminid;
+        try {
+            return $this->answer($question, ['remember' => false] + $options);
+        } finally {
+            $this->replayedby = null;
+        }
+    }
+
+    /**
+     * Run the stages of a request.
+     *
+     * @param array $r Normalised request.
+     * @param \context $context Settings context.
+     * @param tracer $trace Trace.
+     * @param callable|null $onevent Event callback.
+     * @return array See answer().
+     */
+    private function process(array $r, \context $context, tracer $trace, ?callable $onevent): array {
         $settings = context_settings::resolve($context);
         if ($r['mode'] === '') {
             $r['mode'] = (string)$settings['defaultmode'];
         }
-        $this->check_allowed($r, $context, $settings);
+        $trace->span('breakers', function () use ($r, $context): void {
+            if (!config::is_enabled()) {
+                throw new \moodle_exception('error:disabled', 'local_privateai');
+            }
+            policy::require_open($r['userid'], $context);
+        });
+        $trace->span('access', fn() => $this->check_allowed($r, $context, $settings));
 
         if (prompt_builder::is_blocked($r['question'], $settings)) {
             $answer = get_string('blockedtopic', 'local_privateai');
@@ -128,23 +179,11 @@ class assistant {
                 $onevent('sources', []);
                 $onevent('token', $answer);
             }
-            return $this->finish($r, $context, $answer, [], $onevent);
+            return $trace->span('record', fn() => $this->finish($r, $context, $answer, [], $onevent));
         }
 
-        // Retrieval. Course scope follows the request; module scope narrows to one activity.
-        $chunks = [];
-        $retrieval = $r['question'] . ($r['prompt'] !== '' ? "\n" . $r['prompt'] : '');
         $courseid = $r['courseid'] ?: (int)($context->get_course_context(false)?->instanceid ?? 0);
-        $chunks = $this->collector->collect($retrieval, $r['userid'], $courseid, $r['mode'] === 'checkpoint' ? $r['cmid'] : 0);
-        if (
-            $courseid && $courseid !== (int)SITEID && !empty($settings['useglobalknowledge']) && config::get(
-                'globalknowledge',
-                1
-            )
-        ) {
-            $global = $this->collector->collect($retrieval, $r['userid'], (int)SITEID, 0, 2);
-            $chunks = array_merge($chunks, $global);
-        }
+        $chunks = $trace->span('retrieve', fn() => $this->retrieve($r, $courseid, $settings));
         $sources = self::sources($chunks);
         if ($onevent) {
             $onevent('sources', $sources);
@@ -152,11 +191,15 @@ class assistant {
 
         $extra = $r['mode'] === 'checkpoint' && $r['prompt'] !== ''
             ? "Checkpoint question from the teacher:\n" . $r['prompt'] : '';
-        $messages = [['role' => 'system', 'content' => prompt_builder::system($r['mode'], $settings, $chunks, $extra)]];
-        if ($r['remember'] && in_array($r['mode'], ['tutor', 'socratic'], true)) {
-            $messages = array_merge($messages, $this->history($r['userid'], $courseid));
-        }
-        $messages[] = ['role' => 'user', 'content' => $r['question']];
+        $messages = $trace->span('build', function () use ($r, $settings, $chunks, $extra, $courseid): array {
+            $messages = [['role' => 'system', 'content' => prompt_builder::system($r['mode'], $settings, $chunks, $extra)]];
+            if ($r['remember'] && in_array($r['mode'], ['tutor', 'socratic'], true)) {
+                $messages = array_merge($messages, $this->history($r['userid'], $courseid));
+            }
+            $messages[] = ['role' => 'user', 'content' => $r['question']];
+            tracer::note(['messages' => count($messages)]);
+            return $messages;
+        });
 
         $tools = [];
         if (!empty($settings['feature_chat'])) {
@@ -172,7 +215,7 @@ class assistant {
             if ($onevent) {
                 $onevent('token', $answer);
             }
-            return $this->finish($r, $context, $answer, [], $onevent);
+            return $trace->span('record', fn() => $this->finish($r, $context, $answer, [], $onevent));
         }
         $backend = $this->backend ?? factory::for_purpose('chat', $r['component']);
         $options = $tools ? ['tools' => agent_tools::definitions($tools)] : [];
@@ -186,26 +229,37 @@ class assistant {
                     $options = [];
                 }
                 // Nothing is streamed before a tool ran, because an answer without a source is replaced below.
-                $result = $onevent && !$needstool
-                    ? $backend->chat_stream($messages, fn(string $t) => $onevent('token', $t), $options)
-                    : $backend->chat($messages, $options);
+                $result = $trace->span('infer', function () use ($backend, $messages, $options, $onevent, $needstool): array {
+                    $result = $onevent && !$needstool
+                        ? $backend->chat_stream($messages, fn(string $t) => $onevent('token', $t), $options)
+                        : $backend->chat($messages, $options);
+                    tracer::note($result);
+                    return $result;
+                });
                 if (empty($result['tool_calls']) || !$options) {
                     break;
                 }
                 $needstool = false;
                 $messages[] = ['role' => 'assistant', 'content' => $result['content'], 'tool_calls' => $result['tool_calls']];
-                foreach ($result['tool_calls'] as $call) {
-                    if ($onevent) {
-                        $onevent('tool', $call['name']);
+                $answers = $trace->span('tools', function () use ($result, $tools, $r, $courseid, $onevent): array {
+                    $answers = [];
+                    foreach ($result['tool_calls'] as $call) {
+                        if ($onevent) {
+                            $onevent('tool', $call['name']);
+                        }
+                        $content = agent_tools::execute($tools, $call['name'], $call['arguments'], $r['userid'], $courseid);
+                        $answers[] = ['role' => 'tool', 'tool_call_id' => $call['id'], 'name' => $call['name'],
+                            'content' => $content];
                     }
-                    $messages[] = ['role' => 'tool', 'tool_call_id' => $call['id'], 'name' => $call['name'],
-                        'content' => agent_tools::execute($tools, $call['name'], $call['arguments'], $r['userid'], $courseid)];
-                }
+                    tracer::note(['toolcalls' => count($answers)]);
+                    return $answers;
+                });
+                $messages = array_merge($messages, $answers);
             }
             clients::log(
                 $r['component'],
                 'chat',
-                $r['userid'],
+                $this->replayedby ?? $r['userid'],
                 (int)$context->id,
                 $backend->get_id(),
                 $backend->get_model('chat'),
@@ -217,7 +271,7 @@ class assistant {
             clients::log(
                 $r['component'],
                 'chat',
-                $r['userid'],
+                $this->replayedby ?? $r['userid'],
                 (int)$context->id,
                 $backend->get_id(),
                 $backend->get_model('chat'),
@@ -234,7 +288,26 @@ class assistant {
                 $onevent('token', $answer);
             }
         }
-        return $this->finish($r, $context, $answer, $sources, $onevent);
+        return $trace->span('record', fn() => $this->finish($r, $context, $answer, $sources, $onevent));
+    }
+
+    /**
+     * Find the course material for a request. Course scope follows the request; module scope narrows to one activity.
+     *
+     * @param array $r Request.
+     * @param int $courseid Course, 0 for all courses.
+     * @param array $settings Effective settings.
+     * @return \stdClass[] Chunks in prompt order.
+     */
+    private function retrieve(array $r, int $courseid, array $settings): array {
+        $query = $r['question'] . ($r['prompt'] !== '' ? "\n" . $r['prompt'] : '');
+        $chunks = $this->collector->collect($query, $r['userid'], $courseid, $r['mode'] === 'checkpoint' ? $r['cmid'] : 0);
+        $useglobal = !empty($settings['useglobalknowledge']) && config::get('globalknowledge', 1);
+        if ($courseid && $courseid !== (int)SITEID && $useglobal) {
+            $chunks = array_merge($chunks, $this->collector->collect($query, $r['userid'], (int)SITEID, 0, 2));
+        }
+        tracer::note([], $chunks ? null : tracer::EMPTY);
+        return $chunks;
     }
 
     /**
@@ -249,6 +322,9 @@ class assistant {
      */
     private function finish(array $r, \context $context, string $answer, array $sources, ?callable $onevent): array {
         global $DB;
+        if ($this->replayedby !== null) {
+            return ['answer' => $answer, 'sources' => $sources, 'messageid' => 0, 'mode' => $r['mode']];
+        }
         $courseid = $r['courseid'] ?: (int)($context->get_course_context(false)?->instanceid ?? 0);
         $now = time();
         $messageid = 0;
@@ -284,10 +360,6 @@ class assistant {
      */
     private function check_allowed(array $r, \context $context, array $settings): void {
         global $DB;
-        if (!config::is_enabled()) {
-            throw new \moodle_exception('error:disabled', 'local_privateai');
-        }
-        policy::require_open($r['userid'], $context);
         clients::require_allowed($r['component'], $r['userid']);
         if ($r['question'] === '') {
             throw new \invalid_parameter_exception('Empty question.');

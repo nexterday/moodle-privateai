@@ -111,6 +111,10 @@ $result = api::query('What is a confidence interval?', [
 // $result: answer (Markdown), sources (label, url), messageid, mode
 ```
 
+Add `'trace' => true` (since 1.2.0) and the result also has `traceid`, the id of the request on the X-ray
+page. Store it with your own log to find a slow or failed request later. `api::chat()` takes the same
+option.
+
 The hub checks the user's access to every source before using it. `api::stream()` takes the same
 options plus a callback that receives `sources`, `token`, `tool` and `done` events.
 
@@ -250,6 +254,8 @@ available to AJAX (`core/ajax`). Functions marked "app" are in the Moodle App se
 | `local_privateai_generate_quiz_xml` | Moodle XML questions from course content | `courseid`, `cmid`, `topic`, `count`, `difficulty`, `category` |
 | `local_privateai_get_job` | State and result of a background job | `jobid` |
 | `local_privateai_breaker_set` | Switch a site-wide safety control on or off (`local/privateai:breakers`) | `breaker`, `active`, `reason`, `until`, `from`, `scope`, `categories`, `teachers` |
+| `local_privateai_trace_get` | Stages and timings of a request (`local/privateai:missioncontrol`) | `traceid` |
+| `local_privateai_replay` | Ask as a test user, nothing stored for them (`local/privateai:missioncontrol`, and `moodle/user:loginas` for other people) | `question`, `userid`, `courseid`, `cmid`, `mode` |
 | `local_privateai_admin_check` | Setup checks (admins only) | `action`, `connectionid`, `value` |
 
 Example request:
