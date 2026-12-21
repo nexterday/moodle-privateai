@@ -19,18 +19,27 @@ This file is part of Moodle - https://moodle.org/
 
 ## Why Private AI Exists
 
-Private AI began as a simple late-night hobby project—a quiet curiosity about whether a standard Moodle server on modest hardware (even a 16 GB CPU-only machine) could run helpful, course-grounded AI without sending a single byte of student data to a commercial cloud or paying per-token fees.
+Private AI began with a simple question: whether a standard Moodle server on modest hardware (even a 16 GB CPU-only machine) could run helpful, course-grounded AI without sending a single byte of student data to a commercial cloud or paying per-token fees.
 
 As teachers, sysadmins, and tinkerers began testing and shaping it, the mission became unmistakable: **schools, universities, and training organizations should never have to choose between student privacy, their budget, and great learning tools.**
 
-What started as a personal experiment has grown into an enterprise-capable Moodle ecosystem built on four unbreakable promises:
+The suite is built on four promises:
 
 1. **100% Free, Forever:** There are no "Enterprise" or "Pro" tiers, no commercial subscriptions, and no hidden API markups. Every feature in this suite—from basic chat to institutional compliance tools—is completely open and free for everyone.
 2. **Built for Those Who Can't Afford Commercial AI:** Under-funded public schools, community colleges, non-profits, and institutions in developing regions deserve the exact same capabilities as wealthy organizations—even without expensive GPUs.
 3. **Ethics & Data Sovereignty First:** Your students' questions, essays, grades, and course materials belong to your institution alone. Everything stays on networks you control, protected by strict enrolment and role checks at the exact moment every question is asked.
 4. **Fool-Proof by Design ("Zero Tech-Savvy Required"):** You shouldn't need a DevOps team or an AI engineering degree to run AI in Moodle. Every plugin in this suite is designed to be installed, customized, monitored, and expanded using plain-English wizards, drag-and-drop builders, visual node canvases, self-explaining toggles, and 1-click fixes.
 
-*Thank you to every educator, administrator, student, and contributor who believed that ethical, accessible AI belongs in open education. This project exists because of you.*
+> [!NOTE]
+> **About this project**
+>
+> Private AI is a hobby project that I started more than two years ago. It is still evolving, as far as my free time allows.
+>
+> Many features began as ideas that came up along the way and seemed worth trying. I am not an AI expert or scientist, so expect some of them to be a bit far-fetched, or not all that useful in Moodle.
+>
+> Some features came out of informal conversations with my work colleagues about AI in academia, so credit goes to them too.
+>
+> Ideas, feature requests and suggestions for improvement are always welcome.
 
 ---
 

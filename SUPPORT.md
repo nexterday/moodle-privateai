@@ -14,4 +14,4 @@ This file is part of Moodle - https://moodle.org/
   names and keys removed.
 - **Security problems:** never in public issues. See [SECURITY.md](SECURITY.md).
 
-This is a free project maintained in spare time. Thank you for your patience. Use at your own risk.
+Replies may take a while. Thank you for your patience. Use at your own risk.
