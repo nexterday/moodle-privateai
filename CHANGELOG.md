@@ -14,6 +14,31 @@ All plugins of the suite share one version number and are released together.
 - Internal planning documents (the master specification and the roadmap) are no longer kept in this
   repository. The administrator guide is back as `docs/OPERATIONS.md`.
 
+## 1.5.0-alpha4 (2026122102)
+
+Fourth step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
+
+- The **Setup assistant** moves through its six steps without reloading the page and shows your progress.
+- It reads the processor cores and memory of the server, looks for Ollama and OpenAI-compatible servers
+  at a fixed list of local addresses, and recommends a hardware profile.
+- New starting points for a **school**, a **university**, a **company or vocational training** and a
+  **strict exam mode**. Each shows every setting before and after. A starting point can switch *Grounded
+  answers only* on, but never switches a safety control off.
+- When Moodle's HTTP security settings block the AI server, the assistant shows the exact change, makes it
+  after one confirmation, writes it to the configuration log and can undo it. Host names such as
+  `host.docker.internal` now work too.
+- The last step tests whether the web server passes streamed answers on. If it holds them back, the
+  browser asks for the text once per second, so answers still appear while they are written. The new
+  setting *How answers arrive* shows and changes the result.
+- Every on/off setting in the setup assistant and on the course AI settings page now says what it does,
+  why to use it and what it costs the server.
+- Fixed: a new hardware profile or search model now marks the index for rebuilding. Choosing the same
+  profile again no longer replaces models that were chosen by hand. The latency test on the dashboard
+  works again. Course and section descriptions are now indexed when the index is built from the command line.
+  Streamed answers no longer arrive in clumps of several words.
+- For developers: web services `local_privateai_stream_poll`, `local_privateai_probe` and
+  `local_privateai_setup_fix`. The API version is 1.3.0.
+
 ## 1.5.0-alpha3 (2026122101)
 
 Third step of Round 1. A preview for test sites; keep 1.0.0 on production sites.

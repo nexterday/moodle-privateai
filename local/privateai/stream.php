@@ -21,6 +21,9 @@
  * POST keeps questions out of web server access logs. Events: sources, token, tool, done (with the cleaned HTML),
  * error.
  *
+ * With a poll id the text is saved for local_privateai_stream_poll instead, for web servers that hold streamed text
+ * back; only the last event is sent here. With probe=1 administrators test whether the web server does that.
+ *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
@@ -32,11 +35,13 @@ define('NO_DEBUG_DISPLAY', true);
 
 require(__DIR__ . '/../../config.php');
 
-$question = required_param('question', PARAM_RAW);
+$probe = optional_param('probe', 0, PARAM_BOOL);
+$question = $probe ? '' : required_param('question', PARAM_RAW);
 $courseid = optional_param('courseid', 0, PARAM_INT);
 $cmid = optional_param('cmid', 0, PARAM_INT);
 $mode = optional_param('mode', '', PARAM_ALPHA);
 $prompt = optional_param('prompt', '', PARAM_RAW);
+$pollid = optional_param('pollid', '', PARAM_ALPHANUM);
 
 if ($cmid) {
     [$course, $cm] = get_course_and_cm_from_cmid($cmid);
@@ -53,6 +58,9 @@ if (isguestuser()) {
     throw new require_login_exception('Guests cannot use the assistant.');
 }
 require_sesskey();
+if ($probe) {
+    require_capability('moodle/site:config', context_system::instance());
+}
 if ($context->contextlevel != CONTEXT_SYSTEM) {
     require_capability('local/privateai:use', $context);
 }
@@ -60,7 +68,10 @@ if ($context->contextlevel != CONTEXT_SYSTEM) {
 $userid = (int)$USER->id;
 \core\session\manager::write_close();
 core_php_time_limit::raise(\local_privateai\config::timeout() * 4);
-ignore_user_abort(false);
+// A proxy may close a silent connection, but the browser still collects the answer with its poll id.
+$partial = \local_privateai\local\partial_answer::is_valid_id($pollid)
+    ? new \local_privateai\local\partial_answer($userid, $pollid) : null;
+ignore_user_abort($partial !== null);
 
 header('Content-Type: text/event-stream; charset=utf-8');
 header('Cache-Control: no-cache, no-store');
@@ -85,8 +96,17 @@ function local_privateai_sse(string $type, mixed $data): void {
 echo ':' . str_repeat(' ', 2048) . "\n\n";
 flush();
 
+if ($probe) {
+    // The events arrive one by one when nothing holds them back, and all together otherwise.
+    for ($i = 1; $i <= 5; $i++) {
+        local_privateai_sse('probe', $i);
+        usleep(300000);
+    }
+    exit;
+}
+
 try {
-    $result = \local_privateai\api::stream($question, function (string $type, $data) {
+    $result = \local_privateai\api::stream($question, function (string $type, $data) use ($partial) {
         if ($type === 'done') {
             return;
         }
@@ -94,15 +114,21 @@ try {
             $data = array_map(fn($s) => ['index' => $s['index'], 'label' => format_string($s['label']),
                 'url' => clean_param($s['url'], PARAM_URL)], $data);
         }
-        local_privateai_sse($type, $data);
+        if ($partial) {
+            $partial->event($type, $data);
+        } else {
+            local_privateai_sse($type, $data);
+        }
     }, ['userid' => $userid, 'courseid' => $courseid, 'cmid' => $cmid, 'mode' => $mode,
         'prompt' => core_text::substr($prompt, 0, 2000)]);
-    local_privateai_sse('done', ['messageid' => $result['messageid'],
-        'html' => format_text($result['answer'], FORMAT_MARKDOWN, ['context' => $context])]);
+    $html = format_text($result['answer'], FORMAT_MARKDOWN, ['context' => $context]);
+    $partial?->finish($html);
+    local_privateai_sse('done', ['messageid' => $result['messageid'], 'html' => $html]);
 } catch (\Throwable $e) {
     $message = $e instanceof moodle_exception ? $e->getMessage() : get_string('error:generic', 'local_privateai');
     if (!$e instanceof moodle_exception) {
         debugging('local_privateai stream: ' . $e->getMessage(), DEBUG_DEVELOPER);
     }
+    $partial?->fail($message);
     local_privateai_sse('error', ['message' => $message]);
 }

@@ -109,6 +109,9 @@ if ($action === 'edit') {
     }
     if ($existing) {
         $form->set_data(connection_form::to_form($existing));
+    } else if ($endpoint = optional_param('endpoint', '', PARAM_URL)) {
+        // The setup wizard found this server. Nothing is saved until the administrator submits the form.
+        $form->set_data(['endpoint' => $endpoint, 'driver' => optional_param('driver', '', PARAM_ALPHA)]);
     }
     $PAGE->requires->js_call_amd('local_privateai/connections', 'init');
     echo $OUTPUT->header();

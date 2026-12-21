@@ -256,6 +256,9 @@ available to AJAX (`core/ajax`). Functions marked "app" are in the Moodle App se
 | `local_privateai_breaker_set` | Switch a site-wide safety control on or off (`local/privateai:breakers`) | `breaker`, `active`, `reason`, `until`, `from`, `scope`, `categories`, `teachers` |
 | `local_privateai_trace_get` | Stages and timings of a request (`local/privateai:missioncontrol`) | `traceid` |
 | `local_privateai_replay` | Ask as a test user, nothing stored for them (`local/privateai:missioncontrol`, and `moodle/user:loginas` for other people) | `question`, `userid`, `courseid`, `cmid`, `mode` |
+| `local_privateai_stream_poll` | The user's own answer while it is written | `pollid` |
+| `local_privateai_probe` | Hardware and AI servers nearby (`moodle/site:config`) | none |
+| `local_privateai_setup_fix` | Preview, make or undo a fix of the setup assistant (`moodle/site:config`) | `action`, `value` |
 | `local_privateai_admin_check` | Setup checks (admins only) | `action`, `connectionid`, `value` |
 
 Example request:

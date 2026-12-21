@@ -30,36 +30,6 @@ use local_privateai\local\diagnostics;
  */
 final class diagnostics_test extends \advanced_testcase {
     /**
-     * Excluding one address keeps the rest of the range blocked.
-     */
-    public function test_exclude_ip(): void {
-        $ranges = diagnostics::exclude_ip('127.0.0.0/8', '127.0.0.1');
-        $this->assertCount(24, $ranges);
-        foreach ($ranges as $range) {
-            $this->assertFalse(address_in_subnet('127.0.0.1', $range), $range);
-        }
-        $this->assertTrue(address_in_subnet('127.0.0.2', implode(',', $ranges)));
-        $this->assertTrue(address_in_subnet('127.255.255.255', implode(',', $ranges)));
-    }
-
-    /**
-     * Allowing the endpoint unblocks only that address and port.
-     */
-    public function test_allow_endpoint(): void {
-        global $CFG;
-        $this->resetAfterTest();
-        set_config('curlsecurityblockedhosts', "127.0.0.0/8\n192.168.0.0/16\nlocalhost");
-        set_config('curlsecurityallowedport', "443\n80");
-        $this->assertTrue(diagnostics::is_blocked_by_moodle('http://127.0.0.1:11434/api/version'));
-        $this->assertTrue(diagnostics::allow_endpoint('http://127.0.0.1:11434'));
-        $this->assertFalse(diagnostics::is_blocked_by_moodle('http://127.0.0.1:11434/api/version'));
-        $this->assertTrue(diagnostics::is_blocked_by_moodle('http://127.0.0.2:11434/'));
-        $this->assertTrue(diagnostics::is_blocked_by_moodle('http://192.168.1.5/'));
-        $this->assertStringContainsString('11434', $CFG->curlsecurityallowedport);
-        $this->assertFalse(diagnostics::allow_endpoint('http://127.0.0.1:11434'));
-    }
-
-    /**
      * Profiles set models and errors are explained in plain words.
      */
     public function test_profiles_and_explain(): void {

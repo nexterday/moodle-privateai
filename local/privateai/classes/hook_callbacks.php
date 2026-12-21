@@ -153,7 +153,7 @@ final class hook_callbacks {
             'socratic' => !empty($settings['feature_socratic']),
             'defaultsocratic' => $settings['defaultmode'] === 'socratic',
             'studytools' => $studytools,
-            'streaming' => (bool)config::get('streaming', 1),
+            'streammode' => config::stream_mode(),
             'fullpageurl' => (new \moodle_url('/local/privateai/index.php', $courseid ? ['courseid' => $courseid]
                 : []))->out(false),
             'canconfigure' => $courseid && has_capability('local/privateai:configure', $context),

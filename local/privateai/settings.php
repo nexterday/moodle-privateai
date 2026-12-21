@@ -150,6 +150,17 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
             1
         ));
         $page->add(new \local_privateai\admin\setting_toggle('streaming', 1));
+        $page->add(new admin_setting_configselect(
+            'local_privateai/streamtransport',
+            new lang_string('streamtransport', $c),
+            new lang_string('streamtransport_desc', $c),
+            \local_privateai\config::STREAM_LIVE,
+            [
+                \local_privateai\config::STREAM_LIVE => new lang_string('streamtransport_live', $c),
+                \local_privateai\config::STREAM_POLL => new lang_string('streamtransport_poll', $c),
+            ]
+        ));
+        $page->hide_if('local_privateai/streamtransport', 'local_privateai/streaming', 'notchecked');
         $page->add(new \local_privateai\admin\setting_toggle('showdrawer', 1));
         $page->add(new \local_privateai\admin\setting_toggle('drawerdashboard', 1));
         $page->add(new admin_setting_configtext(

@@ -73,6 +73,25 @@ class ollama_client extends base {
     }
 
     /**
+     * Version of the server.
+     *
+     * @return string
+     */
+    public function version(): string {
+        return (string)($this->request('GET', '/api/version', null, 5)['version'] ?? '');
+    }
+
+    /**
+     * Whether a model that is loaded right now uses the memory of a graphics card.
+     *
+     * @return bool
+     */
+    public function uses_gpu(): bool {
+        $models = $this->request('GET', '/api/ps', null, 5)['models'] ?? [];
+        return (bool)array_filter((array)$models, fn($model): bool => (int)($model['size_vram'] ?? 0) > 0);
+    }
+
+    /**
      * Download a model to the server (used by the setup wizard).
      *
      * @param string $model Model name.

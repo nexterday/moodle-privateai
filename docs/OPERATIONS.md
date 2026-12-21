@@ -60,7 +60,16 @@ If Ollama runs on another machine in your network, bind it to that machine's pri
 Moodle blocks requests to local and private addresses by default. Private AI respects that setting
 and the health check tells you when it is in the way.
 
-On **Site administration > General > Security > HTTP security**:
+The step **AI server** of the setup assistant shows the exact change that is needed, makes it after one
+confirmation and can undo it. Only the address and port of the AI server are opened: `127.0.0.0/8`, for
+example, is replaced by the ranges around `127.0.0.1`. The change appears in the report *Config changes*.
+If `config.php` fixes these settings, change them there.
+
+While it looks for AI servers, the assistant checks a fixed list of local addresses (ports 11434, 8000 and
+8080 on this server, on `host.docker.internal`, `ollama` and `172.17.0.1`). At an address Moodle blocks it
+only checks whether something accepts a connection and sends nothing.
+
+To do it by hand, on **Site administration > General > Security > HTTP security**:
 
 - remove the entry that covers your AI server from **cURL blocked hosts list** (for example
   `127.0.0.0/8` and `localhost`, or `10.0.0.0/8`), and
@@ -92,8 +101,13 @@ On Moodle 5.1 and later the scripts live under `public/`.
 ## 5. Streaming answers through the web server
 
 Answers stream from `local/privateai/stream.php` as server-sent events. Proxies and compression
-buffer them unless told otherwise. Without these settings the assistant still works, but the answer
-appears all at once.
+buffer them unless told otherwise. The last step of the setup assistant tests this. If something holds
+the answer back, the browser asks for the text so far once per second instead, so answers still appear
+while they are written. That costs one small request per second and reader; the settings below avoid it.
+Run the test again after changing them.
+
+With polling, the text of an answer stays in Moodle's application cache until the browser has read it, for
+ten minutes at most. On a cluster this cache has to be shared by all web servers, as Moodle recommends.
 
 Nginx:
 
@@ -118,7 +132,7 @@ Apache:
 </Location>
 ```
 
-Streaming can be switched off on the settings page, for example behind a proxy you cannot change.
+The setting **How answers arrive** on the general settings page shows the result and changes it by hand.
 
 ## 6. Where the index lives
 

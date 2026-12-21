@@ -47,6 +47,8 @@ class course_provider implements provider_interface {
 
     #[\Override]
     public function get_course_documents(\stdClass $course): iterable {
+        global $CFG;
+        require_once($CFG->libdir . '/filelib.php');
         $context = \context_course::instance((int)$course->id);
         $parts = [format_string($course->fullname, true, ['context' => $context])];
         $parts[] = helper::plain_text(file_rewrite_pluginfile_urls(

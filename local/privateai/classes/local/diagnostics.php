@@ -135,88 +135,6 @@ final class diagnostics {
     }
 
     /**
-     * Whether Moodle's HTTP security settings block an endpoint.
-     *
-     * @param string $url Endpoint.
-     * @return bool
-     */
-    public static function is_blocked_by_moodle(string $url): bool {
-        $helper = new \core\files\curl_security_helper();
-        return $helper->url_is_blocked($url);
-    }
-
-    /**
-     * Allow exactly one local endpoint in Moodle's HTTP security settings, keeping every other blocked address blocked.
-     *
-     * The address is cut out of the blocked range (for example 127.0.0.0/8 becomes the ranges around 127.0.0.1),
-     * and its port is added to the allowed ports when that list is in use.
-     *
-     * @param string $url Endpoint.
-     * @return bool Whether anything changed.
-     */
-    public static function allow_endpoint(string $url): bool {
-        global $CFG;
-        $address = \local_privateai\backend\base::validate_local_endpoint($url);
-        $ip = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? $address : ($address === 'localhost' ? '127.0.0.1' : '');
-        $changed = false;
-        $entries = array_filter(array_map('trim', preg_split('/[\n,]+/', (string)($CFG->curlsecurityblockedhosts ?? '')) ?: []));
-        $new = [];
-        foreach ($entries as $entry) {
-            $lower = \core_text::strtolower($entry);
-            if ($lower === 'localhost' && ($address === 'localhost' || $ip === '127.0.0.1')) {
-                $changed = true;
-                continue;
-            }
-            if ($ip !== '' && str_contains($entry, '/') && address_in_subnet($ip, $entry)) {
-                $new = array_merge($new, self::exclude_ip($entry, $ip));
-                $changed = true;
-                continue;
-            }
-            if ($ip !== '' && $entry === $ip) {
-                $changed = true;
-                continue;
-            }
-            $new[] = $entry;
-        }
-        if ($changed) {
-            set_config('curlsecurityblockedhosts', implode("\n", $new));
-        }
-        $port = (int)(parse_url($url, PHP_URL_PORT) ?: 0);
-        $ports = array_filter(array_map('trim', preg_split('/[\n,]+/', (string)($CFG->curlsecurityallowedport ?? '')) ?: []));
-        if ($port && $ports && !in_array((string)$port, $ports, true)) {
-            $ports[] = (string)$port;
-            set_config('curlsecurityallowedport', implode("\n", $ports));
-            $changed = true;
-        }
-        return $changed;
-    }
-
-    /**
-     * Split an IPv4 CIDR range into the ranges that cover it except one address.
-     *
-     * @param string $cidr Range such as 127.0.0.0/8.
-     * @param string $ip Address to exclude.
-     * @return string[] CIDR ranges.
-     */
-    public static function exclude_ip(string $cidr, string $ip): array {
-        [$base, $bits] = explode('/', $cidr) + [1 => '32'];
-        $bits = (int)$bits;
-        $target = ip2long($ip);
-        $network = ip2long($base) & (-1 << (32 - $bits));
-        $result = [];
-        // Walk from the range down to the single address, keeping the sibling half at each step.
-        for ($len = $bits + 1; $len <= 32; $len++) {
-            $mask = -1 << (32 - $len);
-            $half = $target & $mask;
-            $sibling = $half ^ (1 << (32 - $len));
-            if (($sibling & (-1 << (32 - $bits))) === $network) {
-                $result[] = long2ip($sibling) . '/' . $len;
-            }
-        }
-        return $result;
-    }
-
-    /**
      * Health checks for the dashboard.
      *
      * @return array List of ['id', 'name', 'status', 'message', 'fix'].
@@ -264,7 +182,7 @@ final class diagnostics {
                 $add('remote_' . $purpose, self::WARN, get_string('check:remote', 'local_privateai'), '');
             }
         }
-        if (self::is_blocked_by_moodle(config::endpoint() . '/api/version')) {
+        if (http_security::is_blocked(config::endpoint() . '/api/version')) {
             $add(
                 'curlsecurity',
                 self::ERROR,

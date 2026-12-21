@@ -125,7 +125,7 @@ Private AI integrates directly into the tools educators and learners already use
 * **Backup & Restore Native:** All course AI settings travel cleanly with Moodle course backups.
 
 ### For Administrators ("Mission Control")
-* **60-Second Guided Setup Wizard:** Auto-detects server hardware and local Ollama ports, applies institutional presets (*K-12*, *University*, *Corporate/Vocational*, *Exam Mode*), and configures cURL security in 1 click. The six-step setup assistant ships today; hardware detection and presets arrive in *(Round 1)*.
+* **60-Second Guided Setup Wizard:** Auto-detects server hardware and local Ollama ports, applies institutional presets (*K-12*, *University*, *Corporate/Vocational*, *Exam Mode*), and configures cURL security in 1 click. Every change is shown before it is made and can be undone.
 * **In-Moodle Ollama Model Manager:** Browse, download, and switch curated open-source models from the Moodle UI without SSH *(Round 1; 1.0.0 can already download a profile's models from the setup assistant)*.
 * **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click, with an optional end time and one-click undo.
 * **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language *(Round 1, applied to every switch)*.
@@ -154,7 +154,7 @@ A standard CPU-only server with **8 cores and 16 GB of RAM** comfortably runs th
 1. **Start Your Local AI Engine:**
    Install Ollama (or a compatible local OpenAI-style server), bind it to `127.0.0.1:11434` (or a private LAN IP), and set `OLLAMA_NUM_THREADS` to your available physical CPU cores.
 2. **Allow Local Connection in Moodle HTTP Security:**
-   In Moodle, go to **Site administration > General > Security > HTTP security**, remove your local AI server's IP range from *cURL blocked hosts*, and add port `11434` to *cURL allowed ports*.
+   Nothing to do by hand: the setup assistant shows the exact change to Moodle's HTTP security settings and makes it after you confirm. To do it yourself, see [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 3. **Install the Plugins:**
    Copy the plugin folders into your Moodle directory (or upload the release `.zip` files via the Moodle Plugin Installer) and run **Site administration > Notifications** (or `php admin/cli/upgrade.php`).
 4. **Run the Setup Assistant:**
@@ -182,7 +182,7 @@ Answers stream smoothly via Server-Sent Events (`local/privateai/stream.php`). F
 * **Nginx:** Set `fastcgi_buffering off;` and `gzip off;` for `/local/privateai/stream.php`.
 * **Apache:** Set `SetEnv no-gzip 1` for that path.
 
-*(If buffering cannot be changed, streaming can be toggled off cleanly in plugin settings.)*
+*(The setup assistant tests this. If buffering cannot be changed, the browser asks for the text once per second instead.)*
 
 ### Vector Index Storage Options
 
@@ -245,7 +245,7 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 * Answer quality depends on the model. Small CPU models are good at grounded answers and summaries, less so at long reasoning.
 * Scanned PDFs without a text layer are not indexed yet (local OCR arrives in Round 1).
 * Behat scenarios arrive in Round 1; PHPUnit covers the API, web services, privacy, backup and restore, events and the mapping engine.
-* Streaming needs the web server settings above; without them answers appear at once (Round 1 detects this and switches to polling).
+* Streaming over one connection needs the web server settings above; without them the browser asks for the text once per second.
 
 ---
 

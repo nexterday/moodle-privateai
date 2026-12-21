@@ -28,7 +28,8 @@
     * assistantname - Assistant name.
     * welcome - Welcome text (HTML, already formatted).
     * suggestions - List of {text}.
-    * socratic, defaultsocratic, studytools, streaming, local, fullpage - Flags.
+    * socratic, defaultsocratic, studytools, local, fullpage - Flags.
+    * streammode - How answers arrive: live, poll or off.
     * courses - List of {id, name, selected} (full page only).
     * history - List of {isuser, html, sources}.
     * resting - Why AI rests right now, empty when it answers. Hides the controls.
@@ -39,14 +40,14 @@
         "uniqid": "lpai1", "courseid": 2, "cmid": 0, "contextid": 20, "attemptid": 0,
         "assistantname": "Study Buddy", "welcome": "Hi Lena, ask me anything about Grundlagen der Statistik.",
         "suggestions": [{"text": "What is due this week?"}, {"text": "Explain standard deviation"}],
-        "socratic": true, "defaultsocratic": false, "studytools": true, "streaming": true, "local": true,
+        "socratic": true, "defaultsocratic": false, "studytools": true, "streammode": "live", "local": true,
         "fullpage": true, "courses": [{"id": 2, "name": "Grundlagen der Statistik", "selected": true}],
         "history": [], "hashistory": false, "resting": "", "fullpageurl": "#", "configureurl": "#", "canconfigure": true
     }
 }}
 <section class="local-privateai local-privateai-chat {{#fullpage}}local-privateai-chat-fullpage{{/fullpage}}" id="{{uniqid}}"
     data-region="local-privateai-chat" data-courseid="{{courseid}}" data-cmid="{{cmid}}" data-contextid="{{contextid}}"
-    data-attemptid="{{attemptid}}" data-streaming="{{#streaming}}1{{/streaming}}{{^streaming}}0{{/streaming}}"
+    data-attemptid="{{attemptid}}" data-streaming="{{streammode}}"
     data-mode="{{#defaultsocratic}}socratic{{/defaultsocratic}}{{^defaultsocratic}}tutor{{/defaultsocratic}}"
     aria-label="{{assistantname}}">
     <header class="local-privateai-chat-header">

@@ -15,6 +15,15 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## 1.3.0
+
+Released with 1.5.0-alpha4.
+
+- New web services `local_privateai_stream_poll` (the user's own answer while it is written),
+  `local_privateai_probe` and `local_privateai_setup_fix` (setup assistant, administrators only).
+- `stream.php` takes the parameter `pollid`. The text then goes to `local_privateai_stream_poll`, and only
+  the last event is sent in the response.
+
 ## 1.2.0
 
 Released with 1.5.0-alpha3.

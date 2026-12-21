@@ -38,6 +38,15 @@ final class config {
     /** @var string[] Opt-in source toggles that index private data. */
     public const PRIVATE_SOURCES = ['hidden', 'grades'];
 
+    /** @var string Answers are not shown while they are written. */
+    public const STREAM_OFF = 'off';
+
+    /** @var string Answers arrive over one open connection. */
+    public const STREAM_LIVE = 'live';
+
+    /** @var string The browser asks for the text so far once per second. */
+    public const STREAM_POLL = 'poll';
+
     /**
      * Read a raw setting.
      *
@@ -111,6 +120,18 @@ final class config {
      */
     public static function timeout(): int {
         return max(5, (int)self::get('timeout', 120));
+    }
+
+    /**
+     * How answers reach the browser while they are written.
+     *
+     * @return string One of the STREAM constants.
+     */
+    public static function stream_mode(): string {
+        if (!self::get('streaming', 1)) {
+            return self::STREAM_OFF;
+        }
+        return self::get('streamtransport', self::STREAM_LIVE) === self::STREAM_POLL ? self::STREAM_POLL : self::STREAM_LIVE;
     }
 
     /**

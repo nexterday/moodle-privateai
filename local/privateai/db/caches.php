@@ -49,6 +49,13 @@ $definitions = [
         'simpledata' => true,
         'ttl' => 3600,
     ],
+    // Answers being written, for browsers that ask for the text so far. Deleted once the complete answer was read.
+    'partialanswers' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 600,
+    ],
     // Model list returned by the Ollama server, shown on the diagnostics page and used for health checks.
     'models' => [
         'mode' => cache_store::MODE_APPLICATION,

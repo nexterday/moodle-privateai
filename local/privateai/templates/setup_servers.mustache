@@ -1,0 +1,43 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/setup_servers
+
+    AI servers the setup wizard found.
+
+    Context variables required for this template:
+    * servers - List of {url, message, usable, blocked, connecturl}. "usable" servers can fill the address field,
+      "blocked" ones have to be allowed first, and others are added as a connection.
+
+    Example context (json):
+    {
+        "servers": [
+            {"url": "http://127.0.0.1:11434", "message": "Ollama 0.12 with 3 models.", "usable": true, "blocked": false, "connecturl": ""},
+            {"url": "http://127.0.0.1:8000/v1", "message": "A server with 1 model.", "usable": false, "blocked": false, "connecturl": "#"}
+        ]
+    }
+}}
+<ul class="local-privateai-servers">
+    {{#servers}}
+    <li>
+        <div><code>{{url}}</code><span class="d-block small">{{message}}</span></div>
+        {{#usable}}<button type="button" class="btn btn-sm btn-primary" data-action="lpai-use" data-url="{{url}}">{{#str}}setup:useserver, local_privateai{{/str}}</button>{{/usable}}
+        {{#blocked}}<button type="button" class="btn btn-sm btn-primary" data-action="lpai-planserver" data-url="{{url}}">{{#str}}httpfix:show, local_privateai{{/str}}</button>{{/blocked}}
+        {{#connecturl}}<a class="btn btn-sm btn-secondary" href="{{connecturl}}">{{#str}}setup:addconnection, local_privateai{{/str}}</a>{{/connecturl}}
+    </li>
+    {{/servers}}
+</ul>

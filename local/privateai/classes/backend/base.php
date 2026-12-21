@@ -20,6 +20,7 @@ namespace local_privateai\backend;
 
 use core\http_client;
 use GuzzleHttp\Exception\GuzzleException;
+use GuzzleHttp\Psr7\Utils;
 use GuzzleHttp\RequestOptions;
 use local_privateai\config;
 use local_privateai\local\transport;
@@ -249,19 +250,12 @@ abstract class base implements backend_interface {
      */
     protected static function lines(ResponseInterface $response): \Generator {
         $body = $response->getBody();
-        $buffer = '';
         while (!$body->eof()) {
-            $buffer .= $body->read(1024);
-            while (($pos = strpos($buffer, "\n")) !== false) {
-                $line = trim(substr($buffer, 0, $pos));
-                $buffer = substr($buffer, $pos + 1);
-                if ($line !== '') {
-                    yield $line;
-                }
+            // Reading larger pieces would make PHP wait until a whole piece has arrived and hold finished lines back.
+            $line = trim(Utils::readLine($body));
+            if ($line !== '') {
+                yield $line;
             }
-        }
-        if (trim($buffer) !== '') {
-            yield trim($buffer);
         }
     }
 

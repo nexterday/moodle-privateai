@@ -18,201 +18,296 @@ declare(strict_types=1);
 
 namespace local_privateai\form;
 
+use core_form\dynamic_form;
 use local_privateai\config;
 use local_privateai\local\context_settings;
 use local_privateai\local\diagnostics;
-
-defined('MOODLE_INTERNAL') || die();
-
-require_once($CFG->libdir . '/formslib.php');
+use local_privateai\local\http_security;
+use local_privateai\local\presets;
+use local_privateai\local\setup_steps;
 
 /**
- * One step of the guided setup.
+ * One step of the setup wizard. The page loads and saves the steps without a reload, see local_privateai/stepper.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
-class setup_form extends \moodleform {
-    /** @var string[] Steps in order. */
-    public const STEPS = ['profile', 'server', 'models', 'knowledge', 'people', 'finish'];
+class setup_form extends dynamic_form {
+    use explained_switch;
+
+    /**
+     * Form for a step.
+     *
+     * @param string $step Step.
+     * @return self
+     */
+    public static function for_step(string $step): self {
+        $form = new self(null, null, 'post', '', [], true, ['step' => $step]);
+        $form->set_data_for_dynamic_submission();
+        return $form;
+    }
+
+    #[\Override]
+    protected function get_context_for_dynamic_submission(): \context {
+        return \context_system::instance();
+    }
+
+    #[\Override]
+    protected function check_access_for_dynamic_submission(): void {
+        require_capability('moodle/site:config', \context_system::instance());
+    }
+
+    #[\Override]
+    protected function get_page_url_for_dynamic_submission(): \moodle_url {
+        return new \moodle_url('/local/privateai/setup.php', ['step' => $this->step()]);
+    }
+
+    #[\Override]
+    public function set_data_for_dynamic_submission(): void {
+        // Every element carries its current value as default.
+    }
+
+    #[\Override]
+    public function process_dynamic_submission(): array {
+        $step = $this->step();
+        $data = $this->get_data();
+        if ($step === 'profile') {
+            $data->profile = $this->choice('profile');
+            $data->preset = $this->choice('preset');
+        }
+        setup_steps::save($step, $data);
+        $next = setup_steps::next($step);
+        if ($next === '') {
+            \core\notification::success(get_string($data->enabled ? 'setup:done' : 'setup:doneoff', 'local_privateai'));
+        }
+        $blocked = $step === 'server' && http_security::is_blocked(config::endpoint() . '/api/version');
+        return [
+            'next' => $next,
+            'ok' => !$blocked,
+            'message' => get_string($blocked ? 'setup:savedblocked' : 'setup:saved', 'local_privateai'),
+            'url' => (new \moodle_url('/local/privateai/admin_stats.php'))->out(false),
+        ];
+    }
 
     #[\Override]
     protected function definition(): void {
         $mform = $this->_form;
-        $step = $this->_customdata['step'];
-        $c = 'local_privateai';
+        $step = $this->step();
         $mform->addElement('hidden', 'step', $step);
         $mform->setType('step', PARAM_ALPHA);
-        $mform->addElement('html', \html_writer::tag('p', get_string('setup:' . $step . '_intro', $c), ['class' => 'lead']));
+        $this->html(\html_writer::tag('p', get_string('setup:' . $step . '_intro', 'local_privateai'), ['class' => 'lead']));
+        match ($step) {
+            'profile' => $this->define_profile(),
+            'server' => $this->define_server(),
+            'models' => $this->define_models(),
+            'knowledge' => $this->define_knowledge(),
+            'people' => $this->define_people(),
+            'finish' => $this->define_finish(),
+        };
+        $this->html($this->template('setup_buttons', [
+            'first' => $step === setup_steps::STEPS[0],
+            'submit' => get_string($step === 'finish' ? 'setup:finishbutton' : 'setup:savecontinue', 'local_privateai'),
+            'laterurl' => (new \moodle_url('/local/privateai/admin_stats.php'))->out(false),
+        ]));
+    }
 
-        switch ($step) {
-            case 'profile':
-                $html = '<div class="local-privateai local-privateai-profiles" role="radiogroup">';
-                $current = (string)config::get('profile', 'standard');
-                foreach (array_keys(diagnostics::PROFILES) as $profile) {
-                    $id = 'lpai-profile-' . $profile;
-                    $html .= '<label class="local-privateai-profile" for="' . $id . '">'
-                        . '<input type="radio" class="form-check-input me-2" name="profile" id="' . $id . '" value="' . $profile
-                            . '"'
-                        . ($profile === $current ? ' checked' : '') . '> '
-                        . '<strong>' . get_string('profile:' . $profile, $c) . '</strong>'
-                        . '<span class="d-block mt-2">' . get_string('profile:' . $profile . '_desc', $c) . '</span>'
-                        . '<span class="d-block mt-2 small">' . s(diagnostics::PROFILES[$profile]['chatmodel']) . '</span>'
-                        . '</label>';
-                }
-                $html .= '</div>';
-                $mform->addElement('html', $html);
-                break;
-
-            case 'server':
-                $mform->addElement('text', 'endpoint', get_string('endpoint', $c), ['size' => 50]);
-                $mform->setType('endpoint', PARAM_URL);
-                $mform->setDefault('endpoint', config::endpoint());
-                $mform->addHelpButton('endpoint', 'endpoint', $c);
-                $mform->addRule('endpoint', null, 'required', null, 'client');
-                $mform->addElement('html', '<div class="local-privateai mb-3">'
-                    . '<button type="button" class="btn btn-secondary me-2" data-action="lpai-find">' . get_string(
-                        'setup:find',
-                        $c
-                    ) . '</button>'
-                    . '<button type="button" class="btn btn-secondary" data-action="lpai-ping">' . get_string('setup:test', $c)
-                        . '</button>'
-                    . '<div class="local-privateai-result" data-region="lpai-result" role="status" aria-live="polite">'
-                    . '</div></div>');
-                if (diagnostics::is_blocked_by_moodle(config::endpoint() . '/api/version')) {
-                    $mform->addElement('html', \html_writer::div(get_string('setup:blocked', $c), 'alert alert-warning'));
-                    $mform->addElement('advcheckbox', 'allowendpoint', '', get_string('setup:allowendpoint', $c));
-                    $mform->setDefault('allowendpoint', 1);
-                }
-                $mform->addElement('html', \html_writer::div(get_string('setup:installhelp', $c), 'alert alert-info'));
-                break;
-
-            case 'models':
-                foreach (['chatmodel', 'embedmodel', 'visionmodel'] as $name) {
-                    $mform->addElement('text', $name, get_string($name, $c), ['size' => 30, 'list' => 'lpai-models']);
-                    $mform->setType($name, PARAM_RAW_TRIMMED);
-                    $mform->setDefault($name, (string)config::get($name, ''));
-                    $mform->addHelpButton($name, $name, $c);
-                }
-                $mform->addRule('chatmodel', null, 'required', null, 'client');
-                $mform->addRule('embedmodel', null, 'required', null, 'client');
-                $mform->addElement('text', 'embeddingdims', get_string('embeddingdims', $c), ['size' => 6]);
-                $mform->setType('embeddingdims', PARAM_INT);
-                $mform->setDefault('embeddingdims', config::embedding_dims());
-                $mform->addHelpButton('embeddingdims', 'embeddingdims', $c);
-                $mform->addElement('html', '<datalist id="lpai-models"></datalist><div class="local-privateai mb-3">'
-                    . '<button type="button" class="btn btn-secondary me-2" data-action="lpai-models">'
-                        . get_string('setup:listmodels', $c) . '</button>'
-                    . '<button type="button" class="btn btn-secondary me-2" data-action="lpai-pull">' . get_string(
-                        'setup:pull',
-                        $c
-                    ) . '</button>'
-                    . '<button type="button" class="btn btn-secondary me-2" data-action="lpai-testchat">'
-                        . get_string('setup:testchat', $c) . '</button>'
-                    . '<button type="button" class="btn btn-secondary" data-action="lpai-testembed">'
-                        . get_string('setup:testembed', $c) . '</button>'
-                    . '<div class="local-privateai-result" data-region="lpai-result" role="status" aria-live="polite">'
-                    . '</div></div>');
-                break;
-
-            case 'knowledge':
-                foreach (array_merge(config::PUBLIC_SOURCES, config::PRIVATE_SOURCES) as $source) {
-                    $mform->addElement(
-                        'advcheckbox',
-                        'source_' . $source,
-                        get_string('source_' . $source, $c),
-                        get_string('source_' . $source . '_what', $c)
-                    );
-                    $mform->setDefault('source_' . $source, (int)config::source_enabled($source));
-                }
-                $mform->addElement('select', 'backend', get_string('backend', $c), [
-                    'moodle' => get_string('backend_moodle', $c), 'external' => get_string('backend_external', $c)]);
-                $mform->setDefault('backend', config::backend());
-                $mform->addHelpButton('backend', 'backend', $c);
-                foreach (
-                    ['ext_host' => PARAM_HOST, 'ext_port' => PARAM_INT, 'ext_dbname' => PARAM_ALPHANUMEXT,
-                        'ext_user' => PARAM_RAW_TRIMMED] as $name => $type
-                ) {
-                    $mform->addElement('text', $name, get_string($name, $c));
-                    $mform->setType($name, $type);
-                    $mform->setDefault($name, (string)config::get($name, ['ext_host' => '127.0.0.1', 'ext_port' => 5432,
-                        'ext_dbname' => 'moodle_vectors', 'ext_user' => 'moodle_vecuser'][$name]));
-                    $mform->hideIf($name, 'backend', 'neq', 'external');
-                }
-                $mform->addElement('passwordunmask', 'ext_pass', get_string('ext_pass', $c));
-                $mform->setType('ext_pass', PARAM_RAW);
-                $mform->hideIf('ext_pass', 'backend', 'neq', 'external');
-                break;
-
-            case 'people':
-                $mform->addElement('select', 'coursepolicy', get_string('coursepolicy', $c), [
-                    'optout' => get_string('coursepolicy_optout', $c), 'optin' => get_string('coursepolicy_optin', $c)]);
-                $mform->setDefault('coursepolicy', (string)config::get('coursepolicy', 'optout'));
-                $mform->addHelpButton('coursepolicy', 'coursepolicy', $c);
-                $features = explode(',', (string)config::get('sitefeatures', implode(',', context_settings::FEATURES)));
-                $group = [];
-                foreach (context_settings::FEATURES as $feature) {
-                    $group[] = $mform->createElement('advcheckbox', $feature, '', get_string('feature_' . $feature, $c));
-                }
-                $mform->addGroup($group, 'features', get_string('sitefeatures', $c), '<br>');
-                foreach (context_settings::FEATURES as $feature) {
-                    $mform->setDefault('features[' . $feature . ']', (int)in_array($feature, $features, true));
-                }
-                $mform->addHelpButton('features', 'sitefeatures', $c);
-                $mform->addElement('text', 'ratelimit', get_string('ratelimit', $c), ['size' => 5]);
-                $mform->setType('ratelimit', PARAM_INT);
-                $mform->setDefault('ratelimit', config::rate_limit());
-                $mform->addHelpButton('ratelimit', 'ratelimit', $c);
-                $mform->addElement(
-                    'advcheckbox',
-                    'storehistory',
-                    get_string('storehistory', $c),
-                    get_string('storehistory_what', $c)
-                );
-                $mform->setDefault('storehistory', (int)config::get('storehistory', 1));
-                break;
-
-            case 'finish':
-                $mform->addElement('advcheckbox', 'enabled', get_string('enabled', $c), get_string('enabled_what', $c));
-                $mform->setDefault('enabled', 1);
-                $mform->addElement('advcheckbox', 'indexnow', get_string('setup:indexnow', $c), get_string(
-                    'setup:indexnow_desc',
-                    $c
-                ));
-                $mform->setDefault('indexnow', 1);
-                break;
+    /**
+     * Hardware and kind of institution.
+     */
+    private function define_profile(): void {
+        $c = 'local_privateai';
+        $profiles = [];
+        foreach (diagnostics::PROFILES as $profile => $values) {
+            $profiles[] = ['value' => $profile, 'label' => get_string('profile:' . $profile, $c),
+                'about' => get_string('profile:' . $profile . '_desc', $c), 'detail' => $values['chatmodel'],
+                'checked' => $profile === $this->choice('profile')];
         }
-
-        $buttons = [];
-        if ($step !== self::STEPS[0]) {
-            $buttons[] = $mform->createElement('submit', 'back', get_string('previous'));
+        $used = (string)config::get('preset', '');
+        $presets = [['value' => '', 'label' => get_string('preset:none', $c), 'about' => get_string('preset:none_desc', $c),
+            'checked' => $this->choice('preset') === '']];
+        foreach (array_keys(presets::PRESETS) as $preset) {
+            $presets[] = ['value' => $preset, 'label' => get_string('preset:' . $preset, $c),
+                'about' => get_string('preset:' . $preset . '_desc', $c), 'checked' => $this->choice('preset') === $preset,
+                'used' => $preset === $used, 'preview' => ['rows' => presets::preview($preset)]];
         }
-        $buttons[] = $mform->createElement('submit', 'next', $step === 'finish' ? get_string('setup:finishbutton', $c)
-            : get_string('setup:savecontinue', $c));
-        $buttons[] = $mform->createElement('cancel', 'cancel', get_string('setup:later', $c));
-        $mform->addGroup($buttons, 'buttonar', '', ' ', false);
-        $mform->closeHeaderBefore('buttonar');
+        $this->html($this->template('setup_profile', ['profiles' => $profiles, 'presets' => $presets,
+            'autoselect' => config::get('profile') === null]));
+    }
+
+    /**
+     * Address of the AI server.
+     */
+    private function define_server(): void {
+        $mform = $this->_form;
+        $c = 'local_privateai';
+        $mform->addElement('text', 'endpoint', get_string('endpoint', $c), ['size' => 50]);
+        $mform->setType('endpoint', PARAM_URL);
+        $mform->setDefault('endpoint', config::endpoint());
+        $mform->addHelpButton('endpoint', 'endpoint', $c);
+        $mform->addRule('endpoint', null, 'required', null, 'client');
+        $this->html($this->template('setup_server', [
+            'blocked' => http_security::is_blocked(config::endpoint() . '/api/version'),
+            'canundo' => http_security::can_undo(),
+        ]));
+    }
+
+    /**
+     * Models for chat, search and images.
+     */
+    private function define_models(): void {
+        $mform = $this->_form;
+        $c = 'local_privateai';
+        $models = ['chatmodel' => config::chat_model(), 'embedmodel' => config::embed_model(),
+            'visionmodel' => config::vision_model()];
+        foreach ($models as $name => $model) {
+            $mform->addElement('text', $name, get_string($name, $c), ['size' => 30, 'list' => 'lpai-models']);
+            $mform->setType($name, PARAM_RAW_TRIMMED);
+            $mform->setDefault($name, $model);
+            $mform->addHelpButton($name, $name, $c);
+        }
+        $mform->addRule('chatmodel', null, 'required', null, 'client');
+        $mform->addRule('embedmodel', null, 'required', null, 'client');
+        $mform->addElement('text', 'embeddingdims', get_string('embeddingdims', $c), ['size' => 6]);
+        $mform->setType('embeddingdims', PARAM_INT);
+        $mform->setDefault('embeddingdims', config::embedding_dims());
+        $mform->addHelpButton('embeddingdims', 'embeddingdims', $c);
+        $this->html($this->template('setup_models', []));
+    }
+
+    /**
+     * Sources and storage.
+     */
+    private function define_knowledge(): void {
+        $mform = $this->_form;
+        $c = 'local_privateai';
+        foreach (array_merge(config::PUBLIC_SOURCES, config::PRIVATE_SOURCES) as $source) {
+            $this->add_switch('source_' . $source, 'source_' . $source, (int)config::source_enabled($source));
+        }
+        $mform->addElement('select', 'backend', get_string('backend', $c), [
+            'moodle' => get_string('backend_moodle', $c), 'external' => get_string('backend_external', $c)]);
+        $mform->setDefault('backend', config::backend());
+        $mform->addHelpButton('backend', 'backend', $c);
+        $fields = ['ext_host' => [PARAM_HOST, '127.0.0.1'], 'ext_port' => [PARAM_INT, 5432],
+            'ext_dbname' => [PARAM_ALPHANUMEXT, 'moodle_vectors'], 'ext_user' => [PARAM_RAW_TRIMMED, 'moodle_vecuser']];
+        foreach ($fields as $name => [$type, $default]) {
+            $mform->addElement('text', $name, get_string($name, $c));
+            $mform->setType($name, $type);
+            $mform->setDefault($name, (string)config::get($name, $default));
+            $mform->hideIf($name, 'backend', 'neq', 'external');
+        }
+        $mform->addElement('passwordunmask', 'ext_pass', get_string('ext_pass', $c));
+        $mform->setType('ext_pass', PARAM_RAW);
+        $mform->hideIf('ext_pass', 'backend', 'neq', 'external');
+    }
+
+    /**
+     * Courses, features and limits.
+     */
+    private function define_people(): void {
+        $mform = $this->_form;
+        $c = 'local_privateai';
+        $mform->addElement('select', 'coursepolicy', get_string('coursepolicy', $c), [
+            'optout' => get_string('coursepolicy_optout', $c), 'optin' => get_string('coursepolicy_optin', $c)]);
+        $mform->setDefault('coursepolicy', (string)config::get('coursepolicy', 'optout'));
+        $mform->addHelpButton('coursepolicy', 'coursepolicy', $c);
+        $mform->addElement('text', 'ratelimit', get_string('ratelimit', $c), ['size' => 5]);
+        $mform->setType('ratelimit', PARAM_INT);
+        $mform->setDefault('ratelimit', config::rate_limit());
+        $mform->addHelpButton('ratelimit', 'ratelimit', $c);
+        $this->add_switch('storehistory', 'storehistory', (int)config::get('storehistory', 1));
+        $mform->addElement('header', 'featureshdr', get_string('sitefeatures', $c));
+        $mform->setExpanded('featureshdr', false);
+        foreach (context_settings::FEATURES as $feature) {
+            $this->add_switch('feature_' . $feature, 'feature_' . $feature, (int)context_settings::site_feature($feature));
+        }
+        $mform->closeHeaderBefore('endfeatures');
+        $mform->addElement('static', 'endfeatures', '', '');
+    }
+
+    /**
+     * Streaming test, switch on and first index.
+     */
+    private function define_finish(): void {
+        $this->html($this->template('setup_streaming', []));
+        $this->add_switch('enabled', 'enabled', 1);
+        $this->add_switch('indexnow', 'setup:indexnow', 1);
+    }
+
+    /**
+     * Add an on/off setting.
+     *
+     * @param string $name Field.
+     * @param string $key Base of its language strings.
+     * @param int $default Current value.
+     */
+    private function add_switch(string $name, string $key, int $default): void {
+        $this->add_explained(
+            $this->_form->createElement('advcheckbox', $name, '', get_string('on', 'local_privateai')),
+            get_string($key, 'local_privateai'),
+            $key
+        );
+        $this->_form->setDefault($name, $default);
+    }
+
+    /**
+     * The step this form shows.
+     *
+     * @return string
+     */
+    private function step(): string {
+        $step = clean_param((string)($this->_ajaxformdata['step'] ?? ''), PARAM_ALPHA);
+        return in_array($step, setup_steps::STEPS, true) ? $step : setup_steps::STEPS[0];
+    }
+
+    /**
+     * Chosen card. The cards are plain radio buttons, so the form does not know their value.
+     *
+     * @param string $name profile or preset.
+     * @return string A known value; for presets also the empty string.
+     */
+    private function choice(string $name): string {
+        $value = clean_param((string)($this->_ajaxformdata[$name] ?? ''), PARAM_ALPHA);
+        if ($name === 'preset') {
+            return isset(presets::PRESETS[$value]) ? $value : '';
+        }
+        return isset(diagnostics::PROFILES[$value]) ? $value : (string)config::get('profile', 'standard');
+    }
+
+    /**
+     * Add HTML.
+     *
+     * @param string $html HTML.
+     */
+    private function html(string $html): void {
+        $this->_form->addElement('html', $html);
+    }
+
+    /**
+     * Render a template of the wizard.
+     *
+     * @param string $template Template name without the component.
+     * @param array $context Context.
+     * @return string
+     */
+    private function template(string $template, array $context): string {
+        global $OUTPUT;
+        return $OUTPUT->render_from_template('local_privateai/' . $template, $context);
     }
 
     #[\Override]
     public function validation($data, $files): array {
         $errors = parent::validation($data, $files);
-        if (!empty($data['back'])) {
-            return [];
-        }
-        if (($data['step'] ?? '') === 'server') {
+        if ($this->step() === 'server') {
             try {
                 \local_privateai\backend\base::validate_local_endpoint((string)$data['endpoint']);
             } catch (\moodle_exception $e) {
                 $errors['endpoint'] = $e->getMessage();
             }
         }
-        if (($data['step'] ?? '') === 'models') {
-            if ((int)$data['embeddingdims'] < 8 || (int)$data['embeddingdims'] > 4096) {
-                $errors['embeddingdims'] = get_string('error:dims', 'local_privateai');
-            }
+        if ($this->step() === 'models' && ((int)$data['embeddingdims'] < 8 || (int)$data['embeddingdims'] > 4096)) {
+            $errors['embeddingdims'] = get_string('error:dims', 'local_privateai');
         }
         return $errors;
     }

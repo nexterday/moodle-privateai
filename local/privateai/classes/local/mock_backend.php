@@ -42,6 +42,9 @@ class mock_backend {
     /** @var string|null Fixed answer to return instead of the generated one. */
     public ?string $answer = null;
 
+    /** @var int Graphics memory in use by the loaded model, in bytes. */
+    public int $vram = 0;
+
     /**
      * Handle a request.
      *
@@ -58,6 +61,8 @@ class mock_backend {
                 return self::json(['models' => [['name' => config::chat_model()], ['name' => config::embed_model()]]]);
             case '/api/version':
                 return self::json(['version' => 'mock']);
+            case '/api/ps':
+                return self::json(['models' => [['name' => config::chat_model(), 'size_vram' => $this->vram]]]);
             case '/api/pull':
                 return self::json(['status' => 'success']);
             case '/models':

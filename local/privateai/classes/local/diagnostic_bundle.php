@@ -41,8 +41,8 @@ final class diagnostic_bundle {
         'breaker_lockdown_teachers', 'breaker_pause', 'chatmodel', 'contextchunks', 'coursepolicy', 'drawerdashboard',
         'embeddingdims', 'embedmodel', 'enabled', 'globalknowledge', 'historyretention', 'historyturns', 'insightsquestiontext',
         'maxfilesize', 'maxquestionlength', 'maxruntime', 'needsrebuild', 'profile', 'ratelimit', 'scanlimit', 'setupcomplete',
-        'showdrawer', 'sitefeatures', 'storehistory', 'streaming', 'teacheroverride', 'temperature', 'timeout', 'toolsenabled',
-        'tsconfig', 'usageretention', 'version', 'visionmodel'];
+        'showdrawer', 'sitefeatures', 'storehistory', 'streaming', 'streamtransport', 'teacheroverride', 'temperature', 'timeout',
+        'toolsenabled', 'tsconfig', 'usageretention', 'version', 'visionmodel'];
 
     /** @var string[] Prefixes of on/off settings and connection numbers. */
     private const OPEN_PREFIXES = ['source_', 'tool_', 'route_'];
