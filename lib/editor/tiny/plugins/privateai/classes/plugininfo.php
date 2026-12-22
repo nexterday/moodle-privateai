@@ -35,7 +35,7 @@ use editor_tiny\plugin_with_menuitems;
  */
 class plugininfo extends plugin implements plugin_with_buttons, plugin_with_configuration, plugin_with_menuitems {
     /**
-     * Shown only where Private AI and the editor tools are available to the user.
+     * Shown only where Private AI and the editor tools are available to the user and no breaker is on.
      *
      * @param context $context Context.
      * @param array $options Editor options.
@@ -45,6 +45,9 @@ class plugininfo extends plugin implements plugin_with_buttons, plugin_with_conf
      */
     public static function is_enabled(context $context, array $options, array $fpoptions, ?editor $editor = null): bool {
         if (!\local_privateai\api::is_available() || !has_capability('tiny/privateai:use', $context)) {
+            return false;
+        }
+        if (\local_privateai\api::get_policy_state($context)['resting']) {
             return false;
         }
         if ($context->get_course_context(false)) {

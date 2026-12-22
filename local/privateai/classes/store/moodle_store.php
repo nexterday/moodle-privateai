@@ -40,6 +40,17 @@ class moodle_store implements store_interface {
     private const FIELDS = 'id, courseid, cmid, userid, groupid, sourcetype, sourceid, chunkindex, isprivate, contenthash,
                            sourcelabel, sourceurl, chunktext, timemodified';
 
+    /**
+     * Constructor.
+     *
+     * @param int $generation Build of the index to work on.
+     */
+    public function __construct(
+        /** @var int Build of the index to work on. */
+        private readonly int $generation = 0,
+    ) {
+    }
+
     #[\Override]
     public function get_name(): string {
         return 'moodle';
@@ -50,7 +61,7 @@ class moodle_store implements store_interface {
         global $DB;
         return array_values($DB->get_records_menu(
             self::TABLE,
-            ['sourcetype' => $sourcetype, 'sourceid' => $sourceid],
+            $this->source($sourcetype, $sourceid),
             'chunkindex',
             'id, contenthash'
         ));
@@ -65,9 +76,10 @@ class moodle_store implements store_interface {
         $result = [];
         foreach (array_chunk(array_values(array_unique($hashes)), 500) as $batch) {
             [$insql, $params] = $DB->get_in_or_equal($batch);
+            $params[] = $this->generation;
             $rs = $DB->get_recordset_select(
                 self::TABLE,
-                "contenthash $insql AND embedding IS NOT NULL",
+                "contenthash $insql AND generation = ? AND embedding IS NOT NULL",
                 $params,
                 '',
                 'id, contenthash, embedding'
@@ -89,11 +101,12 @@ class moodle_store implements store_interface {
     public function replace_source(string $sourcetype, int $sourceid, array $chunks): void {
         global $DB;
         $transaction = $DB->start_delegated_transaction();
-        $DB->delete_records(self::TABLE, ['sourcetype' => $sourcetype, 'sourceid' => $sourceid]);
+        $DB->delete_records(self::TABLE, $this->source($sourcetype, $sourceid));
         $records = [];
         foreach ($chunks as $chunk) {
             $record = clone $chunk;
             unset($record->id, $record->score);
+            $record->generation = $this->generation;
             $record->embedding = json_encode(array_values($chunk->embedding));
             $records[] = $record;
         }
@@ -106,7 +119,7 @@ class moodle_store implements store_interface {
     #[\Override]
     public function touch_source(string $sourcetype, int $sourceid, int $time): void {
         global $DB;
-        $DB->set_field(self::TABLE, 'timemodified', $time, ['sourcetype' => $sourcetype, 'sourceid' => $sourceid]);
+        $DB->set_field(self::TABLE, 'timemodified', $time, $this->source($sourcetype, $sourceid));
     }
 
     #[\Override]
@@ -124,8 +137,8 @@ class moodle_store implements store_interface {
     #[\Override]
     public function delete_stale(int $courseid, int $before, ?int $cmid = null): int {
         global $DB;
-        $select = 'courseid = :courseid AND timemodified < :before';
-        $params = ['courseid' => $courseid, 'before' => $before];
+        $select = 'generation = :generation AND courseid = :courseid AND timemodified < :before';
+        $params = ['generation' => $this->generation, 'courseid' => $courseid, 'before' => $before];
         if ($cmid !== null) {
             $select .= ' AND cmid = :cmid';
             $params['cmid'] = $cmid;
@@ -138,8 +151,8 @@ class moodle_store implements store_interface {
     #[\Override]
     public function delete_stale_type(string $sourcetype, int $before): int {
         global $DB;
-        $select = 'sourcetype = :sourcetype AND timemodified < :before';
-        $params = ['sourcetype' => $sourcetype, 'before' => $before];
+        $select = 'generation = :generation AND sourcetype = :sourcetype AND timemodified < :before';
+        $params = ['generation' => $this->generation, 'sourcetype' => $sourcetype, 'before' => $before];
         $count = $DB->count_records_select(self::TABLE, $select, $params);
         $DB->delete_records_select(self::TABLE, $select, $params);
         return $count;
@@ -161,7 +174,8 @@ class moodle_store implements store_interface {
             return [];
         }
         [$insql, $params] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED, 'c');
-        $where = "courseid $insql";
+        $where = "generation = :generation AND courseid $insql";
+        $params['generation'] = $this->generation;
         if ($cmid) {
             $where .= ' AND cmid = :cmid';
             $params['cmid'] = $cmid;
@@ -244,7 +258,10 @@ class moodle_store implements store_interface {
     #[\Override]
     public function count_by_sourcetype(): array {
         global $DB;
-        $rows = $DB->get_records_sql('SELECT sourcetype, COUNT(1) AS total FROM {' . self::TABLE . '} GROUP BY sourcetype');
+        $rows = $DB->get_records_sql('SELECT sourcetype, COUNT(1) AS total
+                                        FROM {' . self::TABLE . '}
+                                       WHERE generation = ?
+                                    GROUP BY sourcetype', [$this->generation]);
         $counts = [];
         foreach ($rows as $row) {
             $counts[$row->sourcetype] = (int)$row->total;
@@ -254,13 +271,45 @@ class moodle_store implements store_interface {
     }
 
     #[\Override]
+    public function course_index_times(array $courseids): array {
+        global $DB;
+        if (!$courseids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_map('intval', $courseids));
+        $rows = $DB->get_records_sql('SELECT courseid, MAX(timemodified) AS newest
+                                        FROM {' . self::TABLE . '}
+                                       WHERE generation = ? AND courseid ' . $insql . '
+                                    GROUP BY courseid', array_merge([$this->generation], $params));
+        $times = [];
+        foreach ($rows as $row) {
+            $times[(int)$row->courseid] = (int)$row->newest;
+        }
+        return $times;
+    }
+
+    #[\Override]
+    public function indexed_sources(string $sourcetype, array $sourceids): array {
+        global $DB;
+        if (!$sourceids) {
+            return [];
+        }
+        [$insql, $params] = $DB->get_in_or_equal(array_map('intval', $sourceids));
+        $sql = 'SELECT DISTINCT sourceid
+                  FROM {' . self::TABLE . '}
+                 WHERE generation = ? AND sourcetype = ? AND sourceid ' . $insql;
+        $ids = $DB->get_fieldset_sql($sql, array_merge([$this->generation, $sourcetype], $params));
+        return array_map('intval', $ids);
+    }
+
+    #[\Override]
     public function get_user_chunks(int $userid): array {
         global $DB;
         return array_map(
             [self::class, 'cast'],
             array_values($DB->get_records(
                 self::TABLE,
-                ['userid' => $userid],
+                ['userid' => $userid, 'generation' => $this->generation],
                 'courseid, sourcetype, sourceid, chunkindex',
                 self::FIELDS
             ))
@@ -268,9 +317,27 @@ class moodle_store implements store_interface {
     }
 
     #[\Override]
-    public function purge(): void {
+    public function is_empty(): bool {
         global $DB;
-        $DB->delete_records(self::TABLE);
+        return !$DB->record_exists(self::TABLE, ['generation' => $this->generation]);
+    }
+
+    #[\Override]
+    public function drop_generations_except(array $keep): void {
+        global $DB;
+        [$notinsql, $params] = $DB->get_in_or_equal($keep, SQL_PARAMS_QM, 'g', false, null);
+        $DB->delete_records_select(self::TABLE, "generation $notinsql", $params);
+    }
+
+    /**
+     * Conditions for the chunks of a source in this generation.
+     *
+     * @param string $sourcetype Source type.
+     * @param int $sourceid Source id.
+     * @return array
+     */
+    private function source(string $sourcetype, int $sourceid): array {
+        return ['sourcetype' => $sourcetype, 'sourceid' => $sourceid, 'generation' => $this->generation];
     }
 
     /**

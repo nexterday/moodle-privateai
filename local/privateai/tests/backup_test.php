@@ -24,10 +24,11 @@ require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
 use local_privateai\local\context_settings;
+use local_privateai\local\golden_set;
 
 #[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
- * Course and activity AI settings and conversations survive backup and restore.
+ * Course and activity AI settings, test questions and conversations survive backup and restore.
  *
  * @coversNothing
  * @package    local_privateai
@@ -48,6 +49,7 @@ final class backup_test extends \advanced_testcase {
         [$course, $cm, , $student] = $this->course_with_page();
         context_settings::save_overrides(\context_course::instance($course->id), ['tone' => 'encouraging']);
         context_settings::save_overrides(\context_module::instance($cm->id), ['defaultmode' => 'socratic']);
+        golden_set::save((int)$course->id, 'What is the median?', (int)$cm->id);
         $this->pai()->create_message(['userid' => $student->id, 'courseid' => $course->id]);
 
         foreach ([true, false] as $withusers) {
@@ -91,6 +93,8 @@ final class backup_test extends \advanced_testcase {
                 'socratic',
                 context_settings::get_overrides((int)\context_module::instance($newcm->id)->id)['defaultmode'] ?? null
             );
+            [$question] = array_values(golden_set::get_all($newid));
+            $this->assertSame(['What is the median?', (int)$newcm->id], [$question->question, (int)$question->cmid]);
             $this->assertSame($withusers ? 1 : 0, $DB->count_records('local_privateai_messages', ['courseid' => $newid]));
         }
     }

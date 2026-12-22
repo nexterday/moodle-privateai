@@ -28,9 +28,11 @@
     * assistantname - Assistant name.
     * welcome - Welcome text (HTML, already formatted).
     * suggestions - List of {text}.
-    * socratic, defaultsocratic, studytools, streaming, local, fullpage - Flags.
+    * socratic, defaultsocratic, studytools, local, fullpage - Flags.
+    * streammode - How answers arrive: live, poll or off.
     * courses - List of {id, name, selected} (full page only).
     * history - List of {isuser, html, sources}.
+    * resting - Why AI rests right now, empty when it answers. Hides the controls.
     * fullpageurl, configureurl, canconfigure - Links.
 
     Example context (json):
@@ -38,14 +40,14 @@
         "uniqid": "lpai1", "courseid": 2, "cmid": 0, "contextid": 20, "attemptid": 0,
         "assistantname": "Study Buddy", "welcome": "Hi Lena, ask me anything about Grundlagen der Statistik.",
         "suggestions": [{"text": "What is due this week?"}, {"text": "Explain standard deviation"}],
-        "socratic": true, "defaultsocratic": false, "studytools": true, "streaming": true, "local": true,
+        "socratic": true, "defaultsocratic": false, "studytools": true, "streammode": "live", "local": true,
         "fullpage": true, "courses": [{"id": 2, "name": "Grundlagen der Statistik", "selected": true}],
-        "history": [], "hashistory": false, "fullpageurl": "#", "configureurl": "#", "canconfigure": true
+        "history": [], "hashistory": false, "resting": "", "fullpageurl": "#", "configureurl": "#", "canconfigure": true
     }
 }}
 <section class="local-privateai local-privateai-chat {{#fullpage}}local-privateai-chat-fullpage{{/fullpage}}" id="{{uniqid}}"
     data-region="local-privateai-chat" data-courseid="{{courseid}}" data-cmid="{{cmid}}" data-contextid="{{contextid}}"
-    data-attemptid="{{attemptid}}" data-streaming="{{#streaming}}1{{/streaming}}{{^streaming}}0{{/streaming}}"
+    data-attemptid="{{attemptid}}" data-streaming="{{streammode}}"
     data-mode="{{#defaultsocratic}}socratic{{/defaultsocratic}}{{^defaultsocratic}}tutor{{/defaultsocratic}}"
     aria-label="{{assistantname}}">
     <header class="local-privateai-chat-header">
@@ -94,6 +96,8 @@
         </div>
         {{/history}}
     </div>
+    {{#resting}}<div class="alert alert-info mb-0" role="status">{{resting}}</div>{{/resting}}
+    <div class="local-privateai-controls"{{#resting}} hidden{{/resting}}>
     <div class="local-privateai-suggestions" data-region="suggestions">
         {{#attemptid}}<button type="button" class="btn btn-primary btn-sm" data-action="coach">{{#str}}coach:button, local_privateai{{/str}}</button>{{/attemptid}}
         {{#suggestions}}<button type="button" class="btn btn-outline-secondary btn-sm" data-action="suggest">{{text}}</button>{{/suggestions}}
@@ -114,5 +118,6 @@
             {{#pix}}t/sendmessage, core{{/pix}}<span class="visually-hidden">{{#str}}send, local_privateai{{/str}}</span>
         </button>
     </form>
+    </div>
     <p class="local-privateai-disclaimer">{{#str}}disclaimer, local_privateai{{/str}}</p>
 </section>

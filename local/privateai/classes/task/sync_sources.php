@@ -20,6 +20,7 @@ namespace local_privateai\task;
 
 use local_privateai\config;
 use local_privateai\local\connections;
+use local_privateai\local\policy;
 use local_privateai\node_guard;
 use local_privateai\source\connection_source;
 
@@ -39,10 +40,13 @@ class sync_sources extends \core\task\scheduled_task {
 
     #[\Override]
     public function execute(): void {
-        if (!config::is_enabled() || !node_guard::is_allowed_worker()) {
+        if (!config::is_enabled() || policy::is_paused() || !node_guard::is_allowed_worker()) {
             return;
         }
         foreach (connections::get_all('source', true) as $connection) {
+            if (policy::is_paused_now()) {
+                break;
+            }
             $interval = max(1, (int)($connection->mapping['interval'] ?? 24)) * HOURSECS;
             if ($connection->lastsync && $connection->lastsync + $interval > time() + 60) {
                 continue;

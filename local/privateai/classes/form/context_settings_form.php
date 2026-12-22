@@ -36,6 +36,8 @@ use local_privateai\local\context_settings;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class context_settings_form extends \moodleform {
+    use explained_switch;
+
     /** @var string[] Group order. */
     public const GROUPS = ['general', 'features', 'persona', 'guardrails', 'availability', 'knowledge'];
 
@@ -91,10 +93,12 @@ class context_settings_form extends \moodleform {
         $name = 's_' . $key;
         $label = get_string(str_starts_with($key, 'feature_') ? $key : 'cfg_' . $key, $c);
         $inheritlabel = get_string('inheritvalue', $c, self::describe($key, $def, $inherited));
+        $help = str_starts_with($key, 'feature_') ? $key : 'cfg_' . $key;
         switch ($def[0]) {
             case 'bool':
-                $mform->addElement('select', $name, $label, ['' => $inheritlabel, '1' => get_string('on', $c),
+                $select = $mform->createElement('select', $name, $label, ['' => $inheritlabel, '1' => get_string('on', $c),
                     '0' => get_string('off', $c)]);
+                $name = $this->add_explained($select, $label, $key === 'useglobalknowledge' ? 'globalknowledge' : $help, $help);
                 break;
             case 'choice':
                 $options = ['' => $inheritlabel];
@@ -123,8 +127,9 @@ class context_settings_form extends \moodleform {
                     'placeholder' => shorten_text((string)$inherited, 200)]);
                 $mform->setType($name, PARAM_TEXT);
         }
-        $help = str_starts_with($key, 'feature_') ? $key : 'cfg_' . $key;
-        $mform->addHelpButton($name, $help, $c);
+        if ($def[0] !== 'bool') {
+            $mform->addHelpButton($name, $help, $c);
+        }
         if ($locked) {
             $mform->freeze($name);
         }

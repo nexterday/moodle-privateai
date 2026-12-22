@@ -119,39 +119,56 @@ class quiz_tools {
         $types = array_values(array_intersect($types, self::TYPES)) ?: ['multichoice'];
         $count = min(30, max(1, $count));
         $context = \context_course::instance($courseid);
-        if (!local\context_settings::is_available($context, 'teachertools')) {
-            throw new \moodle_exception('error:featureoff', 'local_privateai');
-        }
-        $collector = new context_collector(null, backend\factory::for_purpose('embed'));
-        $chunks = $collector->collect($topic !== '' ? $topic : 'key concepts', $userid, $courseid, $cmid, 12);
-        if (!$chunks) {
-            throw new \moodle_exception('error:nomaterial', 'local_privateai');
-        }
-        $material = '';
-        foreach ($chunks as $chunk) {
-            $material .= $chunk->sourcelabel . "\n" . $chunk->chunktext . "\n\n";
-        }
-        $settings = local\context_settings::resolve($context);
-        $language = $settings['language'] !== '' ? 'Write in the language with code ' . $settings['language'] . '.'
-            : 'Write in the language of the material.';
-        $prompt = "Write $count $difficulty exam questions about " . ($topic !== '' ? "\"$topic\"" : 'the material')
-            . ' using only the course material below. Allowed types: ' . implode(', ', $types)
-            . '. multichoice: 4 options, one correct, "correct" is its index. truefalse: options ["True","False"], '
-            . 'answer "true" or "false". shortanswer: a one or two word "answer". Add a one-sentence explanation. '
-            . "$language\n\n$material";
-        $data = api::complete_structured($prompt, self::schema(), ['component' => 'local_privateai', 'userid' => $userid,
-            'context' => $context]);
-        $questions = [];
-        foreach ((array)($data['questions'] ?? []) as $q) {
-            $clean = self::clean_question($q);
-            if ($clean && in_array($clean['type'], $types, true)) {
-                $questions[] = $clean;
+        return local\tracer::run('local_privateai', 'questions', $userid, $context, function (local\tracer $trace) use (
+            $userid,
+            $context,
+            $courseid,
+            $cmid,
+            $topic,
+            $count,
+            $types,
+            $difficulty
+        ): array {
+            $trace->span('breakers', fn() => local\policy::require_open($userid, $context));
+            $trace->span('access', function () use ($context): void {
+                if (!local\context_settings::is_available($context, 'teachertools')) {
+                    throw new \moodle_exception('error:featureoff', 'local_privateai');
+                }
+            });
+            $chunks = $trace->span('retrieve', function () use ($topic, $userid, $courseid, $cmid): array {
+                $collector = new context_collector(null, backend\factory::for_purpose('embed'));
+                $chunks = $collector->collect($topic !== '' ? $topic : 'key concepts', $userid, $courseid, $cmid, 12);
+                if (!$chunks) {
+                    throw new \moodle_exception('error:nomaterial', 'local_privateai');
+                }
+                return $chunks;
+            });
+            $material = '';
+            foreach ($chunks as $chunk) {
+                $material .= $chunk->sourcelabel . "\n" . $chunk->chunktext . "\n\n";
             }
-        }
-        if (!$questions) {
-            throw new \moodle_exception('error:structured', 'local_privateai');
-        }
-        return array_slice($questions, 0, $count);
+            $settings = local\context_settings::resolve($context);
+            $language = $settings['language'] !== '' ? 'Write in the language with code ' . $settings['language'] . '.'
+                : 'Write in the language of the material.';
+            $prompt = "Write $count $difficulty exam questions about " . ($topic !== '' ? "\"$topic\"" : 'the material')
+                . ' using only the course material below. Allowed types: ' . implode(', ', $types)
+                . '. multichoice: 4 options, one correct, "correct" is its index. truefalse: options ["True","False"], '
+                . 'answer "true" or "false". shortanswer: a one or two word "answer". Add a one-sentence explanation. '
+                . "$language\n\n$material";
+            $data = api::complete_structured($prompt, self::schema(), ['component' => 'local_privateai', 'userid' => $userid,
+                'context' => $context]);
+            $questions = [];
+            foreach ((array)($data['questions'] ?? []) as $q) {
+                $clean = self::clean_question($q);
+                if ($clean && in_array($clean['type'], $types, true)) {
+                    $questions[] = $clean;
+                }
+            }
+            if (!$questions) {
+                throw new \moodle_exception('error:structured', 'local_privateai');
+            }
+            return array_slice($questions, 0, $count);
+        });
     }
 
     /**

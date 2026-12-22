@@ -46,7 +46,7 @@ final class db_manager {
     private static ?string $lasterror = null;
 
     /**
-     * The store to read and write chunks.
+     * The store that answers questions.
      *
      * @return store_interface
      */
@@ -56,7 +56,7 @@ final class db_manager {
         }
         if (config::backend() === 'external') {
             try {
-                $store = new pgvector_store(self::get_external_db());
+                $store = new pgvector_store(self::get_external_db(), config::generation());
                 // Provision once per configuration rather than on every request.
                 $signature = self::signature();
                 if (config::get('ext_provisioned') !== $signature) {
@@ -70,7 +70,37 @@ final class db_manager {
                     . $e->getMessage(), DEBUG_NORMAL);
             }
         }
-        return self::$store = new moodle_store();
+        return self::$store = new moodle_store(config::generation());
+    }
+
+    /**
+     * The store of an index build that is being prepared. Unlike get_store() it never falls back to another database,
+     * because a build must end up where it is going to be searched.
+     *
+     * @param int $generation Build.
+     * @param int $dims Vector dimensions of its model.
+     * @return store_interface
+     * @throws \moodle_exception When the external database cannot be reached.
+     */
+    public static function get_build_store(int $generation, int $dims): store_interface {
+        if (config::backend() !== 'external') {
+            return new moodle_store($generation);
+        }
+        $store = new pgvector_store(self::get_external_db(), $generation);
+        $store->provision($dims, (string)config::get('tsconfig', 'simple'));
+        return $store;
+    }
+
+    /**
+     * Delete index builds that are no longer needed.
+     *
+     * @param int[] $keep Builds that stay.
+     */
+    public static function drop_generations_except(array $keep): void {
+        (new moodle_store())->drop_generations_except($keep);
+        if (config::backend() === 'external') {
+            (new pgvector_store(self::get_external_db()))->drop_generations_except($keep);
+        }
     }
 
     /**
@@ -80,7 +110,7 @@ final class db_manager {
      */
     public static function signature(): string {
         return sha1(json_encode([config::get('ext_host'), config::get('ext_port'), config::get('ext_dbname'),
-            config::get('ext_prefix'), config::embedding_dims(), config::get('tsconfig', 'simple')]));
+            config::get('ext_prefix'), config::embedding_dims(), config::get('tsconfig', 'simple'), config::generation()]));
     }
 
     /**
@@ -148,13 +178,13 @@ final class db_manager {
     }
 
     /**
-     * Drop the external table on uninstall.
+     * Drop the external tables on uninstall.
      */
     public static function drop_external_storage(): void {
         if (config::backend() !== 'external' || !config::get('ext_user')) {
             return;
         }
-        (new pgvector_store(self::get_external_db()))->drop();
+        (new pgvector_store(self::get_external_db()))->drop_generations_except([]);
         self::reset();
     }
 
@@ -165,7 +195,7 @@ final class db_manager {
      */
     public static function check_external(): array {
         try {
-            $store = new pgvector_store(self::get_external_db());
+            $store = new pgvector_store(self::get_external_db(), config::generation());
             $store->provision(config::embedding_dims(), (string)config::get('tsconfig', 'simple'));
             set_config('ext_provisioned', self::signature(), config::COMPONENT);
             $dims = $store->get_table_dims();

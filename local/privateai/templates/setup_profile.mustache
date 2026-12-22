@@ -1,0 +1,76 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/setup_profile
+
+    First step of the setup wizard: hardware profile and kind of institution, both as cards.
+
+    Context variables required for this template:
+    * profiles - List of {value, label, about, detail, checked}.
+    * presets - List of {value, label, about, checked, used, preview}; preview is the context of setup_changes or missing.
+    * autoselect - Whether the recommended hardware may be selected, because nobody chose one yet.
+
+    Example context (json):
+    {
+        "profiles": [{"value": "small", "label": "Standard office PC", "about": "16 GB memory.", "detail": "qwen2.5:3b",
+            "checked": true}],
+        "presets": [{"value": "school", "label": "School", "about": "Hints instead of answers.", "checked": false,
+            "used": true, "preview": {"rows": [{"name": "Teaching style", "before": "Explain", "after": "Guide", "changed": true}]} }],
+        "autoselect": true
+    }
+}}
+<div class="local-privateai">
+    <div class="local-privateai-detected" role="status" aria-live="polite" data-region="lpai-hardware"{{#autoselect}} data-autoselect="1"{{/autoselect}}></div>
+    <fieldset class="mb-4">
+        <legend class="h5">{{#str}}setup:hardware, local_privateai{{/str}}</legend>
+        <div class="local-privateai-profiles">
+            {{#profiles}}
+            <div class="local-privateai-profile" data-profile="{{value}}">
+                <label>
+                    <input type="radio" class="form-check-input me-2" name="profile" value="{{value}}"{{#checked}} checked{{/checked}}>
+                    <strong>{{label}}</strong>
+                    <span class="badge text-bg-success" data-region="lpai-recommended" hidden>{{#str}}setup:recommended, local_privateai{{/str}}</span>
+                    <span class="d-block mt-2">{{about}}</span>
+                    <span class="d-block mt-2 small local-privateai-muted">{{#str}}setup:chatmodelis, local_privateai, {{detail}}{{/str}}</span>
+                </label>
+            </div>
+            {{/profiles}}
+        </div>
+    </fieldset>
+    <fieldset class="mb-4">
+        <legend class="h5">{{#str}}setup:institution, local_privateai{{/str}}</legend>
+        <p>{{#str}}setup:institution_intro, local_privateai{{/str}}</p>
+        <div class="local-privateai-profiles">
+            {{#presets}}
+            <div class="local-privateai-profile">
+                <label>
+                    <input type="radio" class="form-check-input me-2" name="preset" value="{{value}}"{{#checked}} checked{{/checked}}>
+                    <strong>{{label}}</strong>
+                    {{#used}}<span class="badge text-bg-secondary">{{#str}}setup:lastused, local_privateai{{/str}}</span>{{/used}}
+                    <span class="d-block mt-2">{{about}}</span>
+                </label>
+                {{#preview}}
+                <details class="mt-2">
+                    <summary>{{#str}}setup:whatchanges, local_privateai{{/str}}</summary>
+                    {{> local_privateai/setup_changes }}
+                </details>
+                {{/preview}}
+            </div>
+            {{/presets}}
+        </div>
+    </fieldset>
+</div>

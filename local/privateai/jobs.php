@@ -36,6 +36,8 @@ $report = \core_reportbuilder\system_report_factory::create(
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('jobs:title', 'local_privateai'));
+echo \local_privateai\local\admin_nav::top('jobs');
 echo html_writer::div(get_string('jobs:intro', 'local_privateai'), 'mb-3');
 echo $report->output();
+echo \local_privateai\local\admin_nav::bottom('jobs');
 echo $OUTPUT->footer();

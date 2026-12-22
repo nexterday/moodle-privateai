@@ -1,0 +1,46 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/setup_httpfix
+
+    The exact change to the HTTP security settings, with a button to confirm it.
+
+    Context variables required for this template:
+    * url - Address of the AI server.
+    * changes - List of {setting, removed, added}.
+
+    Example context (json):
+    {
+        "url": "http://127.0.0.1:11434",
+        "changes": [
+            {"setting": "cURL blocked hosts list", "removed": ["127.0.0.0/8"], "added": ["128.0.0.0/9"]},
+            {"setting": "cURL allowed ports list", "removed": [], "added": ["11434"]}
+        ]
+    }
+}}
+<section class="local-privateai-httpfix" aria-label="{{#str}}httpfix:title, local_privateai{{/str}}">
+    <h4 class="h5">{{#str}}httpfix:title, local_privateai{{/str}}</h4>
+    <p>{{#str}}httpfix:intro, local_privateai, {{url}}{{/str}}</p>
+    {{#changes}}
+    <h5 class="h6">{{setting}}</h5>
+    <ul class="local-privateai-diff">
+        {{#removed}}<li class="lpai-removed"><span>{{#str}}httpfix:removed, local_privateai{{/str}}</span> <code>{{.}}</code></li>{{/removed}}
+        {{#added}}<li class="lpai-added"><span>{{#str}}httpfix:added, local_privateai{{/str}}</span> <code>{{.}}</code></li>{{/added}}
+    </ul>
+    {{/changes}}
+    <button type="button" class="btn btn-primary" data-action="lpai-allowserver" data-url="{{url}}">{{#str}}httpfix:allow, local_privateai{{/str}}</button>
+</section>

@@ -25,10 +25,17 @@
 
 defined('MOODLE_INTERNAL') || die();
 
-if ($hassiteconfig || has_capability('local/privateai:manage', context_system::instance())) {
+$lpaicapabilities = ['local/privateai:manage', 'local/privateai:breakers', 'local/privateai:missioncontrol'];
+if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::instance())) {
     $c = 'local_privateai';
     $ADMIN->add('localplugins', new admin_category('local_privateai', new lang_string('pluginname', $c)));
 
+    $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_missioncontrol',
+        new lang_string('mc:title', $c),
+        new moodle_url('/local/privateai/missioncontrol.php'),
+        'local/privateai:missioncontrol'
+    ));
     $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_setup',
         new lang_string('setup:title', $c),
@@ -36,9 +43,33 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
         'moodle/site:config'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
-        'local_privateai_dashboard',
-        new lang_string('dashboard:title', $c),
-        new moodle_url('/local/privateai/admin_stats.php'),
+        'local_privateai_studio',
+        new lang_string('studio:title', $c),
+        new moodle_url('/local/privateai/settings_studio.php'),
+        'moodle/site:config'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_breakers',
+        new lang_string('breakers:title', $c),
+        new moodle_url('/local/privateai/breakers.php'),
+        'local/privateai:breakers'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_xray',
+        new lang_string('xray:title', $c),
+        new moodle_url('/local/privateai/xray.php'),
+        'local/privateai:missioncontrol'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_models',
+        new lang_string('models:title', $c),
+        new moodle_url('/local/privateai/models.php'),
+        'local/privateai:manage'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_evaluation',
+        new lang_string('eval:title', $c),
+        new moodle_url('/local/privateai/evaluation.php'),
         'local/privateai:manage'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
@@ -95,25 +126,8 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
             'qwen2.5:7b',
             PARAM_RAW_TRIMMED
         ));
-        $setting = new admin_setting_configtext(
-            'local_privateai/embedmodel',
-            new lang_string('embedmodel', $c),
-            new lang_string('embedmodel_desc', $c),
-            'nomic-embed-text',
-            PARAM_RAW_TRIMMED
-        );
-        $setting->set_updatedcallback($rebuildcallback);
-        $page->add($setting);
-        $setting = new admin_setting_configtext(
-            'local_privateai/embeddingdims',
-            new lang_string('embeddingdims', $c),
-            new lang_string('embeddingdims_desc', $c),
-            768,
-            PARAM_INT,
-            6
-        );
-        $setting->set_updatedcallback($rebuildcallback);
-        $page->add($setting);
+        $page->add(new \local_privateai\admin\setting_searchmodel('embedmodel', 'nomic-embed-text', PARAM_RAW_TRIMMED));
+        $page->add(new \local_privateai\admin\setting_searchmodel('embeddingdims', 768, PARAM_INT, 6));
         $page->add(new admin_setting_configtext(
             'local_privateai/visionmodel',
             new lang_string('visionmodel', $c),
@@ -137,6 +151,17 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
             1
         ));
         $page->add(new \local_privateai\admin\setting_toggle('streaming', 1));
+        $page->add(new admin_setting_configselect(
+            'local_privateai/streamtransport',
+            new lang_string('streamtransport', $c),
+            new lang_string('streamtransport_desc', $c),
+            \local_privateai\config::STREAM_LIVE,
+            [
+                \local_privateai\config::STREAM_LIVE => new lang_string('streamtransport_live', $c),
+                \local_privateai\config::STREAM_POLL => new lang_string('streamtransport_poll', $c),
+            ]
+        ));
+        $page->hide_if('local_privateai/streamtransport', 'local_privateai/streaming', 'notchecked');
         $page->add(new \local_privateai\admin\setting_toggle('showdrawer', 1));
         $page->add(new \local_privateai\admin\setting_toggle('drawerdashboard', 1));
         $page->add(new admin_setting_configtext(
@@ -223,6 +248,46 @@ if ($hassiteconfig || has_capability('local/privateai:manage', context_system::i
             PARAM_INT,
             4
         ));
+    }
+    $ADMIN->add('local_privateai', $page);
+
+    // Privacy filter and Night-Shift.
+    $page = new admin_settingpage('local_privateai_privacy', new lang_string('settings:privacy', $c));
+    if ($ADMIN->fulltree) {
+        $page->add(new admin_setting_heading(
+            'local_privateai/scrubberheading',
+            new lang_string('scrubberheading', $c),
+            new lang_string('scrubberheading_desc', $c)
+        ));
+        $page->add(new \local_privateai\admin\setting_toggle('scrubber', 1));
+        $page->add(new \local_privateai\admin\setting_toggle('scrubbernames', 1));
+        $page->hide_if('local_privateai/scrubbernames', 'local_privateai/scrubber', 'notchecked');
+        $page->add(new \local_privateai\admin\setting_idexamples());
+        $page->hide_if('local_privateai/scrubberids', 'local_privateai/scrubber', 'notchecked');
+        $page->add(new admin_setting_heading(
+            'local_privateai/nightshiftheading',
+            new lang_string('nightshiftheading', $c),
+            new lang_string('nightshiftheading_desc', $c)
+        ));
+        $page->add(new \local_privateai\admin\setting_toggle('nightshift', 0));
+        $hours = [];
+        for ($hour = 0; $hour < 24; $hour++) {
+            $hours[$hour] = sprintf('%02d:00', $hour);
+        }
+        $window = [
+            'nightshiftstart' => \local_privateai\local\schedule_guard::DEFAULT_START,
+            'nightshiftend' => \local_privateai\local\schedule_guard::DEFAULT_END,
+        ];
+        foreach ($window as $name => $default) {
+            $page->add(new admin_setting_configselect(
+                'local_privateai/' . $name,
+                new lang_string($name, $c),
+                new lang_string($name . '_desc', $c),
+                $default,
+                $hours
+            ));
+            $page->hide_if('local_privateai/' . $name, 'local_privateai/nightshift', 'notchecked');
+        }
     }
     $ADMIN->add('local_privateai', $page);
 

@@ -58,6 +58,16 @@ function local_privateai_extend_navigation_course(navigation_node $parentnode, s
             new pix_icon('i/settings', '')
         );
     }
+    if (has_capability('local/privateai:configure', $context)) {
+        $parentnode->add(
+            get_string('golden:title', 'local_privateai'),
+            new moodle_url('/local/privateai/golden_questions.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_privateai_golden',
+            new pix_icon('i/checkedcircle', '')
+        );
+    }
     if (
         $available && has_capability('local/privateai:viewinsights', $context)
             && context_settings::is_available($context, 'insights')
@@ -185,4 +195,62 @@ function local_privateai_coursemodule_edit_post_actions($data, $course) {
         \local_privateai\task\reindex_item::queue((int)$course->id, (int)$data->coursemodule);
     }
     return $data;
+}
+
+/**
+ * Content of the Model Manager for one AI server, loaded again after every change.
+ *
+ * @param array $args Arguments with the key connectionid.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_models(array $args): string {
+    global $OUTPUT;
+    require_capability('local/privateai:manage', context_system::instance());
+    $connectionid = clean_param($args['connectionid'] ?? 0, PARAM_INT);
+    return $OUTPUT->render_from_template(
+        'local_privateai/models_list',
+        \local_privateai\local\model_page::export((int)$connectionid)
+    );
+}
+
+/**
+ * Live topology of Mission Control, loaded again every 30 seconds.
+ *
+ * @param array $args No arguments.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_topology(array $args): string {
+    global $OUTPUT;
+    require_capability('local/privateai:missioncontrol', context_system::instance());
+    return $OUTPUT->render_from_template('local_privateai/mission_topology', \local_privateai\local\mission_control::topology());
+}
+
+/**
+ * Gap radar of Mission Control, loaded again after an action.
+ *
+ * @param array $args No arguments.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_gaps(array $args): string {
+    global $OUTPUT;
+    require_capability('local/privateai:manage', context_system::instance());
+    $gaps = \local_privateai\local\gap_radar::items();
+    return $OUTPUT->render_from_template('local_privateai/mission_gaps', ['gaps' => $gaps, 'hasgaps' => (bool)$gaps,
+        'enabled' => \local_privateai\config::is_enabled()]);
+}
+
+/**
+ * Test runs of a course, loaded again while one is in progress.
+ *
+ * @param array $args Arguments with the key courseid.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_evaluationruns(array $args): string {
+    global $OUTPUT;
+    require_capability('local/privateai:manage', context_system::instance());
+    $courseid = (int)clean_param($args['courseid'] ?? 0, PARAM_INT);
+    return $OUTPUT->render_from_template(
+        'local_privateai/evaluation_runs',
+        \local_privateai\local\evaluation::export_runs($courseid)
+    );
 }

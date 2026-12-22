@@ -56,6 +56,16 @@ final class transform_test extends \advanced_testcase {
         );
         $this->assertTrue($response['error']);
 
+        // A breaker hides the button and stops the service.
+        \local_privateai\local\policy::set('pause', true);
+        $this->assertFalse(plugininfo::is_enabled($context, [], []));
+        $response = \core_external\external_api::call_external_function(
+            'tiny_privateai_transform',
+            ['contextid' => $context->id, 'action' => 'simplify', 'text' => 'Text']
+        );
+        $this->assertSame('error:resting_pause', $response['exception']->errorcode);
+        \local_privateai\local\policy::set('pause', false);
+
         $this->setUser($student);
         $this->assertFalse(plugininfo::is_enabled($context, [], []));
         $_POST['sesskey'] = sesskey();

@@ -1,0 +1,91 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/evaluation
+
+    Model tests: the demo course, the form that starts a test run, and the comparison.
+
+    Context variables required for this template:
+    * hasdemo, demourl, askurl, cancreate, canremove - Demo course.
+    * enabled - Whether Private AI is on.
+    * hascourse, courseid, courses, models, questionsurl, modelsurl - Form.
+    * runs - Context of local_privateai/evaluation_runs.
+
+    Example context (json):
+    {
+        "actionurl": "#", "sesskey": "abc", "enabled": true, "hasdemo": true, "demourl": "#", "askurl": "#", "cancreate": true,
+        "canremove": true, "hascourse": true, "courseid": 5, "contextid": 1,
+        "courses": [{"id": 5, "selected": true, "name": "The water cycle (5 questions)"}],
+        "models": [{"key": "0|qwen2.5:7b", "name": "qwen2.5:7b (in use)", "selected": true}],
+        "questionsurl": "#", "modelsurl": "#",
+        "runs": {"courseid": 5, "hasruns": true, "active": false, "sesskey": "abc", "actionurl": "#", "runs": [
+            {"id": 3, "model": "qwen2.5:7b", "current": true, "time": "22/12/26, 10:15", "active": false, "failed": false, "message": "Finished.",
+                "percent": 100, "hasscores": true, "questions": 5, "grounded": 92, "citations": 80, "seconds": "4.2", "otherset": false,
+                "best": true, "url": "#"}]}
+    }
+}}
+<div class="local-privateai" data-region="lpai-evaluation" data-courseid="{{courseid}}" data-contextid="{{contextid}}">
+    <p>{{#str}}eval:intro, local_privateai{{/str}}</p>
+    <section class="local-privateai-breaker" aria-labelledby="lpai-demo">
+        <h3 class="h4" id="lpai-demo">{{#str}}demo:title, local_privateai{{/str}}</h3>
+        <p>{{#str}}demo:intro, local_privateai{{/str}}</p>
+        <form method="post" action="{{actionurl}}" class="local-privateai-actions">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            {{#hasdemo}}
+            <a class="btn btn-primary" href="{{demourl}}">{{#str}}demo:open, local_privateai{{/str}}</a>
+            {{#enabled}}<a class="btn btn-secondary" href="{{askurl}}">{{#str}}demo:ask, local_privateai{{/str}}</a>{{/enabled}}
+            {{#canremove}}<button type="submit" class="btn btn-outline-secondary" name="action" value="removedemo">{{#str}}demo:remove, local_privateai{{/str}}</button>{{/canremove}}
+            {{/hasdemo}}
+            {{^hasdemo}}
+            {{#cancreate}}<button type="submit" class="btn btn-primary" name="action" value="createdemo">{{#str}}demo:create, local_privateai{{/str}}</button>{{/cancreate}}
+            {{^cancreate}}<p class="mb-0">{{#str}}demo:cannotcreate, local_privateai{{/str}}</p>{{/cancreate}}
+            {{/hasdemo}}
+        </form>
+    </section>
+    <h3 class="h4">{{#str}}eval:compare, local_privateai{{/str}}</h3>
+    {{^enabled}}<div class="alert alert-info">{{#str}}error:disabled, local_privateai{{/str}}</div>{{/enabled}}
+    {{^hascourse}}<p>{{#str}}eval:nocourse, local_privateai{{/str}}</p>{{/hascourse}}
+    {{#hascourse}}
+    <form method="get" action="{{actionurl}}" class="local-privateai-actions mb-3">
+        <label for="lpai-evalcourse">{{#str}}course{{/str}}</label>
+        <select id="lpai-evalcourse" name="courseid" class="form-select w-auto">
+            {{#courses}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/courses}}
+        </select>
+        <button type="submit" class="btn btn-secondary">{{#str}}eval:show, local_privateai{{/str}}</button>
+        <a class="btn btn-link" href="{{questionsurl}}">{{#str}}golden:edit, local_privateai{{/str}}</a>
+    </form>
+    {{#enabled}}
+    <form method="post" action="{{actionurl}}" class="local-privateai-actions mb-3">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="courseid" value="{{courseid}}">
+        <label for="lpai-evalmodel">{{#str}}eval:model, local_privateai{{/str}}</label>
+        <select id="lpai-evalmodel" name="model" class="form-select w-auto">
+            {{#models}}<option value="{{key}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/models}}
+        </select>
+        <button type="submit" class="btn btn-primary" name="action" value="start">{{#str}}eval:start, local_privateai{{/str}}</button>
+        <a class="btn btn-link" href="{{modelsurl}}">{{#str}}models:open, local_privateai{{/str}}</a>
+    </form>
+    {{/enabled}}
+    <div data-region="lpai-evalruns" aria-live="polite">{{#runs}}{{> local_privateai/evaluation_runs }}{{/runs}}</div>
+    <details>
+        <summary>{{#str}}eval:howscored, local_privateai{{/str}}</summary>
+        <p class="mt-2">{{#str}}eval:howscored_grounded, local_privateai{{/str}}</p>
+        <p>{{#str}}eval:howscored_citations, local_privateai{{/str}}</p>
+        <p>{{#str}}eval:howscored_limits, local_privateai{{/str}}</p>
+    </details>
+    {{/hascourse}}
+</div>

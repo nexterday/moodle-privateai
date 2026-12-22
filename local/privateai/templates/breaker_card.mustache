@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/breaker_card
+
+    One site-wide breaker as a switch card with what it does, why to use it and its server impact.
+
+    Context variables required for this template:
+    * breaker, name, help, what, why, impact - The breaker in plain words.
+    * on, summary, reason, changed - Its state.
+    * canchange, canundo, open, form, sesskey, actionurl - Controls, for those who may switch breakers.
+
+    Example context (json):
+    {
+        "breaker": "pause", "name": "Pause all AI", "help": "", "what": "Stops every AI feature.",
+        "why": "Something looks wrong.", "impact": "Frees the AI server.", "on": false, "summary": "", "reason": "",
+        "changed": "", "canchange": true, "canundo": false, "open": false, "form": "<form></form>",
+        "sesskey": "x", "actionurl": "#"
+    }
+}}
+<section class="local-privateai-breaker{{#on}} local-privateai-breaker-on{{/on}}" aria-labelledby="lpai-breaker-{{breaker}}">
+    <div class="local-privateai-breaker-head">
+        <h3 class="h4 mb-0" id="lpai-breaker-{{breaker}}">{{name}} {{{help}}}</h3>
+        <span class="badge {{#on}}text-bg-warning{{/on}}{{^on}}text-bg-secondary{{/on}}">{{#on}}{{#str}}on, local_privateai{{/str}}{{/on}}{{^on}}{{#str}}off, local_privateai{{/str}}{{/on}}</span>
+    </div>
+    <dl class="local-privateai-toggle-about">
+        <div><dt>{{#str}}toggle:what, local_privateai{{/str}}</dt> <dd>{{what}}</dd></div>
+        <div><dt>{{#str}}toggle:why, local_privateai{{/str}}</dt> <dd>{{why}}</dd></div>
+        <div><dt>{{#str}}toggle:impact, local_privateai{{/str}}</dt> <dd>{{impact}}</dd></div>
+    </dl>
+    {{#on}}<p class="mt-2 mb-0">{{summary}}{{#reason}} {{#str}}breaker:reasonis, local_privateai, {{reason}}{{/str}}{{/reason}}</p>{{/on}}
+    {{#changed}}<p class="small local-privateai-muted mt-2 mb-0">{{changed}}</p>{{/changed}}
+    {{#canchange}}
+    <form method="post" action="{{actionurl}}" class="local-privateai-breaker-actions">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="breaker" value="{{breaker}}">
+        {{#on}}<button type="submit" name="breakeraction" value="off" class="btn btn-primary">{{#str}}breaker:turnoff, local_privateai{{/str}}</button>{{/on}}
+        {{#canundo}}<button type="submit" name="breakeraction" value="undo" class="btn btn-outline-secondary">{{#str}}breaker:undo, local_privateai{{/str}}</button>{{/canundo}}
+    </form>
+    <details class="mt-3"{{#open}} open{{/open}}>
+        <summary>{{#on}}{{#str}}breaker:change, local_privateai{{/str}}{{/on}}{{^on}}{{#str}}breaker:turnonwith, local_privateai{{/str}}{{/on}}</summary>
+        <div class="mt-3">{{{form}}}</div>
+    </details>
+    {{/canchange}}
+</section>

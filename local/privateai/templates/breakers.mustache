@@ -1,0 +1,42 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/breakers
+
+    Safety controls for the whole site, one card per breaker.
+
+    Context variables required for this template:
+    * cards - List of local_privateai/breaker_card contexts.
+    * enabled - Whether Private AI is switched on.
+
+    Example context (json):
+    {
+        "cards": [{
+            "breaker": "pause", "name": "Pause all AI", "help": "", "what": "Stops every AI feature.",
+            "why": "Something looks wrong.", "impact": "Frees the AI server.", "on": true,
+            "summary": "It stays on until someone switches it off.", "reason": "Server maintenance",
+            "changed": "Last changed today by Lena Weber.", "canchange": true, "canundo": true, "open": false,
+            "form": "<form></form>", "sesskey": "x", "actionurl": "#"
+        }],
+        "enabled": true
+    }
+}}
+<div class="local-privateai local-privateai-breakers">
+    <p>{{#str}}breakers:intro, local_privateai{{/str}}</p>
+    {{^enabled}}<div class="alert alert-info">{{#str}}check:enabled_off, local_privateai{{/str}}</div>{{/enabled}}
+    {{#cards}}{{> local_privateai/breaker_card }}{{/cards}}
+</div>

@@ -13,24 +13,33 @@ This file is part of Moodle - https://moodle.org/
 - **License:** GNU General Public License v3.0 (GPLv3)
 - **Cost:** 100% Free, Forever (Zero Subscriptions, Zero Token Fees)
 - **Privacy:** 100% On-Premise & Network-Isolated
-- **Current release:** 1.0.0 (2026121400); 1.5.0-alpha1 is available as a preview. Items marked *(Round N)* below are planned, not yet released.
+- **Current release:** 1.5.0 (2026122201). Items marked *(Round N)* below are planned, not yet released.
 
 ---
 
 ## Why Private AI Exists
 
-Private AI began as a simple late-night hobby project—a quiet curiosity about whether a standard Moodle server on modest hardware (even a 16 GB CPU-only machine) could run helpful, course-grounded AI without sending a single byte of student data to a commercial cloud or paying per-token fees.
+Private AI began with a simple question: whether a standard Moodle server on modest hardware (even a 16 GB CPU-only machine) could run helpful, course-grounded AI without sending a single byte of student data to a commercial cloud or paying per-token fees.
 
 As teachers, sysadmins, and tinkerers began testing and shaping it, the mission became unmistakable: **schools, universities, and training organizations should never have to choose between student privacy, their budget, and great learning tools.**
 
-What started as a personal experiment has grown into an enterprise-capable Moodle ecosystem built on four unbreakable promises:
+The suite is built on four promises:
 
 1. **100% Free, Forever:** There are no "Enterprise" or "Pro" tiers, no commercial subscriptions, and no hidden API markups. Every feature in this suite—from basic chat to institutional compliance tools—is completely open and free for everyone.
 2. **Built for Those Who Can't Afford Commercial AI:** Under-funded public schools, community colleges, non-profits, and institutions in developing regions deserve the exact same capabilities as wealthy organizations—even without expensive GPUs.
 3. **Ethics & Data Sovereignty First:** Your students' questions, essays, grades, and course materials belong to your institution alone. Everything stays on networks you control, protected by strict enrolment and role checks at the exact moment every question is asked.
 4. **Fool-Proof by Design ("Zero Tech-Savvy Required"):** You shouldn't need a DevOps team or an AI engineering degree to run AI in Moodle. Every plugin in this suite is designed to be installed, customized, monitored, and expanded using plain-English wizards, drag-and-drop builders, visual node canvases, self-explaining toggles, and 1-click fixes.
 
-*Thank you to every educator, administrator, student, and contributor who believed that ethical, accessible AI belongs in open education. This project exists because of you.*
+> [!NOTE]
+> **About this project**
+>
+> Private AI is a hobby project that I started more than two years ago. It is still evolving, as far as my free time allows.
+>
+> Many features began as ideas that came up along the way and seemed worth trying. I am not an AI expert or scientist, so expect some of them to be a bit far-fetched, or not all that useful in Moodle.
+>
+> Some features came out of informal conversations with my work colleagues about AI in academia, so credit goes to them too.
+>
+> Ideas, feature requests and suggestions for improvement are always welcome.
 
 ---
 
@@ -62,7 +71,7 @@ Private AI uses a **Hub-and-Spoke architecture** delivering 100% coverage across
         (Runs 100% on your network — zero cloud calls)
 ```
 
-### Core Plugins (v1.0.0 Production Suite)
+### Core Plugins
 
 | Plugin | Folder | Role | Moodle |
 | :--- | :--- | :--- | :--- |
@@ -116,12 +125,17 @@ Private AI integrates directly into the tools educators and learners already use
 * **Backup & Restore Native:** All course AI settings travel cleanly with Moodle course backups.
 
 ### For Administrators ("Mission Control")
-* **60-Second Guided Setup Wizard:** Auto-detects server hardware and local Ollama ports, applies institutional presets (*K-12*, *University*, *Corporate/Vocational*, *Exam Mode*), and configures cURL security in 1 click. The six-step setup assistant ships today; hardware detection and presets arrive in *(Round 1)*.
-* **In-Moodle Ollama Model Manager:** Browse, download, and switch curated open-source models from the Moodle UI without SSH *(Round 1; 1.0.0 can already download a profile's models from the setup assistant)*.
-* **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click *(Round 1)*.
-* **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language *(Round 1, applied to every switch)*.
-* **X-Ray Tracing & Health Checks:** Visual step-by-step request timelines, replay sandbox, proactive gap radar, and 1-click privacy-safe diagnostic bundles—no server log hunting required. Health checks with fixes ship today; the rest arrives in *(Round 1)*.
-* **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes or off-peak hours so student chat stays instant. Worker pinning ships today; Night-Shift scheduling arrives in *(Round 1)*.
+* **60-Second Guided Setup Wizard:** Auto-detects server hardware and local Ollama ports, applies institutional presets (*K-12*, *University*, *Corporate/Vocational*, *Exam Mode*), and configures cURL security in 1 click. Every change is shown before it is made and can be undone.
+* **In-Moodle Ollama Model Manager:** Browse, download, remove, and switch curated open-source models from the Moodle UI without SSH.
+* **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click, with an optional end time and one-click undo.
+* **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language.
+* **Mission Control:** One home for every admin page, with the next recommended action, a live topology with response times and error rates, the breaker deck and a gap radar whose findings each come with a one-click fix.
+* **Settings Studio:** Every setting in six sections, serious ones apart, with a review of all changes before anything is saved.
+* **Demo Course & Model Tests:** Create a hidden sample course with one click, and compare models on your own test questions for grounded answers, right citations and speed before learners use them.
+* **X-Ray Tracing & Health Checks:** Visual step-by-step request timelines, replay sandbox, health checks with fixes, and 1-click privacy-safe diagnostic bundles—no server log hunting required.
+* **Privacy Filter:** Names, e-mail addresses, phone numbers and institutional ids are replaced with placeholders before a prompt reaches any model, and put back in the answer for the asker only.
+* **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes, and let them wait for an off-peak window so student chat stays instant.
+* **Text Recognition for Scans:** Scanned PDFs and photographed worksheets are read by a small Tesseract worker or the vision model and indexed like any other file.
 
 ---
 
@@ -136,7 +150,7 @@ A standard CPU-only server with **8 cores and 16 GB of RAM** comfortably runs th
 | **Standard** | 8 cores, 32 GB RAM | `qwen2.5:7b` | `nomic-embed-text` | `qwen2.5vl:7b` |
 | **GPU** | Server with an 8 GB+ GPU | `qwen2.5:14b` | `bge-m3` | `qwen2.5vl:7b` |
 
-*(Changing the embedding model invalidates existing vectors; the hub automatically notifies the admin and offers a background rebuild; Round 1 makes it zero-downtime.)*
+*(Changing the embedding model needs a new index. It is prepared in the background, and answers use the current one until it is complete.)*
 
 ---
 
@@ -145,7 +159,7 @@ A standard CPU-only server with **8 cores and 16 GB of RAM** comfortably runs th
 1. **Start Your Local AI Engine:**
    Install Ollama (or a compatible local OpenAI-style server), bind it to `127.0.0.1:11434` (or a private LAN IP), and set `OLLAMA_NUM_THREADS` to your available physical CPU cores.
 2. **Allow Local Connection in Moodle HTTP Security:**
-   In Moodle, go to **Site administration > General > Security > HTTP security**, remove your local AI server's IP range from *cURL blocked hosts*, and add port `11434` to *cURL allowed ports*.
+   Nothing to do by hand: the setup assistant shows the exact change to Moodle's HTTP security settings and makes it after you confirm. To do it yourself, see [`docs/OPERATIONS.md`](docs/OPERATIONS.md).
 3. **Install the Plugins:**
    Copy the plugin folders into your Moodle directory (or upload the release `.zip` files via the Moodle Plugin Installer) and run **Site administration > Notifications** (or `php admin/cli/upgrade.php`).
 4. **Run the Setup Assistant:**
@@ -173,7 +187,7 @@ Answers stream smoothly via Server-Sent Events (`local/privateai/stream.php`). F
 * **Nginx:** Set `fastcgi_buffering off;` and `gzip off;` for `/local/privateai/stream.php`.
 * **Apache:** Set `SetEnv no-gzip 1` for that path.
 
-*(If buffering cannot be changed, streaming can be toggled off cleanly in plugin settings.)*
+*(The setup assistant tests this. If buffering cannot be changed, the browser asks for the text once per second instead.)*
 
 ### Vector Index Storage Options
 
@@ -186,9 +200,9 @@ Answers stream smoothly via Server-Sent Events (`local/privateai/stream.php`). F
 
 * **Network Endpoint Guard:** Connections are strictly restricted to `localhost`, `127.x`, `::1`, `host.docker.internal`, and RFC 1918 private networks by default. Any external host requires an explicit, clearly labeled admin opt-in.
 * **Query-Time Access Verification:** Every retrieved document chunk is verified against the asking user's current enrolment, group membership, activity visibility, and `readprivate` capabilities *at the exact moment of the query*.
-* **Automatic PII Scrubber *(Round 1)*:** Built-in filter strips student names, IDs, emails, and phone numbers before prompts reach the model.
+* **Automatic PII Scrubber:** A built-in filter replaces student names, IDs, emails, and phone numbers before prompts reach the model.
 * **Encrypted Secrets:** API tokens and database credentials are encrypted using Moodle's core encryption API and never exposed to the browser.
-* **Exam Protection:** The student assistant automatically locks during active Moodle quiz attempts and respects teacher-defined availability windows; campus-wide lockdown arrives in Round 1.
+* **Exam Protection:** The student assistant automatically locks during active Moodle quiz attempts and respects teacher-defined availability windows; the exam lockdown covers the whole site or chosen course categories.
 * **Zero Prompt Logging & Full Privacy API:** System events log IDs only (never prompt text). Full GDPR/Privacy API data export and deletion are built in, and student cohorts smaller than three are hidden from aggregate insights.
 
 ---
@@ -200,7 +214,7 @@ Other Moodle plugins can leverage Private AI's models, vector index, and admin p
 * **Moodle AI Subsystem (Moodle 5.0+):** Works automatically via `aiprovider_privateai`.
 * **Versioned PHP API (`\local_privateai\api`):** Call `query()`, `stream()`, `search()`, `embed()`, `chat()`, `complete_structured()`, `vision_analyze()`, or `enqueue_job()`.
 * **Extension Hook (`register_extensions`):** Index custom activity modules, register new assistant tools, or add background job workers.
-* **Web Services (`local_privateai_*`):** Seven external functions ready for AJAX, external integrations, and the Moodle App.
+* **Web Services (`local_privateai_*`):** External functions ready for AJAX, external integrations, and the Moodle App.
 
 See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`local/privateai/UPGRADING.md`](local/privateai/UPGRADING.md) for API changes.
 
@@ -215,6 +229,8 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 | `local/privateai:configure` | Editing teacher, manager | Change AI settings of a course, activity or block |
 | `local/privateai:viewinsights` | Teacher, editing teacher, manager | See course insights |
 | `local/privateai:manage` | Manager | Manage connections, clients and the index |
+| `local/privateai:breakers` | Manager | Pause AI, lock it for exams or allow grounded answers only |
+| `local/privateai:missioncontrol` | Manager | Open Mission Control and X-ray: who made an AI request, its stages and timings |
 | `tiny/privateai:use` | Teacher, editing teacher, manager | Use the editor tools |
 
 ---
@@ -226,15 +242,24 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 | ![Setup assistant](docs/screenshots/setup.svg) | ![Course assistant](docs/screenshots/assistant.svg) |
 | **Course AI settings** | **Knowledge field mapping** |
 | ![Course AI settings](docs/screenshots/course-settings.svg) | ![Field mapping](docs/screenshots/mapping.svg) |
+| **Mission Control** | **Safety controls** |
+| ![Mission Control](docs/screenshots/mission-control.png) | ![Safety controls](docs/screenshots/safety-controls.png) |
+| **Settings Studio** | **X-ray** |
+| ![Settings Studio](docs/screenshots/settings-studio.png) | ![X-ray](docs/screenshots/x-ray.png) |
+| **Model tests and demo course** | |
+| ![Model tests](docs/screenshots/model-tests.png) | |
+
+*(Drawings of the first four pages; the others were taken on a test site with a stand-in for the AI server, so times and counts are not typical.)*
 
 ---
 
-## Known Limitations (1.0.0)
+## Known Limitations (1.5.0)
 
 * Answer quality depends on the model. Small CPU models are good at grounded answers and summaries, less so at long reasoning.
-* Scanned PDFs without a text layer are not indexed yet (local OCR arrives in Round 1).
-* Behat scenarios arrive in Round 1; PHPUnit covers the API, web services, privacy, backup and restore, events and the mapping engine.
-* Streaming needs the web server settings above; without them answers appear at once (Round 1 detects this and switches to polling).
+* Scanned PDFs without a text layer need a text recognition connection (a Tesseract worker or a vision model) before they are indexed.
+* The automated tests (PHPUnit and Behat) use a stand-in for the AI server. Try real models, text recognition workers and pgvector on a test site before you rely on them.
+* Model tests compare the words of an answer with the course material. They do not understand meaning, so read some answers yourself before you decide.
+* Streaming over one connection needs the web server settings above; without them the browser asks for the text once per second.
 
 ---
 

@@ -51,6 +51,9 @@ class indexer {
     /** @var backend\backend_interface Embedding backend. */
     private backend\backend_interface $client;
 
+    /** @var string Embedding model. Kept for the life of the object, so a run never mixes models. */
+    private string $model;
+
     /** @var array Counters for the current run. */
     private array $stats = ['documents' => 0, 'chunks' => 0, 'embedded' => 0, 'unchanged' => 0, 'deleted' => 0, 'errors' => 0];
 
@@ -59,10 +62,25 @@ class indexer {
      *
      * @param store_interface|null $store Store, defaults to the configured store.
      * @param backend\backend_interface|null $client Embedding backend, defaults to the site route for embeddings.
+     * @param string $model Embedding model, defaults to the model of the backend.
      */
-    public function __construct(?store_interface $store = null, ?backend\backend_interface $client = null) {
+    public function __construct(
+        ?store_interface $store = null,
+        ?backend\backend_interface $client = null,
+        string $model = ''
+    ) {
         $this->store = $store ?? db_manager::get_store();
         $this->client = $client ?? backend\factory::for_purpose('embed');
+        $this->model = $model ?: ($this->client->get_model('embed') ?: config::embed_model());
+    }
+
+    /**
+     * The store this indexer writes to.
+     *
+     * @return store_interface
+     */
+    public function get_store(): store_interface {
+        return $this->store;
     }
 
     /**
@@ -72,6 +90,16 @@ class indexer {
      */
     public function get_stats(): array {
         return $this->stats;
+    }
+
+    /**
+     * Make sure the embedding model and the store answer.
+     *
+     * @throws \Throwable When one of them does not.
+     */
+    public function check(): void {
+        $this->client->embed(['Moodle'], $this->model);
+        $this->store->is_empty();
     }
 
     /**
@@ -247,9 +275,8 @@ class indexer {
      */
     public function index_document(document $document, int $time, ?callable $log = null): bool {
         $this->stats['documents']++;
-        $model = config::embed_model();
         $texts = self::chunk_text($document->text);
-        $hashes = array_map(fn($t) => sha1($model . "\n" . $document->label . "\n" . $t), $texts);
+        $hashes = array_map(fn($t) => sha1($this->model . "\n" . $document->label . "\n" . $t), $texts);
 
         if ($hashes === $this->store->get_source_hashes($document->sourcetype, $document->sourceid)) {
             $this->store->touch_source($document->sourcetype, $document->sourceid, $time);
@@ -265,7 +292,7 @@ class indexer {
             }
         }
         foreach (array_chunk($missing, self::EMBED_BATCH, true) as $batch) {
-            $vectors = $this->client->embed(array_values($batch));
+            $vectors = $this->client->embed(array_values($batch), $this->model);
             foreach (array_keys($batch) as $n => $i) {
                 $known[$hashes[$i]] = $vectors[$n];
             }

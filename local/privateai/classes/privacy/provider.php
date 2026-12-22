@@ -42,6 +42,9 @@ class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
     \core_privacy\local\request\plugin\provider {
+    /** @var string[] Tables of the model tests with the field that names a person. */
+    private const EVALUATION = ['local_privateai_evalq' => 'usermodified', 'local_privateai_evalruns' => 'userid'];
+
     #[\Override]
     public static function get_metadata(collection $collection): collection {
         $collection->add_database_table('local_privateai_messages', [
@@ -81,6 +84,16 @@ class provider implements
             'model' => 'privacy:metadata:modelops:model',
             'timecreated' => 'privacy:metadata:modelops:timecreated',
         ], 'privacy:metadata:modelops');
+        $collection->add_database_table('local_privateai_evalq', [
+            'usermodified' => 'privacy:metadata:evalq:usermodified',
+            'question' => 'privacy:metadata:evalq:question',
+            'timemodified' => 'privacy:metadata:evalq:timemodified',
+        ], 'privacy:metadata:evalq');
+        $collection->add_database_table('local_privateai_evalruns', [
+            'userid' => 'privacy:metadata:evalruns:userid',
+            'model' => 'privacy:metadata:evalruns:model',
+            'timecreated' => 'privacy:metadata:evalruns:timecreated',
+        ], 'privacy:metadata:evalruns');
         $collection->add_database_table('local_privateai_chunks', [
             'userid' => 'privacy:metadata:chunks:userid',
             'courseid' => 'privacy:metadata:chunks:courseid',
@@ -107,7 +120,7 @@ class provider implements
     public static function get_contexts_for_userid(int $userid): contextlist {
         $list = new contextlist();
         $params = ['u1' => $userid, 'u2' => $userid, 'u3' => $userid, 'u4' => $userid, 'u5' => $userid, 'u6' => $userid,
-            'u7' => $userid,
+            'u7' => $userid, 'u8' => $userid, 'system' => CONTEXT_SYSTEM,
             'course' => CONTEXT_COURSE, 'course2' => CONTEXT_COURSE, 'user' => CONTEXT_USER, 'site' => (int)SITEID];
         $list->add_from_sql("SELECT ctx.id FROM {context} ctx
             JOIN {local_privateai_messages} m ON m.courseid = ctx.instanceid AND ctx.contextlevel = :course
@@ -122,6 +135,14 @@ class provider implements
             JOIN {local_privateai_chunks} c ON c.courseid = ctx.instanceid AND ctx.contextlevel = :course2
             WHERE c.userid = :u5", $params);
         $list->add_from_sql('SELECT contextid FROM {local_privateai_ctxcfg} WHERE usermodified = :u6', $params);
+        $list->add_from_sql('SELECT ctx.id FROM {context} ctx
+            JOIN {local_privateai_modelops} o ON o.userid = :u8
+            WHERE ctx.contextlevel = :system', $params);
+        foreach (self::EVALUATION as $table => $field) {
+            $list->add_from_sql("SELECT ctx.id FROM {context} ctx
+                JOIN {{$table}} e ON e.courseid = ctx.instanceid AND ctx.contextlevel = :level
+                WHERE e.$field = :userid", ['level' => CONTEXT_COURSE, 'userid' => $userid]);
+        }
         return $list;
     }
 
@@ -136,6 +157,9 @@ class provider implements
                 'SELECT userid FROM {local_privateai_chunks} WHERE courseid = :courseid AND userid > 0',
                 $params
             );
+            foreach (self::EVALUATION as $table => $field) {
+                $userlist->add_from_sql($field, "SELECT $field FROM {{$table}} WHERE courseid = :courseid AND $field > 0", $params);
+            }
         } else if ($context->contextlevel == CONTEXT_USER) {
             $userlist->add_from_sql(
                 'userid',
@@ -143,6 +167,8 @@ class provider implements
                 WHERE userid = :userid AND (courseid = 0 OR courseid = :site)',
                 ['userid' => $context->instanceid, 'site' => (int)SITEID]
             );
+        } else if ($context->contextlevel == CONTEXT_SYSTEM) {
+            $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_modelops} WHERE userid > 0', []);
         }
         $params = ['contextid' => $context->id];
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_jobs} WHERE contextid = :contextid', $params);
@@ -225,7 +251,64 @@ class provider implements
                 );
             }
             self::export_traces($context, $userid, $subcontext);
+            if ($context->contextlevel == CONTEXT_COURSE) {
+                self::export_evaluation($context, $userid, $subcontext);
+            }
+            if ($context->contextlevel == CONTEXT_SYSTEM) {
+                self::export_modelops($context, $userid, $subcontext);
+            }
         }
+    }
+
+    /**
+     * Export the model downloads and removals a user asked for.
+     *
+     * @param \context $context System context.
+     * @param int $userid User id.
+     * @param string[] $subcontext Path of the plugin in the export.
+     */
+    private static function export_modelops(\context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $operations = $DB->get_records('local_privateai_modelops', ['userid' => $userid], 'id');
+        if (!$operations) {
+            return;
+        }
+        writer::with_context($context)->export_data(
+            array_merge($subcontext, [get_string('privacy:modelops', 'local_privateai')]),
+            (object)['modelops' => array_map(
+                fn($o) => ['model' => $o->model, 'action' => $o->action,
+                    'timecreated' => \core_privacy\local\request\transform::datetime($o->timecreated)],
+                array_values($operations)
+            )]
+        );
+    }
+
+    /**
+     * Export the test questions a user wrote and the test runs they started in a course.
+     *
+     * @param \context $context Course context.
+     * @param int $userid User id.
+     * @param string[] $subcontext Path of the plugin in the export.
+     */
+    private static function export_evaluation(\context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $courseid = $context->instanceid;
+        $time = fn($value) => \core_privacy\local\request\transform::datetime($value);
+        $questions = $DB->get_records('local_privateai_evalq', ['usermodified' => $userid, 'courseid' => $courseid], 'id');
+        $runs = $DB->get_records('local_privateai_evalruns', ['userid' => $userid, 'courseid' => $courseid], 'id');
+        if (!$questions && !$runs) {
+            return;
+        }
+        writer::with_context($context)->export_data(
+            array_merge($subcontext, [get_string('privacy:evaluation', 'local_privateai')]),
+            (object)[
+                'questions' => array_map(
+                    fn($q) => ['question' => $q->question, 'timemodified' => $time($q->timemodified)],
+                    array_values($questions)
+                ),
+                'runs' => array_map(fn($r) => ['model' => $r->model, 'timecreated' => $time($r->timecreated)], array_values($runs)),
+            ]
+        );
     }
 
     /**
@@ -275,12 +358,18 @@ class provider implements
         if ($context->contextlevel == CONTEXT_COURSE) {
             $DB->delete_records('local_privateai_messages', ['courseid' => $context->instanceid]);
             self::delete_chunks(['courseid' => (int)$context->instanceid], true);
+            // Test questions and runs belong to the course. Only the names are removed.
+            foreach (self::EVALUATION as $table => $field) {
+                $DB->set_field($table, $field, 0, ['courseid' => $context->instanceid]);
+            }
         } else if ($context->contextlevel == CONTEXT_USER) {
             $DB->delete_records_select(
                 'local_privateai_messages',
                 'userid = :u AND (courseid = 0 OR courseid = :s)',
                 ['u' => $context->instanceid, 's' => (int)SITEID]
             );
+        } else if ($context->contextlevel == CONTEXT_SYSTEM) {
+            $DB->set_field_select('local_privateai_modelops', 'userid', 0, 'userid > 0');
         }
         $DB->delete_records('local_privateai_jobs', ['contextid' => $context->id]);
         $DB->delete_records('local_privateai_usage', ['contextid' => $context->id]);
@@ -316,12 +405,18 @@ class provider implements
         if ($courseid) {
             $DB->delete_records('local_privateai_messages', ['userid' => $userid, 'courseid' => $courseid]);
             self::delete_chunks(['courseid' => $courseid, 'userid' => $userid], false);
+            foreach (self::EVALUATION as $table => $field) {
+                $DB->set_field($table, $field, 0, ['courseid' => $courseid, $field => $userid]);
+            }
         } else if ($courseid === 0) {
             $DB->delete_records_select(
                 'local_privateai_messages',
                 'userid = :u AND (courseid = 0 OR courseid = :s)',
                 ['u' => $userid, 's' => (int)SITEID]
             );
+        } else if ($context->contextlevel == CONTEXT_SYSTEM) {
+            // A running download goes on, but nobody can see any more who asked for it.
+            $DB->set_field('local_privateai_modelops', 'userid', 0, ['userid' => $userid]);
         }
         $DB->delete_records('local_privateai_jobs', ['userid' => $userid, 'contextid' => $context->id]);
         $DB->delete_records('local_privateai_usage', ['userid' => $userid, 'contextid' => $context->id]);

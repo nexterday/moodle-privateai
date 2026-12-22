@@ -1,0 +1,102 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/settings_studio
+
+    Settings Studio: sections as a rail, one open at a time, filters over all of them and a bar with unsaved changes.
+
+    Context variables required for this template:
+    * classicurl - Address of the standard settings pages, for browsers without JavaScript.
+    * sections - List of sections:
+      * key, step, title, about, current - The section, and whether it is open.
+      * pills - Context of local_privateai/settings_studio_pills.
+      * hasserious, serious, settings - Settings, see local_privateai/settings_studio_setting.
+      * links - Related admin pages, list of {url, label}.
+
+    Example context (json):
+    {
+        "classicurl": "#",
+        "sections": [{
+            "key": "privacy", "step": 3, "title": "Privacy and safety", "about": "What the AI model may see.",
+            "current": true, "pills": [{"style": "warning", "label": "Needs review"}], "hasserious": true,
+            "serious": [{"name": "scrubber", "risk": "serious", "risklabel": "Serious", "serious": true,
+                "affects": "When off, names reach the AI model unchanged.", "changed": false, "fresh": false,
+                "depends": "", "dependsvalue": "", "html": "<div>Field</div>"}],
+            "settings": [], "links": [{"url": "#", "label": "Safety controls"}]
+        }]
+    }
+}}
+<div class="local-privateai local-privateai-studio" data-region="lpai-studio">
+    <noscript><p class="alert alert-warning">{{#str}}studio:noscript, local_privateai{{/str}} <a href="{{classicurl}}">{{#str}}settings, core{{/str}}</a></p></noscript>
+    <div class="local-privateai-studio-filters">
+        <div class="local-privateai-studio-search">
+            <label class="visually-hidden" for="lpai-studio-search">{{#str}}studio:search, local_privateai{{/str}}</label>
+            <input type="search" class="form-control" id="lpai-studio-search" placeholder="{{#str}}studio:search, local_privateai{{/str}}" autocomplete="off">
+        </div>
+        <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" id="lpai-studio-changed">
+            <label class="form-check-label" for="lpai-studio-changed">{{#str}}studio:onlychanged, local_privateai{{/str}}</label>
+        </div>
+        <div class="form-check form-switch">
+            <input type="checkbox" class="form-check-input" id="lpai-studio-serious">
+            <label class="form-check-label" for="lpai-studio-serious">{{#str}}studio:onlyserious, local_privateai{{/str}}</label>
+        </div>
+    </div>
+    <div class="local-privateai-studio-body">
+        <div class="local-privateai-studio-rail" role="tablist" aria-orientation="vertical" aria-label="{{#str}}studio:sections, local_privateai{{/str}}">
+            {{#sections}}
+            <button type="button" class="local-privateai-studio-tab" role="tab" id="lpai-studio-tab-{{key}}" data-section="{{key}}" aria-controls="lpai-studio-panel-{{key}}" aria-selected="{{#current}}true{{/current}}{{^current}}false{{/current}}"{{^current}} tabindex="-1"{{/current}}>
+                <span class="local-privateai-studio-step" aria-hidden="true">{{step}}</span>
+                <span>
+                    <span class="local-privateai-studio-tabtitle">{{title}}</span>
+                    <span class="local-privateai-studio-pills" data-region="lpai-studio-pills">{{> local_privateai/settings_studio_pills }}</span>
+                </span>
+            </button>
+            {{/sections}}
+        </div>
+        <form class="local-privateai-studio-panels" data-region="lpai-studio-form" autocomplete="off">
+            <p data-region="lpai-studio-nomatch" role="status" hidden>{{#str}}studio:nomatch, local_privateai{{/str}}</p>
+            {{#sections}}
+            <section class="local-privateai-studio-panel" role="tabpanel" id="lpai-studio-panel-{{key}}" data-panel="{{key}}" aria-labelledby="lpai-studio-tab-{{key}}" tabindex="-1"{{^current}} hidden{{/current}}>
+                <h3 class="h4">{{title}}</h3>
+                <p class="local-privateai-muted">{{about}}</p>
+                {{#hasserious}}
+                <div class="local-privateai-studio-serious" data-region="lpai-studio-group">
+                    <h4 class="h5">{{#str}}studio:serious, local_privateai{{/str}}</h4>
+                    <p class="small">{{#str}}studio:serious_about, local_privateai{{/str}}</p>
+                    {{#serious}}{{> local_privateai/settings_studio_setting }}{{/serious}}
+                </div>
+                {{/hasserious}}
+                {{#settings}}{{> local_privateai/settings_studio_setting }}{{/settings}}
+                <div class="local-privateai-studio-end" data-region="lpai-studio-end">
+                    <p class="mb-2"><strong>{{#str}}studio:related, local_privateai{{/str}}</strong>
+                        {{#links}}<a class="me-2" href="{{url}}">{{label}}</a> {{/links}}</p>
+                    <button type="button" class="btn btn-outline-secondary" data-confirmsection="{{key}}" aria-describedby="lpai-studio-confirm-{{key}}">{{#str}}studio:confirm, local_privateai{{/str}}</button>
+                    <p class="small local-privateai-muted mt-1 mb-0" id="lpai-studio-confirm-{{key}}" role="status">{{#str}}studio:confirm_about, local_privateai{{/str}}</p>
+                </div>
+            </section>
+            {{/sections}}
+        </form>
+    </div>
+    <div class="local-privateai-studio-bar" data-region="lpai-studio-bar">
+        <span data-region="lpai-studio-count" aria-live="polite"></span>
+        <span class="local-privateai-actions" data-region="lpai-studio-buttons" hidden>
+            <button type="button" class="btn btn-secondary" data-action="lpai-discard">{{#str}}studio:discard, local_privateai{{/str}}</button>
+            <button type="button" class="btn btn-primary" data-action="lpai-review">{{#str}}studio:review, local_privateai{{/str}}</button>
+        </span>
+    </div>
+</div>
