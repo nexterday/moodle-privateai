@@ -26,9 +26,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'filter_privateai';
-$plugin->version   = 2026122105;
+$plugin->version   = 2026122200;
 $plugin->requires  = 2024100700; // Moodle 4.5 LTS.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_ALPHA;
-$plugin->release   = '1.5.0-alpha7';
-$plugin->dependencies = ['local_privateai' => 2026122105];
+$plugin->release   = '1.5.0-alpha8';
+$plugin->dependencies = ['local_privateai' => 2026122200];

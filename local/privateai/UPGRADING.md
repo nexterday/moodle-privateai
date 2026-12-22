@@ -15,6 +15,17 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## 1.7.0
+
+Released with 1.5.0-alpha8.
+
+- New web services `local_privateai_settings_save` and `local_privateai_settings_review` (Settings Studio,
+  permission `moodle/site:config`).
+- `/admin/category.php?category=local_privateai` redirects administrators to `settings_studio.php`. Link to the
+  new address, with `?section=` and `connect`, `knowledge`, `privacy`, `teachers`, `operations` or `storage`.
+- A setting added to `settings.php` of the hub also needs an entry in
+  `\local_privateai\local\settings_catalogue`.
+
 ## 1.6.0
 
 Released with 1.5.0-alpha7.

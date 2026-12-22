@@ -130,6 +130,7 @@ Private AI integrates directly into the tools educators and learners already use
 * **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click, with an optional end time and one-click undo.
 * **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language *(Round 1, applied to every switch)*.
 * **Mission Control:** One home for every admin page, with the next recommended action, a live topology with response times and error rates, the breaker deck and a gap radar whose findings each come with a one-click fix *(1.5.0 preview)*.
+* **Settings Studio:** Every setting in six sections, serious ones apart, with a review of all changes before anything is saved *(1.5.0 preview)*.
 * **X-Ray Tracing & Health Checks:** Visual step-by-step request timelines, replay sandbox, health checks with fixes, and 1-click privacy-safe diagnostic bundles—no server log hunting required.
 * **Privacy Filter:** Names, e-mail addresses, phone numbers and institutional ids are replaced with placeholders before a prompt reaches any model, and put back in the answer for the asker only *(1.5.0 preview)*.
 * **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes, and let them wait for an off-peak window so student chat stays instant *(Night-Shift: 1.5.0 preview)*.

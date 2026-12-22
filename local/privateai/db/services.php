@@ -134,6 +134,22 @@ $functions = [
         'loginrequired' => true,
         'capabilities' => 'moodle/site:config',
     ],
+    'local_privateai_settings_save' => [
+        'classname' => '\local_privateai\external\settings_save',
+        'description' => 'Check or save changes made in the Settings Studio (administrators).',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'moodle/site:config',
+    ],
+    'local_privateai_settings_review' => [
+        'classname' => '\local_privateai\external\settings_review',
+        'description' => 'Mark a section of the Settings Studio as looked through (administrators).',
+        'type' => 'write',
+        'ajax' => true,
+        'loginrequired' => true,
+        'capabilities' => 'moodle/site:config',
+    ],
     'local_privateai_model_action' => [
         'classname' => '\local_privateai\external\model_action',
         'description' => 'Download, remove or choose an AI model, or stop a download or index build (administrators).',

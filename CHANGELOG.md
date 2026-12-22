@@ -14,6 +14,25 @@ All plugins of the suite share one version number and are released together.
 - Internal planning documents (the master specification and the roadmap) are no longer kept in this
   repository. The administrator guide is back as `docs/OPERATIONS.md`.
 
+## 1.5.0-alpha8 (2026122200)
+
+Eighth step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
+
+- New page **Settings Studio** replaces the long page with every setting.
+  - Six sections follow the way of a request: Connect, Knowledge, Privacy and safety, Teachers, Operations and
+    Storage. One is open at a time.
+  - **Serious settings** stand apart at the top of their section and say what a change does. The most serious
+    ones, such as switching the privacy filter off or moving the search index, need a tick at "I understand".
+  - Changes are collected, listed with their old and new values and saved together. If one of them is not
+    valid, nothing is saved.
+  - Search across all sections, or show only changed or only serious settings.
+  - Confirm a section once you have looked through it. When an update adds a setting there, the section is
+    marked as new and Mission Control points to it.
+- The old address of the settings list leads to the Settings Studio. Admin search and the single settings pages
+  work as before.
+- For developers: web services `local_privateai_settings_save` and `local_privateai_settings_review`. The API
+  version is 1.7.0. First Behat scenarios.
+
 ## 1.5.0-alpha7 (2026122105)
 
 Seventh step of Round 1. A preview for test sites; keep 1.0.0 on production sites.

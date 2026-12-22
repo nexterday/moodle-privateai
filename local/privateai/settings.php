@@ -43,6 +43,12 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
         'moodle/site:config'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_studio',
+        new lang_string('studio:title', $c),
+        new moodle_url('/local/privateai/settings_studio.php'),
+        'moodle/site:config'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_breakers',
         new lang_string('breakers:title', $c),
         new moodle_url('/local/privateai/breakers.php'),

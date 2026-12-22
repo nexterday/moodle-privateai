@@ -144,7 +144,7 @@ Apache:
 </Location>
 ```
 
-The setting **How answers arrive** on the general settings page shows the result and changes it by hand.
+The setting **How answers arrive** in the Settings Studio (section **Connect**) shows the result and changes it by hand.
 
 ## 6. Where the index lives
 
@@ -165,7 +165,7 @@ CREATE EXTENSION IF NOT EXISTS vector;
 SQL
 ```
 
-Then pick **PostgreSQL with pgvector** on the storage settings page and enter the connection details.
+Then pick **PostgreSQL with pgvector** in the Settings Studio, section **Storage**, and enter the connection details.
 The password is stored encrypted. The plugin creates its table and indexes on first use.
 
 Maintenance:
@@ -180,7 +180,7 @@ REINDEX INDEX CONCURRENTLY mdl_privateai_vec_hnsw_idx;
 ## 7. Clusters
 
 Indexing and background jobs can be pinned to dedicated worker nodes. Enter their host names in
-**Worker servers** on the settings page. Tasks that start on another node hand themselves back
+**Worker servers** in the Settings Studio, section **Operations**. Tasks that start on another node hand themselves back
 to the queue instead of running there, so front-end nodes stay free for users.
 
 Every server that runs cron reports a heartbeat with the index task, every 30 minutes. Mission Control
@@ -258,7 +258,8 @@ statistics (**Keep usage statistics for**).
 
 ## 12. Privacy filter
 
-Open **Site administration > Plugins > Local plugins > Private AI > Privacy filter and Night-Shift**.
+Open **Site administration > Plugins > Local plugins > Private AI > Settings Studio** and
+choose **Privacy and safety**.
 
 The filter is on by default and in every preset. Before a question, its course material, the conversation
 and the results of live tools reach a model, it replaces e-mail addresses, phone numbers, ids and the full
@@ -273,7 +274,7 @@ own are kept, because many are also ordinary words.
 
 ## 13. Night-Shift
 
-Switch on **Night-Shift** on the same page and choose a window in the site's time zone (22:00 to 06:00 by
+Switch on **Night-Shift** in the Settings Studio, section **Operations**, and choose a window in the site's time zone (22:00 to 06:00 by
 default; the window may run past midnight). Full index passes, new search indexes after a model change,
 text recognition and jobs that other Private AI plugins mark as heavy then wait for the window. The regular
 index run every 30 minutes and model downloads you start yourself are not held back.
@@ -300,3 +301,21 @@ is much slower and is limited to a number of pages per file. PDFs need `pdftoppm
 
 The gap radar lists PDFs without readable text and offers to have them read. The Connections page shows
 how many files were read, are waiting or could not be read.
+
+## 15. Change settings safely
+
+**Private AI > Settings Studio** holds every setting of the hub. It needs `moodle/site:config`.
+
+- The sections follow the way of a request, from the AI server to the storage of the index.
+- Change as much as you like, also across sections, then choose **Review and save**. The list shows every
+  change with its old and new value, serious ones first. If one value is not valid, nothing is saved.
+- **Serious** settings touch privacy, stored data or the connection everything depends on. Switching the
+  privacy filter off, indexing hidden material or grades, and changing the place or database server of the
+  search index also need a tick at **I understand**.
+- Allowing a server outside your network is not a setting of the site but of each connection, on the page
+  **Connections**.
+- Choose **I have looked through this section** when you are done with one. The mark counts for the whole
+  site. When an update adds a setting to the section, it is marked as new, and Mission Control points to it
+  once nothing more urgent is open.
+- Values fixed in `config.php` are shown but cannot be changed. Every change is in the Moodle config log
+  (**Site administration > Reports > Config changes**).

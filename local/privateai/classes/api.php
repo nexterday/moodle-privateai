@@ -46,7 +46,7 @@ use local_privateai\local\tracer;
  */
 final class api {
     /** @var string Version of this integration contract. */
-    public const VERSION = '1.6.0';
+    public const VERSION = '1.7.0';
 
     /** @var int Job status: queued. */
     public const JOB_QUEUED = 0;

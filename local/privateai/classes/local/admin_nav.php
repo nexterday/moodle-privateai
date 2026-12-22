@@ -38,19 +38,20 @@ final class admin_nav {
         'connections' => ['/local/privateai/connections.php', 'moodle/site:config', 'conn:title'],
         'clients' => ['/local/privateai/clients.php', 'moodle/site:config', 'clients:title'],
         'jobs' => ['/local/privateai/jobs.php', 'local/privateai:manage', 'jobs:title'],
-        'settings' => ['/admin/category.php', 'moodle/site:config', 'dashboard:allsettings'],
+        'settings' => ['/local/privateai/settings_studio.php', 'moodle/site:config', 'studio:title'],
     ];
 
     /** @var array Pages each page leads on to, in the order an administrator usually needs them. */
     public const NEXT = [
         'missioncontrol' => ['setup', 'models', 'xray', 'breakers'],
-        'setup' => ['models', 'connections', 'missioncontrol'],
+        'setup' => ['models', 'connections', 'settings', 'missioncontrol'],
         'breakers' => ['missioncontrol', 'xray'],
         'xray' => ['missioncontrol', 'models', 'breakers'],
         'models' => ['setup', 'connections', 'missioncontrol'],
         'connections' => ['models', 'setup', 'missioncontrol'],
         'clients' => ['connections', 'xray', 'missioncontrol'],
         'jobs' => ['xray', 'clients', 'missioncontrol'],
+        'settings' => ['missioncontrol', 'models', 'breakers'],
     ];
 
     /**
@@ -66,10 +67,9 @@ final class admin_nav {
             if (!has_capability($capability, $context)) {
                 continue;
             }
-            $params = $key === 'settings' ? ['category' => 'local_privateai'] : [];
             $pages[$key] = [
                 'key' => $key,
-                'url' => (new \moodle_url($path, $params))->out(false),
+                'url' => (new \moodle_url($path))->out(false),
                 'label' => get_string($title, 'local_privateai'),
                 'current' => $key === $current,
             ];

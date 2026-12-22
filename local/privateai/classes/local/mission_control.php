@@ -149,6 +149,12 @@ final class mission_control {
             return ['text' => $gaps[0]['title'], 'label' => $gaps[0]['actionlabel'],
                 'url' => '#lpai-mc-gaps', 'status' => $gaps[0]['severity'] === 'info' ? self::OK : self::WARN];
         }
+        $section = settings_studio::first_fresh_section();
+        if ($section !== '') {
+            return ['text' => get_string('mc:next_settings', $c, get_string('studio:section_' . $section, $c)),
+                'label' => get_string('mc:opensettings', $c), 'status' => self::OK,
+                'url' => (new \moodle_url('/local/privateai/settings_studio.php', ['section' => $section]))->out(false)];
+        }
         return ['text' => get_string('mc:next_none', $c), 'label' => '', 'url' => '', 'status' => self::OK];
     }
 

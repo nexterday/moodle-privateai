@@ -75,6 +75,36 @@ final class hook_callbacks {
     }
 
     /**
+     * Lead from the long core page with every setting of the plugin to the Settings Studio.
+     *
+     * This has to happen before the page starts: Moodle 5.3 prints parts of it ahead of the HTTP headers. Other people
+     * keep the core page, because it also lists the pages they may open. The single settings pages stay reachable, so
+     * admin search works as usual.
+     *
+     * @param \core\hook\after_config $hook Hook.
+     */
+    public static function after_config(\core\hook\after_config $hook): void {
+        global $SCRIPT;
+        if (CLI_SCRIPT || AJAX_SCRIPT || !self::is_settings_category((string)$SCRIPT)) {
+            return;
+        }
+        if (!data_submitted() && has_capability('moodle/site:config', \context_system::instance())) {
+            redirect(new \moodle_url('/local/privateai/settings_studio.php'));
+        }
+    }
+
+    /**
+     * Whether the request is for the core page with every setting of this plugin.
+     *
+     * @param string $script Script that runs, relative to the site address.
+     * @return bool
+     */
+    public static function is_settings_category(string $script): bool {
+        // The first check is all that other pages pay for.
+        return $script === '/admin/category.php' && optional_param('category', '', PARAM_SAFEDIR) === 'local_privateai';
+    }
+
+    /**
      * Tell staff on every page that a breaker is on, so nobody wonders why the assistant rests.
      *
      * @param \core\hook\output\after_http_headers $hook Hook.
