@@ -42,6 +42,29 @@ $definitions = [
         'simplekeys' => true,
         'simpledata' => true,
     ],
+    // Whether a user is staff somewhere, for the notice about breakers. Only filled while a breaker is on.
+    'staff' => [
+        'mode' => cache_store::MODE_SESSION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 3600,
+    ],
+    // Answers being written, for browsers that ask for the text so far. Deleted once the complete answer was read.
+    'partialanswers' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 600,
+    ],
+    // First and family names of the people in a course, for the scrubber. Short-lived, so new enrolments count soon.
+    'scrubbernames' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 600,
+        'staticacceleration' => true,
+        'staticaccelerationsize' => 20,
+    ],
     // Model list returned by the Ollama server, shown on the diagnostics page and used for health checks.
     'models' => [
         'mode' => cache_store::MODE_APPLICATION,

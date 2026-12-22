@@ -53,6 +53,7 @@ foreach (connections::get_all('backend', true) as $conn) {
 
 echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('clients:title', $c));
+echo \local_privateai\local\admin_nav::top('clients');
 echo html_writer::div(get_string('clients:intro', $c, (new moodle_url('/local/privateai/SDK.md'))->out(false)), 'alert alert-info');
 $table = new html_table();
 $table->head = [get_string('clients:component', $c), get_string('clients:calls', $c), get_string('clients:avgms', $c),
@@ -84,4 +85,5 @@ foreach (clients::get_overview() as $row) {
     ];
 }
 echo html_writer::table($table);
+echo \local_privateai\local\admin_nav::bottom('clients');
 echo $OUTPUT->footer();

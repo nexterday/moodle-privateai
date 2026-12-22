@@ -42,6 +42,21 @@ class mock_backend {
     /** @var string|null Fixed answer to return instead of the generated one. */
     public ?string $answer = null;
 
+    /** @var int Graphics memory in use by the loaded model, in bytes. */
+    public int $vram = 0;
+
+    /** @var string[] Installed models besides the configured ones. */
+    public array $installed = [];
+
+    /** @var int[] Vector size by model, for models that differ from the configured size. */
+    public array $dims = [];
+
+    /** @var string[] Error messages by path. The server answers these requests with an error. */
+    public array $errors = [];
+
+    /** @var string|null Text the text recognition worker returns, null for a text naming the file. */
+    public ?string $ocrtext = null;
+
     /**
      * Handle a request.
      *
@@ -53,17 +68,33 @@ class mock_backend {
     public function handle(string $method, string $path, ?array $body): ResponseInterface {
         $this->requests[] = ['method' => $method, 'path' => $path, 'body' => $body];
         $body = $body ?? [];
+        if (isset($this->errors[$path])) {
+            throw new \moodle_exception('error:ollama', 'local_privateai', '', $this->errors[$path]);
+        }
         switch ($path) {
             case '/api/tags':
-                return self::json(['models' => [['name' => config::chat_model()], ['name' => config::embed_model()]]]);
+                return self::json(['models' => array_map(
+                    fn(string $name): array => ['name' => $name, 'size' => 1000000, 'details' => ['family' => 'mock']],
+                    array_values(array_unique(array_merge([config::chat_model(), config::embed_model()], $this->installed)))
+                )]);
             case '/api/version':
                 return self::json(['version' => 'mock']);
+            case '/api/ps':
+                return self::json(['models' => [['name' => config::chat_model(), 'size_vram' => $this->vram]]]);
             case '/api/pull':
-                return self::json(['status' => 'success']);
+                return $this->pull((string)$body['model']);
+            case '/api/delete':
+                $this->installed = array_values(array_diff($this->installed, [$body['model']]));
+                return new Response(200);
+            case '/ocr':
+                return self::json(['text' => $this->ocrtext ?? 'Recognised text of ' . $body['filename'], 'pages' => 2]);
             case '/models':
                 return self::json(['data' => [['id' => 'mock-chat'], ['id' => 'mock-embed']]]);
             case '/api/embed':
-                return self::json(['embeddings' => array_map([self::class, 'vector'], (array)$body['input'])]);
+                return self::json(['embeddings' => array_map(
+                    fn($text): array => self::vector((string)$text, $this->dims[$body['model']] ?? 0),
+                    (array)$body['input']
+                )]);
             case '/embeddings':
                 $data = [];
                 foreach (array_values((array)$body['input']) as $i => $text) {
@@ -100,6 +131,27 @@ class mock_backend {
                     'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 20]]);
         }
         return new Response(404, [], json_encode(['error' => 'not found']));
+    }
+
+    /**
+     * Download a model of two files.
+     *
+     * @param string $model Model. The library does not know names that start with "unknown".
+     * @return ResponseInterface
+     */
+    private function pull(string $model): ResponseInterface {
+        $lines = [['status' => 'pulling manifest']];
+        if (str_starts_with($model, 'unknown')) {
+            $lines[] = ['error' => 'pull model manifest: file does not exist'];
+        } else {
+            foreach ([['a', 0, 900], ['a', 450, 900], ['a', 900, 900], ['b', 50, 100], ['b', 100, 100]] as [$file, $done, $total]) {
+                $lines[] = ['status' => 'pulling ' . $file, 'digest' => $file, 'completed' => $done, 'total' => $total];
+            }
+            $lines[] = ['status' => 'success'];
+            $this->installed[] = $model;
+        }
+        $body = implode("\n", array_map('json_encode', $lines)) . "\n";
+        return new Response(200, ['Content-Type' => 'application/x-ndjson'], $body);
     }
 
     /**
@@ -176,10 +228,11 @@ class mock_backend {
      * Hashing-trick embedding.
      *
      * @param string $text Text.
+     * @param int $dims Vector size, 0 for the configured one.
      * @return float[]
      */
-    public static function vector(string $text): array {
-        $dims = config::embedding_dims();
+    public static function vector(string $text, int $dims = 0): array {
+        $dims = $dims ?: config::embedding_dims();
         $vector = array_fill(0, $dims, 0.0);
         $words = preg_split('/[^\p{L}\p{N}]+/u', \core_text::strtolower($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
         foreach ($words as $word) {

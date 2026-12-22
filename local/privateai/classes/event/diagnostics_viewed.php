@@ -35,12 +35,12 @@ class diagnostics_viewed extends base {
 
     #[\Override]
     public function get_description() {
-        return $this->actor_text() . ' viewed the Private AI health dashboard.';
+        return $this->actor_text() . ' viewed Private AI Mission Control.';
     }
 
     #[\Override]
     public function get_url() {
-        return new \moodle_url('/local/privateai/admin_stats.php');
+        return new \moodle_url('/local/privateai/missioncontrol.php');
     }
 
     #[\Override]

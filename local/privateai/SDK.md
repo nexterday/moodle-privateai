@@ -84,11 +84,17 @@ api::is_available(): bool
 api::get_capabilities(): array      // version, available, local, features, models
 api::is_enabled_for(\context $context, string $feature = ''): bool
 api::get_settings(\context $context): array
+api::get_policy_state(?\context $context = null, ?int $userid = null): array  // since 1.1.0
 ```
 
 `is_enabled_for()` respects what the teacher set for the course, activity or block, so call it before
 showing an AI button. Feature names: `chat`, `socratic`, `studytools`, `quizcoach`, `checkpoints`,
 `editortools`, `teachertools`, `insights`.
+
+`get_policy_state()` tells you whether a site-wide safety control (pause, exam lockdown) stops AI for
+the user right now. It returns `resting`, `breaker`, `message`, `until` and `groundedonly`. When
+`resting` is true, show `message` instead of your AI control. You do not have to enforce anything:
+calls are refused with the same message, and queued jobs wait.
 
 `get_capabilities()['local']` is true when every configured model runs on a private host. Use it if
 your plugin must refuse to send data to a remote provider.
@@ -104,6 +110,10 @@ $result = api::query('What is a confidence interval?', [
 ]);
 // $result: answer (Markdown), sources (label, url), messageid, mode
 ```
+
+Add `'trace' => true` (since 1.2.0) and the result also has `traceid`, the id of the request on the X-ray
+page. Store it with your own log to find a slow or failed request later. `api::chat()` takes the same
+option.
 
 The hub checks the user's access to every source before using it. `api::stream()` takes the same
 options plus a callback that receives `sources`, `token`, `tool` and `done` events.
@@ -243,6 +253,12 @@ available to AJAX (`core/ajax`). Functions marked "app" are in the Moodle App se
 | `local_privateai_explain_attempt` | Explain the mistakes of a quiz attempt | `attemptid` |
 | `local_privateai_generate_quiz_xml` | Moodle XML questions from course content | `courseid`, `cmid`, `topic`, `count`, `difficulty`, `category` |
 | `local_privateai_get_job` | State and result of a background job | `jobid` |
+| `local_privateai_breaker_set` | Switch a site-wide safety control on or off (`local/privateai:breakers`) | `breaker`, `active`, `reason`, `until`, `from`, `scope`, `categories`, `teachers` |
+| `local_privateai_trace_get` | Stages and timings of a request (`local/privateai:missioncontrol`) | `traceid` |
+| `local_privateai_replay` | Ask as a test user, nothing stored for them (`local/privateai:missioncontrol`, and `moodle/user:loginas` for other people) | `question`, `userid`, `courseid`, `cmid`, `mode` |
+| `local_privateai_stream_poll` | The user's own answer while it is written | `pollid` |
+| `local_privateai_probe` | Hardware and AI servers nearby (`moodle/site:config`) | none |
+| `local_privateai_setup_fix` | Preview, make or undo a fix of the setup assistant (`moodle/site:config`) | `action`, `value` |
 | `local_privateai_admin_check` | Setup checks (admins only) | `action`, `connectionid`, `value` |
 
 Example request:

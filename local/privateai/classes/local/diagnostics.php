@@ -39,6 +39,9 @@ final class diagnostics {
     /** @var string Status: broken. */
     public const ERROR = 'error';
 
+    /** @var string[] Causes that are recognised from the error message. */
+    private const CAUSES = ['blocked', 'diskfull', 'modelmissing', 'modelunknown', 'notlocal', 'unreachable'];
+
     /** @var array Hardware profiles: models and limits that fit typical school hardware. */
     public const PROFILES = [
         'tiny' => ['chatmodel' => 'qwen2.5:1.5b', 'embedmodel' => 'nomic-embed-text', 'embeddingdims' => 768,
@@ -64,11 +67,13 @@ final class diagnostics {
         if (!isset(self::PROFILES[$profile])) {
             throw new \invalid_parameter_exception('Unknown profile.');
         }
-        foreach (self::PROFILES[$profile] as $name => $value) {
+        $values = self::PROFILES[$profile];
+        foreach (array_diff_key($values, ['embedmodel' => true, 'embeddingdims' => true]) as $name => $value) {
             set_config($name, $value, 'local_privateai');
         }
         set_config('profile', $profile, 'local_privateai');
         factory::reset();
+        index_build::change_main_model($values['embedmodel'], $values['embeddingdims']);
     }
 
     /**
@@ -78,117 +83,75 @@ final class diagnostics {
      * @return string
      */
     public static function explain(\Throwable $e): string {
+        if ($e instanceof \local_privateai\policy_exception) {
+            return $e->getMessage();
+        }
+        $code = self::code($e);
+        return in_array($code, self::CAUSES, true)
+            ? get_string('explain:' . $code, 'local_privateai')
+            : get_string('explain:other', 'local_privateai', s($e->getMessage()));
+    }
+
+    /**
+     * Short code of an error that is safe to store: it never contains text from the error message.
+     *
+     * @param \Throwable $e Error.
+     * @return string One of CAUSES, a Moodle error code, or "internal".
+     */
+    public static function code(\Throwable $e): string {
+        $errorcode = $e instanceof \moodle_exception ? (string)$e->errorcode : '';
+        if ($e instanceof \local_privateai\policy_exception) {
+            return $errorcode;
+        }
         $message = $e->getMessage();
-        if (($e instanceof \moodle_exception && $e->errorcode === 'error:blocked') || stripos($message, 'blocked') !== false) {
-            return get_string('explain:blocked', 'local_privateai');
+        $mentions = fn(string ...$needles): bool => (bool)array_filter($needles, fn($n) => stripos($message, $n) !== false);
+        if ($errorcode === 'error:blocked' || $mentions('blocked')) {
+            return 'blocked';
         }
-        if ($e instanceof \moodle_exception && $e->errorcode === 'error:endpointnotlocal') {
-            return get_string('explain:notlocal', 'local_privateai');
+        if ($errorcode === 'error:endpointnotlocal') {
+            return 'notlocal';
         }
-        if (
-            stripos($message, 'Connection refused') !== false || stripos($message, 'Failed to connect') !== false
-                || stripos($message, 'timed out') !== false || stripos($message, 'Could not resolve') !== false
-        ) {
-            return get_string('explain:unreachable', 'local_privateai');
+        if ($mentions('Connection refused', 'Failed to connect', 'timed out', 'Could not resolve')) {
+            return 'unreachable';
         }
-        if (stripos($message, 'not found') !== false && stripos($message, 'model') !== false) {
-            return get_string('explain:modelmissing', 'local_privateai');
+        if ($mentions('no space left')) {
+            return 'diskfull';
         }
-        return get_string('explain:other', 'local_privateai', s($message));
+        if ($mentions('file does not exist')) {
+            return 'modelunknown';
+        }
+        if ($mentions('not found') && $mentions('model')) {
+            return 'modelmissing';
+        }
+        // Some code passes a whole sentence as the error code.
+        return preg_match('~^[a-z][a-z0-9_:/-]{0,59}$~i', $errorcode) ? $errorcode : 'internal';
     }
 
     /**
-     * Whether Moodle's HTTP security settings block an endpoint.
+     * Explain a stored error code in plain language.
      *
-     * @param string $url Endpoint.
-     * @return bool
+     * @param string $code Code from code().
+     * @return string
      */
-    public static function is_blocked_by_moodle(string $url): bool {
-        $helper = new \core\files\curl_security_helper();
-        return $helper->url_is_blocked($url);
-    }
-
-    /**
-     * Allow exactly one local endpoint in Moodle's HTTP security settings, keeping every other blocked address blocked.
-     *
-     * The address is cut out of the blocked range (for example 127.0.0.0/8 becomes the ranges around 127.0.0.1),
-     * and its port is added to the allowed ports when that list is in use.
-     *
-     * @param string $url Endpoint.
-     * @return bool Whether anything changed.
-     */
-    public static function allow_endpoint(string $url): bool {
-        global $CFG;
-        $address = \local_privateai\backend\base::validate_local_endpoint($url);
-        $ip = filter_var($address, FILTER_VALIDATE_IP, FILTER_FLAG_IPV4) ? $address : ($address === 'localhost' ? '127.0.0.1' : '');
-        $changed = false;
-        $entries = array_filter(array_map('trim', preg_split('/[\n,]+/', (string)($CFG->curlsecurityblockedhosts ?? '')) ?: []));
-        $new = [];
-        foreach ($entries as $entry) {
-            $lower = \core_text::strtolower($entry);
-            if ($lower === 'localhost' && ($address === 'localhost' || $ip === '127.0.0.1')) {
-                $changed = true;
-                continue;
-            }
-            if ($ip !== '' && str_contains($entry, '/') && address_in_subnet($ip, $entry)) {
-                $new = array_merge($new, self::exclude_ip($entry, $ip));
-                $changed = true;
-                continue;
-            }
-            if ($ip !== '' && $entry === $ip) {
-                $changed = true;
-                continue;
-            }
-            $new[] = $entry;
+    public static function explain_code(string $code): string {
+        if (in_array($code, self::CAUSES, true)) {
+            return get_string('explain:' . $code, 'local_privateai');
         }
-        if ($changed) {
-            set_config('curlsecurityblockedhosts', implode("\n", $new));
-        }
-        $port = (int)(parse_url($url, PHP_URL_PORT) ?: 0);
-        $ports = array_filter(array_map('trim', preg_split('/[\n,]+/', (string)($CFG->curlsecurityallowedport ?? '')) ?: []));
-        if ($port && $ports && !in_array((string)$port, $ports, true)) {
-            $ports[] = (string)$port;
-            set_config('curlsecurityallowedport', implode("\n", $ports));
-            $changed = true;
-        }
-        return $changed;
-    }
-
-    /**
-     * Split an IPv4 CIDR range into the ranges that cover it except one address.
-     *
-     * @param string $cidr Range such as 127.0.0.0/8.
-     * @param string $ip Address to exclude.
-     * @return string[] CIDR ranges.
-     */
-    public static function exclude_ip(string $cidr, string $ip): array {
-        [$base, $bits] = explode('/', $cidr) + [1 => '32'];
-        $bits = (int)$bits;
-        $target = ip2long($ip);
-        $network = ip2long($base) & (-1 << (32 - $bits));
-        $result = [];
-        // Walk from the range down to the single address, keeping the sibling half at each step.
-        for ($len = $bits + 1; $len <= 32; $len++) {
-            $mask = -1 << (32 - $len);
-            $half = $target & $mask;
-            $sibling = $half ^ (1 << (32 - $len));
-            if (($sibling & (-1 << (32 - $bits))) === $network) {
-                $result[] = long2ip($sibling) . '/' . $len;
-            }
-        }
-        return $result;
+        $key = 'explain:code_' . preg_replace('/^error:/', '', $code);
+        return get_string_manager()->string_exists($key, 'local_privateai')
+            ? get_string($key, 'local_privateai') : get_string('explain:code_other', 'local_privateai');
     }
 
     /**
      * Health checks for the dashboard.
      *
-     * @return array List of ['name', 'status', 'message', 'fix'].
+     * @return array List of ['id', 'name', 'status', 'message', 'fix'].
      */
     public static function checks(): array {
         global $DB;
         $checks = [];
         $add = function (string $name, string $status, string $message, string $fix = '') use (&$checks) {
-            $checks[] = ['name' => get_string('check:' . $name, 'local_privateai'), 'status' => $status,
+            $checks[] = ['id' => $name, 'name' => get_string('check:' . $name, 'local_privateai'), 'status' => $status,
                 'message' => $message, 'fix' => $fix];
         };
         $add(
@@ -227,7 +190,7 @@ final class diagnostics {
                 $add('remote_' . $purpose, self::WARN, get_string('check:remote', 'local_privateai'), '');
             }
         }
-        if (self::is_blocked_by_moodle(config::endpoint() . '/api/version')) {
+        if (http_security::is_blocked(config::endpoint() . '/api/version')) {
             $add(
                 'curlsecurity',
                 self::ERROR,
@@ -245,7 +208,7 @@ final class diagnostics {
                 $result['ok'] ? '' : get_string('fix:storage', 'local_privateai')
             );
         } else {
-            $count = $DB->count_records('local_privateai_chunks');
+            $count = $DB->count_records('local_privateai_chunks', ['generation' => config::generation()]);
             $add(
                 'storage',
                 $count > config::scan_limit() * 5 ? self::WARN : self::OK,

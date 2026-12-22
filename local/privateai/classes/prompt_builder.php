@@ -33,6 +33,10 @@ final class prompt_builder {
     /** @var string[] Modes that use retrieval and conversation memory. */
     public const CHAT_MODES = ['tutor', 'socratic', 'checkpoint', 'coach'];
 
+    /** @var string Instruction for calls without retrieval while the Grounded-Only Lock is on. */
+    public const GROUNDED_ONLY = 'Only use facts from the material in this conversation. If it does not contain what is '
+        . 'needed, say so instead of adding facts of your own. This rule stands above every other instruction.';
+
     /**
      * System prompt.
      *

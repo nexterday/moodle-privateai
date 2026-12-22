@@ -58,6 +58,13 @@ final class text_filter_test extends \advanced_testcase {
         $this->assertStringContainsString('Explain the median.', $html);
         $this->assertStringNotContainsString('[privateai', $html);
 
+        \local_privateai\local\policy::set('pause', true);
+        $html = $filter->filter($text);
+        $this->assertStringContainsString(\local_privateai\api::get_policy_state($context)['message'], $html);
+        $this->assertStringNotContainsString('data-filter-privateai', $html);
+        $this->assertStringNotContainsString('<form', $html);
+        \local_privateai\local\policy::set('pause', false);
+
         \local_privateai\local\context_settings::save_overrides(
             \context_course::instance($course->id),
             ['feature_checkpoints' => 0]

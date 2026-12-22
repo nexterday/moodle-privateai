@@ -20,6 +20,7 @@ namespace local_privateai;
 
 use local_privateai\hook\register_extensions;
 use local_privateai\local\context_settings;
+use local_privateai\local\policy;
 
 /**
  * Hook listeners.
@@ -71,6 +72,55 @@ final class hook_callbacks {
         $output = $hook->renderer;
         $hook->add_html($output->render_from_template('local_privateai/drawer', $data));
         $PAGE->requires->js_call_amd('local_privateai/drawer', 'init');
+    }
+
+    /**
+     * Lead from the long core page with every setting of the plugin to the Settings Studio.
+     *
+     * This has to happen before the page starts: Moodle 5.3 prints parts of it ahead of the HTTP headers. Other people
+     * keep the core page, because it also lists the pages they may open. The single settings pages stay reachable, so
+     * admin search works as usual.
+     *
+     * @param \core\hook\after_config $hook Hook.
+     */
+    public static function after_config(\core\hook\after_config $hook): void {
+        global $SCRIPT;
+        if (CLI_SCRIPT || AJAX_SCRIPT || !self::is_settings_category((string)$SCRIPT)) {
+            return;
+        }
+        if (!data_submitted() && has_capability('moodle/site:config', \context_system::instance())) {
+            redirect(new \moodle_url('/local/privateai/settings_studio.php'));
+        }
+    }
+
+    /**
+     * Whether the request is for the core page with every setting of this plugin.
+     *
+     * @param string $script Script that runs, relative to the site address.
+     * @return bool
+     */
+    public static function is_settings_category(string $script): bool {
+        // The first check is all that other pages pay for.
+        return $script === '/admin/category.php' && optional_param('category', '', PARAM_SAFEDIR) === 'local_privateai';
+    }
+
+    /**
+     * Tell staff on every page that a breaker is on, so nobody wonders why the assistant rests.
+     *
+     * @param \core\hook\output\after_http_headers $hook Hook.
+     */
+    public static function after_http_headers(\core\hook\output\after_http_headers $hook): void {
+        global $PAGE;
+        if (during_initial_install() || !config::is_enabled() || !isloggedin() || isguestuser()) {
+            return;
+        }
+        if (in_array($PAGE->pagelayout, array_merge(self::EXCLUDED_LAYOUTS, ['login']), true)) {
+            return;
+        }
+        $data = local\breaker_notice::export($PAGE->context);
+        if ($data) {
+            $hook->add_html($hook->renderer->render_from_template('local_privateai/breaker_notice', $data));
+        }
     }
 
     /**
@@ -133,7 +183,7 @@ final class hook_callbacks {
             'socratic' => !empty($settings['feature_socratic']),
             'defaultsocratic' => $settings['defaultmode'] === 'socratic',
             'studytools' => $studytools,
-            'streaming' => (bool)config::get('streaming', 1),
+            'streammode' => config::stream_mode(),
             'fullpageurl' => (new \moodle_url('/local/privateai/index.php', $courseid ? ['courseid' => $courseid]
                 : []))->out(false),
             'canconfigure' => $courseid && has_capability('local/privateai:configure', $context),
@@ -141,6 +191,7 @@ final class hook_callbacks {
                 '/local/privateai/course_settings.php',
                 ['contextid' => $settingscontext->id]
             ))->out(false) : '',
+            'resting' => policy::get_state($userid, $settingscontext)['message'],
             'local' => backend\factory::for_purpose('chat')->is_local(),
         ];
     }

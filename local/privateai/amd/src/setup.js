@@ -14,7 +14,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Buttons of the guided setup: find the AI server, test it, list and download models.
+ * Tools of the setup wizard and the dashboard: find and test the AI server, download and test models, fix problems.
  *
  * @module     local_privateai/setup
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -25,36 +25,47 @@
 import Ajax from 'core/ajax';
 import Pending from 'core/pending';
 import {getString} from 'core/str';
+import Templates from 'core/templates';
+import {download} from 'local_privateai/models';
+import {arrivesLive} from 'local_privateai/sse';
 
-/** @type {String[]} Addresses where a local Ollama server usually answers. */
-const CANDIDATES = ['http://127.0.0.1:11434', 'http://localhost:11434', 'http://host.docker.internal:11434',
-    'http://ollama:11434', 'http://172.17.0.1:11434'];
+/**
+ * Call a web service and return a native promise.
+ *
+ * @param {String} methodname Function name.
+ * @param {Object} args Arguments.
+ * @returns {Promise<Object>}
+ */
+const call = (methodname, args = {}) => Promise.resolve(Ajax.call([{methodname, args}])[0]);
 
 /**
  * Run an admin check.
  *
  * @param {String} action Action.
  * @param {String} value Value.
- * @param {Number} connectionid Connection id.
  * @returns {Promise<Object>}
  */
-const check = (action, value = '', connectionid = 0) => Promise.resolve(
-    Ajax.call([{methodname: 'local_privateai_admin_check', args: {action, value, connectionid}}])[0]);
+const check = (action, value = '') => call('local_privateai_admin_check', {action, value});
 
 /**
- * Show a result.
+ * Preview, apply or undo a fix.
  *
- * @param {HTMLElement} region Result region.
- * @param {Boolean} ok Success.
- * @param {String} message Message.
+ * @param {String} action Action.
+ * @param {String} value Value.
+ * @returns {Promise<Object>}
  */
-const show = (region, ok, message) => {
-    region.className = 'local-privateai-result alert ' + (ok ? 'alert-success' : 'alert-danger');
-    region.textContent = message;
-};
+const fix = (action, value = '') => call('local_privateai_setup_fix', {action, value});
 
 /**
- * Field value by name.
+ * Find a region of the current step.
+ *
+ * @param {String} name Region.
+ * @returns {HTMLElement|null}
+ */
+const region = (name) => document.querySelector('[data-region="lpai-' + name + '"]');
+
+/**
+ * Field by name.
  *
  * @param {String} name Field name.
  * @returns {HTMLInputElement|null}
@@ -62,82 +73,257 @@ const show = (region, ok, message) => {
 const field = (name) => document.querySelector('[name="' + name + '"]');
 
 /**
+ * Show a result.
+ *
+ * @param {Boolean} ok Success.
+ * @param {String} message Message.
+ */
+const show = (ok, message) => {
+    const result = region('result');
+    if (result) {
+        result.className = 'local-privateai-result alert ' + (ok ? 'alert-success' : 'alert-danger');
+        result.textContent = message;
+    }
+};
+
+/**
+ * Show that work is going on.
+ *
+ * @param {String} key String key.
+ * @param {String} param String parameter.
+ */
+const busy = async(key, param = '') => {
+    const message = await getString(key, 'local_privateai', param);
+    const result = region('result');
+    if (result) {
+        result.className = 'local-privateai-result';
+        result.textContent = message;
+    }
+};
+
+/**
+ * Fill a region from a template.
+ *
+ * @param {String} name Region.
+ * @param {String} template Template name without the component.
+ * @param {Object} context Context.
+ */
+const fill = async(name, template, context) => {
+    const {html, js} = await Templates.renderForPromise('local_privateai/' + template, context);
+    const target = region(name);
+    if (target) {
+        Templates.replaceNodeContents(target, html, js);
+    }
+};
+
+/**
+ * Show what has to change so that Moodle can reach a server.
+ *
+ * @param {String} url Address.
+ * @returns {Promise<Boolean>} Whether something has to change.
+ */
+const planServer = async(url) => {
+    const plan = await fix('planserver', url);
+    if (!plan.ok || !plan.changes.length) {
+        region('httpfix')?.replaceChildren();
+        return false;
+    }
+    await fill('httpfix', 'setup_httpfix', {url, changes: plan.changes});
+    return true;
+};
+
+/**
+ * Test the address in the form, or the saved one on pages without the form.
+ */
+const ping = async() => {
+    const url = field('endpoint')?.value.trim() ?? '';
+    const result = await check('ping', url);
+    show(result.ok, result.message);
+    if (!result.ok && url && region('httpfix')) {
+        await planServer(url);
+    }
+};
+
+/**
+ * Look for AI servers and list them.
+ */
+const findServers = async() => {
+    const found = (await call('local_privateai_probe')).servers;
+    await fill('servers', 'setup_servers', {servers: found.map((server) => ({
+        url: server.url,
+        message: server.message,
+        usable: server.kind === 'ollama' && server.status === 'ready',
+        blocked: server.status === 'blocked',
+        connecturl: server.status === 'ready' ? server.connecturl : '',
+    }))});
+    show(found.length > 0, await getString(found.length ? 'setup:foundservers' : 'setup:notfound', 'local_privateai',
+        found.length));
+};
+
+/**
+ * Show the hardware of this server and mark the profile that fits.
+ */
+const showHardware = async() => {
+    const target = region('hardware');
+    const message = await getString('detect:looking', 'local_privateai');
+    target.textContent = message;
+    const result = await call('local_privateai_probe');
+    target.replaceChildren(result.message, ...result.servers.map((server) => {
+        const line = document.createElement('div');
+        const address = document.createElement('code');
+        address.textContent = server.url;
+        line.append(address, ' ', server.message);
+        return line;
+    }));
+    const card = document.querySelector('[data-profile="' + result.profile + '"]');
+    if (!result.profile || !card) {
+        return;
+    }
+    card.querySelector('[data-region="lpai-recommended"]').hidden = false;
+    // Never change a choice somebody made before or while the server was being checked.
+    if (target.dataset.autoselect && !target.dataset.touched) {
+        card.querySelector('input').checked = true;
+    }
+};
+
+/**
+ * Test streaming and use the way that works.
+ */
+const testStreaming = async() => {
+    await busy('streamtest:running');
+    const live = await arrivesLive();
+    const result = await fix('streaming', live ? 'live' : 'poll');
+    show(result.ok, result.message);
+    const note = region('streamnote');
+    if (note) {
+        note.hidden = live;
+    }
+};
+
+/** @type {Object} Buttons by action. */
+const ACTIONS = {
+    find: findServers,
+    ping,
+    use: async(button) => {
+        field('endpoint').value = button.dataset.url;
+        await ping();
+    },
+    planserver: async(button) => {
+        field('endpoint').value = button.dataset.url;
+        const needed = await planServer(button.dataset.url);
+        show(!needed, await getString(needed ? 'httpfix:needed' : 'httpfix:notneeded', 'local_privateai'));
+    },
+    allowserver: async(button) => {
+        const result = await fix('allowserver', button.dataset.url);
+        region('undo').hidden = !result.canundo;
+        if (!result.ok) {
+            show(false, result.message);
+            return;
+        }
+        region('httpfix').replaceChildren();
+        const answer = await check('ping', button.dataset.url);
+        show(answer.ok, result.message + ' ' + answer.message);
+    },
+    undoserver: async() => {
+        const result = await fix('undoserver');
+        region('undo').hidden = !result.canundo;
+        show(result.ok, result.message);
+    },
+    models: async() => {
+        const result = await check('models');
+        if (!result.ok) {
+            show(false, result.message);
+            return;
+        }
+        const models = JSON.parse(result.data).models || [];
+        document.getElementById('lpai-models')?.replaceChildren(...models.map((name) => {
+            const option = document.createElement('option');
+            option.value = name;
+            return option;
+        }));
+        show(true, result.message + ' ' + models.join(', '));
+    },
+    pull: async() => {
+        const names = ['chatmodel', 'embedmodel', 'visionmodel'].map((n) => field(n)?.value.trim()).filter((v) => v);
+        for (const name of names) {
+            await busy('setup:pulling', name);
+            const result = await download(name, ({percent, message}) => {
+                region('result').textContent = name + ': ' + percent + ' %. ' + message;
+            });
+            if (!result.ok) {
+                show(false, result.message);
+                return;
+            }
+        }
+        show(true, await getString('setup:pulled', 'local_privateai'));
+    },
+    testchat: async() => {
+        const result = await check('testchat', field('chatmodel').value.trim());
+        show(result.ok, result.message);
+    },
+    testembed: async() => {
+        const result = await check('testembed', field('embedmodel').value.trim());
+        show(result.ok, result.message);
+        if (result.ok) {
+            field('embeddingdims').value = JSON.parse(result.data).dims;
+        }
+    },
+    streamtest: testStreaming,
+};
+
+/**
+ * Run a task and show its error, if any.
+ *
+ * @param {String} name Name for automated tests.
+ * @param {Function} task Task.
+ */
+const run = async(name, task) => {
+    const pending = new Pending('local_privateai/setup:' + name);
+    try {
+        await task();
+    } catch (error) {
+        show(false, error.message || String(error));
+    } finally {
+        pending.resolve();
+    }
+};
+
+/**
+ * Checks that start by themselves when a step opens.
+ *
+ * @param {String} step Step.
+ */
+export const enterStep = (step) => {
+    if (step === 'profile') {
+        run('hardware', showHardware);
+    } else if (step === 'server' && region('httpfix')?.dataset.blocked) {
+        run('planserver', () => planServer(field('endpoint').value));
+    } else if (step === 'finish') {
+        run('streamtest', testStreaming);
+    }
+};
+
+/**
  * Start.
  */
 export const init = () => {
-    const region = document.querySelector('[data-region="lpai-result"]');
-    if (!region) {
-        return;
-    }
+    document.addEventListener('change', (e) => {
+        if (e.target.name === 'profile') {
+            region('hardware')?.setAttribute('data-touched', '1');
+        }
+    });
     document.addEventListener('click', async(e) => {
         const button = e.target.closest('[data-action^="lpai-"]');
-        if (!button) {
+        const action = button?.dataset.action.slice(5);
+        if (!button || !ACTIONS[action]) {
             return;
         }
         e.preventDefault();
-        const action = button.dataset.action.slice(5);
-        const pending = new Pending('local_privateai/setup:' + action);
         button.disabled = true;
-        region.className = 'local-privateai-result';
-        region.textContent = await getString('setup:checking', 'local_privateai');
-        try {
-            if (action === 'find') {
-                let found = null;
-                for (const url of CANDIDATES) {
-                    const result = await check('ping', url);
-                    if (result.ok) {
-                        found = url;
-                        break;
-                    }
-                }
-                if (found) {
-                    field('endpoint').value = found;
-                    show(region, true, await getString('setup:found', 'local_privateai', found));
-                } else {
-                    show(region, false, await getString('setup:notfound', 'local_privateai'));
-                }
-            } else if (action === 'ping') {
-                const result = await check('ping', field('endpoint').value);
-                show(region, result.ok, result.message);
-            } else if (action === 'models') {
-                const result = await check('models');
-                show(region, result.ok, result.message);
-                if (result.ok) {
-                    const models = JSON.parse(result.data).models || [];
-                    const list = document.getElementById('lpai-models');
-                    list.replaceChildren(...models.map((name) => {
-                        const option = document.createElement('option');
-                        option.value = name;
-                        return option;
-                    }));
-                    region.textContent += ' ' + models.join(', ');
-                }
-            } else if (action === 'pull') {
-                const names = ['chatmodel', 'embedmodel', 'visionmodel'].map((n) => field(n)?.value.trim()).filter((v) => v);
-                for (const name of names) {
-                    region.textContent = await getString('setup:pulling', 'local_privateai', name);
-                    const result = await check('pull', name);
-                    if (!result.ok) {
-                        show(region, false, result.message);
-                        return;
-                    }
-                }
-                show(region, true, await getString('setup:pulled', 'local_privateai'));
-            } else if (action === 'testchat') {
-                const result = await check('testchat', field('chatmodel').value.trim());
-                show(region, result.ok, result.message);
-            } else if (action === 'testembed') {
-                const result = await check('testembed', field('embedmodel').value.trim());
-                show(region, result.ok, result.message);
-                if (result.ok && field('embeddingdims')) {
-                    field('embeddingdims').value = JSON.parse(result.data).dims;
-                }
-            }
-        } catch (error) {
-            show(region, false, error.message || String(error));
-        } finally {
-            button.disabled = false;
-            pending.resolve();
-        }
+        await run(action, async() => {
+            await busy('setup:checking');
+            await ACTIONS[action](button);
+        });
+        button.disabled = false;
     });
 };

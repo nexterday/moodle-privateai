@@ -27,6 +27,14 @@ defined('MOODLE_INTERNAL') || die();
 
 $callbacks = [
     [
+        'hook' => \core\hook\after_config::class,
+        'callback' => [\local_privateai\hook_callbacks::class, 'after_config'],
+    ],
+    [
+        'hook' => \core\hook\output\after_http_headers::class,
+        'callback' => [\local_privateai\hook_callbacks::class, 'after_http_headers'],
+    ],
+    [
         'hook' => \core\hook\output\before_footer_html_generation::class,
         'callback' => [\local_privateai\hook_callbacks::class, 'before_footer_html_generation'],
     ],

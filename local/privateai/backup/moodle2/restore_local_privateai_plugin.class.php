@@ -27,13 +27,17 @@
  * Restore of Private AI data.
  */
 class restore_local_privateai_plugin extends restore_local_plugin {
+    /** @var int[] Old activity by id of a restored test question. */
+    private array $questionactivities = [];
+
     /**
      * Course paths.
      *
      * @return restore_path_element[]
      */
     protected function define_course_plugin_structure() {
-        $paths = [new restore_path_element('privateai_course_settings', $this->get_pathfor('/aisettings'))];
+        $paths = [new restore_path_element('privateai_course_settings', $this->get_pathfor('/aisettings')),
+            new restore_path_element('privateai_question', $this->get_pathfor('/aiquestions/aiquestion'))];
         if ($this->get_setting_value('users')) {
             $paths[] = new restore_path_element('privateai_message', $this->get_pathfor('/aimessages/aimessage'));
         }
@@ -114,9 +118,34 @@ class restore_local_privateai_plugin extends restore_local_plugin {
     }
 
     /**
-     * Queue a fresh index of the restored course.
+     * Test questions. A question the course has already is not added again.
+     *
+     * @param array|object $data Data.
+     */
+    public function process_privateai_question($data): void {
+        global $DB;
+        $data = (object)$data;
+        $courseid = (int)$this->task->get_courseid();
+        $select = 'courseid = :courseid AND ' . $DB->sql_compare_text('question', 1000) . ' = '
+            . $DB->sql_compare_text(':question', 1000);
+        if ($DB->record_exists_select('local_privateai_evalq', $select, ['courseid' => $courseid, 'question' => $data->question])) {
+            return;
+        }
+        $id = (int)$DB->insert_record('local_privateai_evalq', (object)['courseid' => $courseid, 'question' => $data->question,
+            'cmid' => 0, 'usermodified' => 0, 'timecreated' => time(), 'timemodified' => time()]);
+        $this->questionactivities[$id] = (int)$data->cmid;
+    }
+
+    /**
+     * Link the test questions to the restored activities and queue a fresh index.
      */
     public function after_restore_course(): void {
+        global $DB;
+        foreach ($this->questionactivities as $id => $oldcmid) {
+            if ($cmid = (int)$this->get_mappingid('course_module', $oldcmid)) {
+                $DB->set_field('local_privateai_evalq', 'cmid', $cmid, ['id' => $id]);
+            }
+        }
         \local_privateai\task\reindex_item::queue((int)$this->task->get_courseid());
     }
 }

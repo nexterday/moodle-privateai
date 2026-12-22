@@ -173,7 +173,7 @@ final class extractor {
      * @param string[] $command Command and arguments.
      * @return string
      */
-    private static function run(array $command): string {
+    public static function run(array $command): string {
         $pipes = [];
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         if (!is_resource($process)) {

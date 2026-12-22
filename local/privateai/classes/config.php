@@ -38,6 +38,15 @@ final class config {
     /** @var string[] Opt-in source toggles that index private data. */
     public const PRIVATE_SOURCES = ['hidden', 'grades'];
 
+    /** @var string Answers are not shown while they are written. */
+    public const STREAM_OFF = 'off';
+
+    /** @var string Answers arrive over one open connection. */
+    public const STREAM_LIVE = 'live';
+
+    /** @var string The browser asks for the text so far once per second. */
+    public const STREAM_POLL = 'poll';
+
     /**
      * Read a raw setting.
      *
@@ -105,12 +114,46 @@ final class config {
     }
 
     /**
+     * Refuse to change a setting that config.php fixes.
+     *
+     * @param string $name Setting.
+     * @throws \moodle_exception When it is fixed.
+     */
+    public static function require_not_forced(string $name): void {
+        global $CFG;
+        if (array_key_exists($name, $CFG->forced_plugin_settings[self::COMPONENT] ?? [])) {
+            throw new \moodle_exception('error:fixedinconfig', self::COMPONENT, '', $name);
+        }
+    }
+
+    /**
+     * Build of the search index that answers questions, see local\index_build.
+     *
+     * @return int
+     */
+    public static function generation(): int {
+        return max(0, (int)self::get('activegeneration', 0));
+    }
+
+    /**
      * Request timeout for generation calls in seconds.
      *
      * @return int
      */
     public static function timeout(): int {
         return max(5, (int)self::get('timeout', 120));
+    }
+
+    /**
+     * How answers reach the browser while they are written.
+     *
+     * @return string One of the STREAM constants.
+     */
+    public static function stream_mode(): string {
+        if (!self::get('streaming', 1)) {
+            return self::STREAM_OFF;
+        }
+        return self::get('streamtransport', self::STREAM_LIVE) === self::STREAM_POLL ? self::STREAM_POLL : self::STREAM_LIVE;
     }
 
     /**

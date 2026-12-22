@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/setup_server
+
+    Tools of the step "AI server": find a server, test it and allow it in the HTTP security settings.
+
+    Context variables required for this template:
+    * blocked - Whether Moodle blocks the saved address.
+    * canundo - Whether the last change of the HTTP security settings can be taken back.
+
+    Example context (json):
+    {"blocked": true, "canundo": false}
+}}
+<div class="local-privateai mb-3">
+    <div class="local-privateai-tools">
+        <button type="button" class="btn btn-secondary" data-action="lpai-find">{{#str}}setup:find, local_privateai{{/str}}</button>
+        <button type="button" class="btn btn-secondary" data-action="lpai-ping">{{#str}}setup:test, local_privateai{{/str}}</button>
+    </div>
+    <div class="local-privateai-result" data-region="lpai-result" role="status" aria-live="polite"></div>
+    <div data-region="lpai-servers"></div>
+    <div data-region="lpai-httpfix"{{#blocked}} data-blocked="1"{{/blocked}}></div>
+    <p data-region="lpai-undo"{{^canundo}} hidden{{/canundo}}>
+        {{#str}}httpfix:canundo, local_privateai{{/str}}
+        <button type="button" class="btn btn-link p-0 align-baseline" data-action="lpai-undoserver">{{#str}}httpfix:undo, local_privateai{{/str}}</button>
+    </p>
+    <details class="local-privateai-note">
+        <summary>{{#str}}setup:noserver, local_privateai{{/str}}</summary>
+        <p class="mt-2 mb-0">{{#str}}setup:installhelp, local_privateai{{/str}}</p>
+    </details>
+</div>

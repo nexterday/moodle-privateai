@@ -24,6 +24,9 @@ namespace local_privateai\store;
  * A chunk is a stdClass with the fields of the local_privateai_chunks table. On write, "embedding" holds a float
  * array. Search results carry the chunk fields (without the embedding) plus a "score" field.
  *
+ * A store object works on one generation, that is one build of the index. Only deletions by course, module, person or
+ * source reach every generation, so nothing that was removed comes back when a new build takes over.
+ *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
@@ -73,7 +76,7 @@ interface store_interface {
     public function touch_source(string $sourcetype, int $sourceid, int $time): void;
 
     /**
-     * Delete chunks matching all given conditions.
+     * Delete chunks matching all given conditions, in every generation.
      *
      * @param array $conditions Any of courseid, cmid, userid, sourcetype, sourceid.
      * @return int Number of deleted chunks.
@@ -100,7 +103,7 @@ interface store_interface {
     public function delete_stale_type(string $sourcetype, int $before): int;
 
     /**
-     * Delete every chunk of a course that is linked to a person (privacy requests).
+     * Delete every chunk of a course that is linked to a person (privacy requests), in every generation.
      *
      * @param int $courseid Course id.
      * @return int Number of deleted chunks.
@@ -135,7 +138,33 @@ interface store_interface {
     public function get_user_chunks(int $userid): array;
 
     /**
-     * Delete every chunk.
+     * Newest change of the indexed content of each course that has any.
+     *
+     * @param int[] $courseids Courses, at most a few hundred.
+     * @return int[] Time of the newest chunk by course id; courses without chunks are left out.
      */
-    public function purge(): void;
+    public function course_index_times(array $courseids): array;
+
+    /**
+     * Which of the given sources have chunks.
+     *
+     * @param string $sourcetype Source type.
+     * @param int[] $sourceids Source ids, at most a few hundred.
+     * @return int[] Ids that have chunks.
+     */
+    public function indexed_sources(string $sourcetype, array $sourceids): array;
+
+    /**
+     * Whether this generation holds no chunks.
+     *
+     * @return bool
+     */
+    public function is_empty(): bool;
+
+    /**
+     * Delete whole generations.
+     *
+     * @param int[] $keep Generations that stay.
+     */
+    public function drop_generations_except(array $keep): void;
 }

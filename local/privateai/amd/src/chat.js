@@ -16,7 +16,8 @@
 /**
  * Chat controller shared by the full page assistant and the course drawer.
  *
- * Answers stream over a POST request (server-sent events) and fall back to the local_privateai_ask web service.
+ * Answers stream over a POST request (server-sent events). When the web server holds streamed text back, the browser asks
+ * for the text so far once per second instead. With streaming off, the local_privateai_ask web service is used.
  * Streamed text is shown as plain text and replaced by the server's cleaned HTML when the answer is complete.
  *
  * @module     local_privateai/chat
@@ -31,6 +32,7 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
+import {open, readEvents} from 'local_privateai/sse';
 
 /**
  * Call a web service and return a native promise (core/ajax returns jQuery promises without finally()).
@@ -73,41 +75,22 @@ const loadStrings = async() => {
 };
 
 /**
- * Parse server-sent events from a fetch response body.
+ * Random id for an answer the browser polls.
  *
- * @param {ReadableStream} body Body.
- * @param {Function} onEvent Called with (type, data).
+ * @returns {String}
  */
-const readEvents = async(body, onEvent) => {
-    const reader = body.getReader();
-    const decoder = new TextDecoder();
-    let buffer = '';
-    for (;;) {
-        const {value, done} = await reader.read();
-        if (done) {
-            break;
-        }
-        buffer += decoder.decode(value, {stream: true});
-        let boundary = buffer.indexOf('\n\n');
-        while (boundary !== -1) {
-            const block = buffer.slice(0, boundary);
-            buffer = buffer.slice(boundary + 2);
-            let type = 'message';
-            let data = '';
-            block.split('\n').forEach((line) => {
-                if (line.startsWith('event:')) {
-                    type = line.slice(6).trim();
-                } else if (line.startsWith('data:')) {
-                    data += line.slice(5).trim();
-                }
-            });
-            if (data !== '') {
-                onEvent(type, JSON.parse(data));
-            }
-            boundary = buffer.indexOf('\n\n');
-        }
-    }
-};
+const randomId = () => Array.from(window.crypto.getRandomValues(new Uint8Array(16)),
+    (byte) => byte.toString(16).padStart(2, '0')).join('');
+
+/**
+ * Wait.
+ *
+ * @param {Number} ms Milliseconds.
+ * @returns {Promise}
+ */
+const sleep = (ms) => new Promise((resolve) => {
+    window.setTimeout(resolve, ms);
+});
 
 /**
  * One chat panel.
@@ -271,8 +254,10 @@ class Chat {
         const pending = new Pending('local_privateai/chat:ask');
         const params = Object.assign(this.scope(), extra, {question});
         try {
-            if (this.root.dataset.streaming === '1' && window.fetch && window.ReadableStream) {
+            if (this.root.dataset.streaming === 'live') {
                 await this.stream(params, wrapper, bubble);
+            } else if (this.root.dataset.streaming === 'poll') {
+                await this.poll(params, wrapper, bubble);
             } else {
                 const result = await call('local_privateai_ask', params);
                 bubble.innerHTML = result.answerhtml;
@@ -302,21 +287,13 @@ class Chat {
      * @param {HTMLElement} bubble Bubble.
      */
     async stream(params, wrapper, bubble) {
-        const body = new FormData();
-        body.append('sesskey', Config.sesskey);
-        Object.keys(params).forEach((key) => body.append(key, params[key]));
-        const response = await fetch(Config.wwwroot + '/local/privateai/stream.php', {
-            method: 'POST',
-            body,
-            credentials: 'same-origin',
-            headers: {Accept: 'text/event-stream'},
-        });
-        if (!response.ok || !response.body) {
+        const body = await open(params);
+        if (!body) {
             throw new Error(strings['error:generic']);
         }
         let started = false;
         let failure = null;
-        await readEvents(response.body, (type, data) => {
+        await readEvents(body, (type, data) => {
             if (type === 'sources') {
                 this.showSources(wrapper, data);
             } else if (type === 'tool') {
@@ -324,9 +301,7 @@ class Chat {
             } else if (type === 'token') {
                 if (!started) {
                     started = true;
-                    bubble.textContent = '';
-                    bubble.classList.remove('local-privateai-thinking');
-                    bubble.classList.add('local-privateai-streaming');
+                    this.startWriting(bubble);
                 }
                 bubble.textContent += data;
                 this.scrollDown();
@@ -338,6 +313,64 @@ class Chat {
         });
         if (failure) {
             throw new Error(failure);
+        }
+    }
+
+    /**
+     * Replace "Thinking" when the first words arrive.
+     *
+     * @param {HTMLElement} bubble Bubble.
+     */
+    startWriting(bubble) {
+        bubble.textContent = '';
+        bubble.classList.remove('local-privateai-thinking');
+        bubble.classList.add('local-privateai-streaming');
+    }
+
+    /**
+     * Show an answer by asking for the text so far. The request that writes the answer stays open in the background; if a
+     * proxy ends it early, the answer is still collected here.
+     *
+     * @param {Object} params Parameters.
+     * @param {HTMLElement} wrapper Message wrapper.
+     * @param {HTMLElement} bubble Bubble.
+     */
+    async poll(params, wrapper, bubble) {
+        const pollid = randomId();
+        let closed = false;
+        let last = null;
+        const request = open({...params, pollid}).then((body) => body && readEvents(body, (type, data) => {
+            if (type === 'done') {
+                last = {state: 'done', html: data.html};
+            } else if (type === 'error') {
+                last = {state: 'failed', message: data.message};
+            }
+        })).catch(() => null).then(() => {
+            closed = true;
+            return null;
+        });
+        let failures = 0;
+        for (;;) {
+            await (closed ? sleep(1000) : Promise.race([request, sleep(1000)]));
+            // Also after the request brought the end: this shows the sources and removes the text from the server.
+            const part = await call('local_privateai_stream_poll', {pollid}).catch(() => null);
+            failures = part ? 0 : failures + 1;
+            if (part && part.sources.length) {
+                this.showSources(wrapper, part.sources);
+            }
+            const end = last || (part && ['done', 'failed'].includes(part.state) ? part : null);
+            if (end && end.state === 'done') {
+                bubble.innerHTML = end.html;
+                return;
+            }
+            if (end || failures > 3 || (closed && part && part.state === 'waiting')) {
+                throw new Error((end && end.message) || strings['error:generic']);
+            }
+            if (part && part.text) {
+                this.startWriting(bubble);
+                bubble.textContent = part.text;
+                this.scrollDown();
+            }
         }
     }
 

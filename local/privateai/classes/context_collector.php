@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace local_privateai;
 
+use local_privateai\local\tracer;
 use local_privateai\store\store_interface;
 
 /**
@@ -110,7 +111,7 @@ class context_collector {
      */
     public function embed_query(string $query): array {
         $cache = \cache::make('local_privateai', 'queryembeddings');
-        $key = sha1(config::embed_model() . "\n" . $query);
+        $key = sha1(($this->client->get_model('embed') ?: config::embed_model()) . "\n" . $query);
         $vector = $cache->get($key);
         if (!is_array($vector)) {
             $vector = $this->client->embed([$query])[0];
@@ -139,7 +140,9 @@ class context_collector {
         // Over-fetch so access filtering still leaves enough results.
         $hits = $this->store->search($vector, $query, $courseids, $cmid, $limit * 3);
         $visible = $this->filter_visible($hits, $userid);
-        return array_slice($visible, 0, $limit);
+        $chunks = array_slice($visible, 0, $limit);
+        tracer::note(['found' => count($hits), 'allowed' => count($visible), 'used' => count($chunks)]);
+        return $chunks;
     }
 
     /**

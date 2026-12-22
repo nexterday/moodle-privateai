@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/index_build
+
+    Progress of a new search index. The page keeps it up to date, see local_privateai/models.
+
+    Context variables required for this template:
+    * active - Whether a new index is being prepared.
+    * failed - Whether the last build failed.
+    * percent, title, message - Progress.
+
+    Example context (json):
+    {"active": true, "failed": false, "percent": 40, "title": "New search index for bge-m3", "message": "12 of 30 courses"}
+}}
+{{#active}}
+<section class="local-privateai-build" data-region="lpai-build" aria-label="{{title}}">
+    <div class="local-privateai-build-head">
+        <strong>{{title}}</strong>
+        <button type="button" class="btn btn-sm btn-outline-secondary" data-modelaction="cancelbuild">{{#str}}build:cancel, local_privateai{{/str}}</button>
+    </div>
+    <div class="local-privateai-progress" role="progressbar" aria-label="{{title}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent}}">
+        <div class="local-privateai-bar" style="width: {{percent}}%"></div>
+    </div>
+    <div class="small" data-region="lpai-message">{{message}}</div>
+    <p class="small local-privateai-muted mb-0">{{#str}}build:about, local_privateai{{/str}}</p>
+</section>
+{{/active}}
+{{#failed}}
+<div class="alert alert-danger d-flex align-items-center justify-content-between flex-wrap" role="alert">
+    <span><strong>{{title}}</strong> {{message}}</span>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-modelaction="cancelbuild">{{#str}}build:dismiss, local_privateai{{/str}}</button>
+</div>
+{{/failed}}

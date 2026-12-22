@@ -1,0 +1,53 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/settings_studio_review
+
+    Body of the dialog that lists every change before it is saved.
+
+    Context variables required for this template:
+    * changes - List of {name, label, serious, acknowledge, affects, before, after}, serious ones first.
+
+    Example context (json):
+    {
+        "changes": [{"name": "scrubber", "label": "Privacy filter", "serious": true, "acknowledge": true,
+            "affects": "When off, names reach the AI model unchanged.", "before": "On", "after": "Off"}]
+    }
+}}
+<div class="local-privateai local-privateai-studio-review">
+    <p>{{#str}}studio:reviewintro, local_privateai{{/str}}</p>
+    <div class="alert alert-danger" role="alert" data-region="lpai-studio-saveerror" hidden></div>
+    <ul class="list-unstyled">
+        {{#changes}}
+        <li class="local-privateai-studio-change{{#serious}} local-privateai-studio-change-serious{{/serious}}">
+            <strong>{{label}}</strong>
+            {{#serious}}<span class="badge text-bg-danger">{{#str}}studio:risk_serious, local_privateai{{/str}}</span>{{/serious}}
+            <dl>
+                <div><dt>{{#str}}studio:value_before, local_privateai{{/str}}</dt> <dd>{{before}}</dd></div>
+                <div><dt>{{#str}}studio:value_after, local_privateai{{/str}}</dt> <dd>{{after}}</dd></div>
+            </dl>
+            {{#affects}}<p class="mb-1" id="lpai-studio-affects-{{name}}">{{affects}}</p>{{/affects}}
+            {{#acknowledge}}
+            <div class="form-check">
+                <input type="checkbox" class="form-check-input" id="lpai-studio-ack-{{name}}" data-acknowledge="{{name}}" aria-describedby="lpai-studio-affects-{{name}}">
+                <label class="form-check-label" for="lpai-studio-ack-{{name}}">{{#str}}studio:acknowledge, local_privateai{{/str}}<span class="visually-hidden">: {{label}}</span></label>
+            </div>
+            {{/acknowledge}}
+        </li>
+        {{/changes}}
+    </ul>
+</div>

@@ -21,6 +21,11 @@ namespace local_privateai;
 use local_privateai\backend\factory;
 use local_privateai\local\clients;
 use local_privateai\local\context_settings;
+use local_privateai\local\ocr;
+use local_privateai\local\policy;
+use local_privateai\local\schedule_guard;
+use local_privateai\local\scrubber;
+use local_privateai\local\tracer;
 
 /**
  * Public service facade for other plugins. This is the supported integration contract.
@@ -41,7 +46,7 @@ use local_privateai\local\context_settings;
  */
 final class api {
     /** @var string Version of this integration contract. */
-    public const VERSION = '1.0.0';
+    public const VERSION = '1.7.0';
 
     /** @var int Job status: queued. */
     public const JOB_QUEUED = 0;
@@ -74,7 +79,9 @@ final class api {
             'available' => self::is_available(),
             'local' => $chat->is_local() && factory::for_purpose('embed')->is_local() && $vision->is_local(),
             'features' => array_values(array_filter([
-                'query', 'stream', 'search', 'embed', 'complete', 'chat', 'complete_structured', 'jobs', 'tools',
+                'query', 'stream', 'search', 'embed', 'complete', 'chat', 'complete_structured', 'jobs', 'tools', 'policy',
+                'trace', 'scrub', 'nightshift',
+                ocr::is_available() ? 'ocr' : null,
                 $vision->get_model('vision') !== '' ? 'vision' : null,
             ])),
             'models' => ['chat' => $chat->get_model('chat'), 'embed' => factory::for_purpose('embed')->get_model('embed'),
@@ -94,6 +101,20 @@ final class api {
     }
 
     /**
+     * Whether the site-wide breakers let AI answer a user right now. Use it to hide or replace your AI controls; calls
+     * are refused with the same message in any case.
+     *
+     * @param \context|null $context Where the request would happen, null for no particular place.
+     * @param int|null $userid User, defaults to the current user. 0 for automatic work.
+     * @return array Keys: resting (bool), breaker (pause, lockdown or empty), message (for the user), until (timestamp,
+     *               0 when unknown), groundedonly (bool).
+     */
+    public static function get_policy_state(?\context $context = null, ?int $userid = null): array {
+        global $USER;
+        return policy::get_state($userid ?? (isloggedin() ? (int)$USER->id : 0), $context);
+    }
+
+    /**
      * Effective teacher settings in a context (tone, language, guardrails, custom instructions).
      *
      * @param \context $context Context.
@@ -108,8 +129,8 @@ final class api {
      *
      * @param string $question Question.
      * @param array $options Keys: userid, courseid, cmid, contextid, mode (tutor, socratic, checkpoint, coach),
-     *                       prompt, remember, component.
-     * @return array Keys: answer, sources, messageid, mode.
+     *                       prompt, remember, component, trace (true adds the X-ray id of the request to the result).
+     * @return array Keys: answer, sources, messageid, mode, and traceid when asked for.
      */
     public static function query(string $question, array $options = []): array {
         return (new assistant())->answer($question, $options);
@@ -131,21 +152,34 @@ final class api {
      * Search the index as a user, with access checks.
      *
      * @param string $query Query.
-     * @param array $options Keys: userid, courseid, cmid, limit.
+     * @param array $options Keys: userid, courseid, cmid, limit, component.
      * @return array List of label, url, text, score, courseid, cmid.
      */
     public static function search(string $query, array $options = []): array {
         global $USER;
         self::require_available();
         $userid = (int)($options['userid'] ?? $USER->id);
-        $collector = new context_collector(null, factory::for_purpose('embed'));
-        $chunks = $collector->collect(
+        $context = assistant::settings_context(assistant::normalise($query, $options));
+        $component = (string)($options['component'] ?? 'local_privateai');
+        $chunks = tracer::run($component, 'search', $userid, $context, function (tracer $trace) use (
             $query,
+            $options,
             $userid,
-            (int)($options['courseid'] ?? 0),
-            (int)($options['cmid'] ?? 0),
-            min(50, max(1, (int)($options['limit'] ?? 10)))
-        );
+            $context
+        ): array {
+            $trace->span('breakers', fn() => policy::require_open($userid, $context));
+            return $trace->span('retrieve', function () use ($query, $options, $userid): array {
+                $chunks = (new context_collector(null, factory::for_purpose('embed')))->collect(
+                    $query,
+                    $userid,
+                    (int)($options['courseid'] ?? 0),
+                    (int)($options['cmid'] ?? 0),
+                    min(50, max(1, (int)($options['limit'] ?? 10)))
+                );
+                tracer::note([], $chunks ? null : tracer::EMPTY);
+                return $chunks;
+            });
+        });
         return array_map(fn($c) => ['label' => $c->sourcelabel, 'url' => $c->url, 'text' => $c->chunktext,
             'score' => (float)$c->score, 'courseid' => (int)$c->courseid, 'cmid' => (int)$c->cmid], $chunks);
     }
@@ -165,8 +199,9 @@ final class api {
      * Chat completion with your own messages (no retrieval). Teacher settings are added when a context is given.
      *
      * @param array $messages Messages, see backend\backend_interface.
-     * @param array $options Keys: component, userid, context, tools, format, temperature.
-     * @return array Keys: content, tool_calls, model, prompttokens, completiontokens.
+     * @param array $options Keys: component, userid, context, tools, format, temperature, trace (true adds the X-ray id of the
+     *                       request to the result).
+     * @return array Keys: content, tool_calls, model, prompttokens, completiontokens, and traceid when asked for.
      */
     public static function chat(array $messages, array $options = []): array {
         if (!empty($options['context']) && $options['context'] instanceof \context) {
@@ -175,8 +210,11 @@ final class api {
                 array_unshift($messages, ['role' => 'system', 'content' => "Teacher instructions:\n" . $settings['instructions']]);
             }
         }
+        if (policy::is_grounded_only()) {
+            array_unshift($messages, ['role' => 'system', 'content' => prompt_builder::GROUNDED_ONLY]);
+        }
         $chatoptions = array_intersect_key($options, array_flip(['tools', 'format', 'temperature']));
-        return self::call('chat', $options, fn($backend) => $backend->chat($messages, $chatoptions));
+        return self::call('chat', $options, fn($backend, array $scrubbed) => $backend->chat($scrubbed, $chatoptions), $messages);
     }
 
     /**
@@ -212,13 +250,23 @@ final class api {
         $messages[] = ['role' => 'user', 'content' => $prompt . "\n\nRespond with JSON only."];
         $options['format'] = $schema;
         $options['temperature'] = $options['temperature'] ?? 0.1;
-        $content = (string)self::chat($messages, $options + ['purpose' => 'structured'])['content'];
-        $content = trim(preg_replace('/^\x60{3}(?:json)?\s*|\s*\x60{3}$/', '', trim($content)) ?? $content);
-        $data = json_decode($content, true);
-        if (!is_array($data)) {
-            throw new \moodle_exception('error:structured', 'local_privateai');
-        }
-        return $data;
+        $options += ['purpose' => 'structured'];
+        self::require_available();
+        [$component, $userid, $context] = self::caller($options);
+        return tracer::run($component, $options['purpose'], $userid, $context, function (tracer $trace) use (
+            $messages,
+            $options
+        ): array {
+            $content = (string)self::chat($messages, $options)['content'];
+            return $trace->span('validate', function () use ($content): array {
+                $content = trim(preg_replace('/^\x60{3}(?:json)?\s*|\s*\x60{3}$/', '', trim($content)) ?? $content);
+                $data = json_decode($content, true);
+                if (!is_array($data)) {
+                    throw new \moodle_exception('error:structured', 'local_privateai');
+                }
+                return $data;
+            });
+        });
     }
 
     /**
@@ -240,14 +288,17 @@ final class api {
     }
 
     /**
-     * Queue a background job. Built-in job types: complete, complete_structured, vision_analyze, reindex_course.
-     * Register more with the register_extensions hook.
+     * Queue a background job. Jobs wait while a breaker keeps AI from answering and run afterwards. Built-in job types:
+     * complete, complete_structured, vision_analyze, reindex_course.
+     * Register more with the register_extensions hook. Name heavy work with the option "heavy" so it waits for
+     * Night-Shift when the site uses it.
      *
      * @param string $component Calling component.
      * @param string $jobtype Job type.
      * @param array $payload Job input (JSON serialisable).
      * @param \context|null $context Context, defaults to system.
-     * @param array $options Keys: userid (default current user), notify (send a notification when finished).
+     * @param array $options Keys: userid (default current user), notify (send a notification when finished), heavy (kind of
+     *                       heavy work, see local\schedule_guard::KINDS, for example grading or video).
      * @return int Job id.
      */
     public static function enqueue_job(
@@ -266,6 +317,12 @@ final class api {
         }
         $context = $context ?? \context_system::instance();
         $payload['_notify'] = !empty($options['notify']);
+        if (!empty($options['heavy'])) {
+            if (!in_array($options['heavy'], schedule_guard::KINDS, true)) {
+                throw new \coding_exception('Unknown kind of heavy work: ' . $options['heavy']);
+            }
+            $payload['_heavy'] = (string)$options['heavy'];
+        }
         $now = time();
         $jobid = (int)$DB->insert_record('local_privateai_jobs', (object)[
             'component' => $component,
@@ -308,54 +365,109 @@ final class api {
     }
 
     /**
-     * Run a backend call with availability checks, quotas and usage logging.
+     * Run a backend call with availability checks, quotas, usage logging and a trace. Chat messages pass the scrubber:
+     * personal details are replaced before the call and put back in the result.
      *
      * @param string $purpose chat, embed or vision.
-     * @param array $options Options with component, userid, context.
-     * @param callable $call Receives the backend and returns the result array.
+     * @param array $options Options with component, userid, context, trace.
+     * @param callable $call Receives the backend and the scrubbed messages, and returns the result array.
+     * @param array $messages Chat messages, empty for other purposes.
      * @return array
      */
-    private static function call(string $purpose, array $options, callable $call): array {
-        global $USER;
+    private static function call(string $purpose, array $options, callable $call, array $messages = []): array {
         self::require_available();
-        $component = (string)($options['component'] ?? 'local_privateai');
-        $userid = (int)($options['userid'] ?? (isloggedin() ? $USER->id : 0));
-        $context = ($options['context'] ?? null) instanceof \context ? $options['context'] : null;
-        if ($context && $context->get_course_context(false) && !context_settings::is_available($context)) {
-            throw new \moodle_exception('error:notavailablehere', 'local_privateai');
-        }
-        clients::require_allowed($component, $userid);
-        $backend = factory::for_purpose($purpose, $component);
-        $start = microtime(true);
+        [$component, $userid, $context] = self::caller($options);
         $logpurpose = (string)($options['purpose'] ?? $purpose);
-        try {
-            $result = $call($backend);
-        } catch (\Throwable $e) {
-            clients::log(
-                $component,
-                $logpurpose,
-                $userid,
-                $context ? (int)$context->id : 0,
-                $backend->get_id(),
-                $backend->get_model($purpose),
-                [],
-                $start,
-                false
-            );
-            throw $e;
-        }
-        clients::log(
-            $component,
+        return tracer::run($component, $logpurpose, $userid, $context, function (tracer $trace) use (
+            $purpose,
             $logpurpose,
+            $options,
+            $component,
             $userid,
-            $context ? (int)$context->id : 0,
-            $backend->get_id(),
-            $backend->get_model($purpose),
-            $result,
-            $start,
-            true
-        );
+            $context,
+            $call,
+            $messages
+        ): array {
+            $trace->span('breakers', fn() => policy::require_open($userid, $context));
+            $trace->span('access', function () use ($component, $userid, $context): void {
+                if ($context && $context->get_course_context(false) && !context_settings::is_available($context)) {
+                    throw new \moodle_exception('error:notavailablehere', 'local_privateai');
+                }
+                clients::require_allowed($component, $userid);
+            });
+            $scrubber = $messages && scrubber::is_enabled() ? $trace->span('scrub', function () use (
+                &$messages,
+                $userid,
+                $context
+            ): scrubber {
+                $scrubber = scrubber::for_request($userid, $context);
+                $messages = $scrubber->scrub_messages($messages);
+                tracer::note(['scrubbed' => $scrubber->replaced()]);
+                return $scrubber;
+            }) : null;
+            $backend = factory::for_purpose($purpose, $component);
+            $start = microtime(true);
+            $result = [];
+            $success = false;
+            try {
+                $result = $trace->span('infer', function () use ($call, $backend, $messages): array {
+                    $result = $call($backend, $messages);
+                    tracer::note($result);
+                    return $result;
+                });
+                $success = true;
+                if ($scrubber && $scrubber->replaced()) {
+                    $result = $trace->span('restore', fn(): array => self::restore($scrubber, $result));
+                }
+            } finally {
+                clients::log(
+                    $component,
+                    $logpurpose,
+                    $userid,
+                    $context ? (int)$context->id : 0,
+                    $backend->get_id(),
+                    $backend->get_model($purpose),
+                    $result,
+                    $start,
+                    $success
+                );
+            }
+            return empty($options['trace']) ? $result : $result + ['traceid' => $trace->id];
+        });
+    }
+
+    /**
+     * Put personal details back into a chat result.
+     *
+     * @param scrubber $scrubber Scrubber of the request.
+     * @param array $result Result with content and tool calls.
+     * @return array
+     */
+    private static function restore(scrubber $scrubber, array $result): array {
+        $before = $scrubber->restored();
+        if (isset($result['content']) && is_string($result['content'])) {
+            $result['content'] = $scrubber->restore($result['content']);
+        }
+        if (!empty($result['tool_calls']) && is_array($result['tool_calls'])) {
+            $result['tool_calls'] = $scrubber->restore_value($result['tool_calls']);
+        }
+        tracer::note(['restored' => $scrubber->restored() - $before]);
         return $result;
+    }
+
+    /**
+     * Who makes a call, for whom and where.
+     *
+     * @param array $options Options with component, userid, context.
+     * @return array Component, user id (0 for automatic work) and context or null.
+     */
+    private static function caller(array $options): array {
+        global $USER;
+        return [
+            (string)($options['component'] ?? 'local_privateai'),
+            (int)($options['userid'] ?? (isloggedin() ? $USER->id : 0)),
+            ($options['context'] ?? null) instanceof \context ? $options['context'] : null,
+        ];
     }
 
     /**

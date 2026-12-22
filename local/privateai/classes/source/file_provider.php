@@ -20,9 +20,13 @@ namespace local_privateai\source;
 
 use local_privateai\config;
 use local_privateai\local\extractor;
+use local_privateai\local\ocr;
 
 /**
  * Indexes files of File and Folder activities (PDF, Word, PowerPoint, OpenDocument, text, Markdown, CSV and HTML).
+ *
+ * Files without a text layer, such as scans and photographed worksheets, use the text that text recognition found. A
+ * file it has not read yet is queued for it and indexed once its text is there.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -56,10 +60,14 @@ class file_provider implements provider_interface {
         $files = $fs->get_area_files($cm->context->id, 'mod_' . $cm->modname, 'content', false, 'sortorder DESC, id ASC', false);
         $maxbytes = (int)config::get('maxfilesize', 20) * 1024 * 1024;
         foreach ($files as $file) {
-            if ($file->get_filesize() > $maxbytes || !extractor::supports($file->get_filename(), $file->get_mimetype())) {
+            if ($file->get_filesize() > $maxbytes) {
                 continue;
             }
-            $text = extractor::extract($file);
+            $readable = extractor::supports($file->get_filename(), $file->get_mimetype());
+            $text = $readable ? extractor::extract($file) : '';
+            if (trim($text) === '' && ($readable || ocr::supports($file))) {
+                $text = (string)ocr::text_for($file);
+            }
             if (trim($text) === '') {
                 continue;
             }

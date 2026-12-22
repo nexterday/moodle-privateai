@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/models
+
+    Model Manager. The list is loaded again after every change, the rest of the page stays.
+
+    Context variables required for this template:
+    * contextid, connectionid - For loading the list again.
+    * servers - List of {name, url, current}, hasservers when there is more than one.
+    * list - Context of local_privateai/models_list.
+
+    Example context (json):
+    {
+        "contextid": 1, "connectionid": 0, "hasservers": true,
+        "servers": [{"name": "Main AI server", "url": "#", "current": true}, {"name": "GPU server", "url": "#", "current": false}],
+        "list": {"error": "", "build": {"active": false, "failed": false}, "hasoperations": false, "operations": [],
+            "hasinstalled": false, "installed": [], "groups": []}
+    }
+}}
+<div class="local-privateai local-privateai-models" data-region="lpai-modelmanager" data-contextid="{{contextid}}" data-connectionid="{{connectionid}}">
+    <p>{{#str}}models:intro, local_privateai{{/str}}</p>
+    {{#hasservers}}
+    <nav aria-label="{{#str}}models:servers, local_privateai{{/str}}">
+        <ul class="nav nav-tabs mb-3">
+            {{#servers}}
+            <li class="nav-item"><a class="nav-link{{#current}} active{{/current}}" href="{{url}}"{{#current}} aria-current="page"{{/current}}>{{name}}</a></li>
+            {{/servers}}
+        </ul>
+    </nav>
+    {{/hasservers}}
+    <div class="local-privateai-result" data-region="lpai-modelresult" role="status" aria-live="polite"></div>
+    <div data-region="lpai-modellist" tabindex="-1">
+        {{#list}}{{> local_privateai/models_list }}{{/list}}
+    </div>
+    <form class="local-privateai-byname" data-region="lpai-byname">
+        <h3 class="h4">{{#str}}models:byname, local_privateai{{/str}}</h3>
+        <p class="small">{{#str}}models:byname_desc, local_privateai{{/str}}</p>
+        <div class="local-privateai-tools">
+            <label class="visually-hidden" for="lpai-modelname">{{#str}}models:name, local_privateai{{/str}}</label>
+            <input type="text" id="lpai-modelname" name="model" class="form-control w-auto" maxlength="100" required placeholder="gemma3:4b" autocomplete="off" spellcheck="false">
+            <button type="submit" class="btn btn-secondary">{{#str}}models:download, local_privateai{{/str}}</button>
+        </div>
+    </form>
+</div>

@@ -57,6 +57,12 @@ final class provider_test extends \advanced_testcase {
             $this->assertNotEmpty($response->get_response_data()['generatedcontent'], $name);
         }
         $this->assertSame(3, $DB->count_records('local_privateai_usage', ['component' => 'aiprovider_privateai']));
+        // A breaker stops core AI actions with the message for learners.
+        \local_privateai\local\policy::set('pause', true);
+        $action = new \core_ai\aiactions\explain_text(contextid: $context->id, userid: (int)$user->id, prompttext: 'Median?');
+        $response = (new process_explain_text($instance, $action))->process();
+        $this->assertFalse($response->get_success());
+        $this->assertSame(\local_privateai\api::get_policy_state($context)['message'], $response->get_errormessage());
         $this->assertNotEmpty(provider::get_action_setting_defaults(\core_ai\aiactions\summarise_text::class)['systeminstruction']);
     }
 }

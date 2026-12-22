@@ -52,6 +52,9 @@ Example:
 if (!\local_privateai\config::is_enabled()) {
     cli_error(get_string('error:disabled', 'local_privateai'));
 }
+if (\local_privateai\local\policy::is_paused()) {
+    cli_error('All AI is paused. Switch the pause off on the page "Safety controls" of Private AI, then try again.');
+}
 core_php_time_limit::raise();
 raise_memory_limit(MEMORY_HUGE);
 $log = fn(string $line) => mtrace($line);

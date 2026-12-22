@@ -1,0 +1,120 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/models_list
+
+    Downloads, installed models and suggestions for one AI server.
+
+    Context variables required for this template:
+    * error - Why the server cannot be used, empty when it answers.
+    * build - Context of local_privateai/index_build.
+    * operations, hasoperations - Downloads: {id, model, active, failed, percent, message}.
+    * installed, hasinstalled - Models on the server: {name, size, uses, choices, removable}.
+    * groups - Suggestions by purpose: {title, about, hasmodels, models}.
+
+    Example context (json):
+    {
+        "error": "", "build": {"active": false, "failed": false},
+        "hasoperations": true,
+        "operations": [{"id": 3, "model": "bge-m3", "active": true, "failed": false, "percent": 40, "message": "480 MB of 1.2 GB"}],
+        "hasinstalled": true,
+        "installed": [{"name": "qwen2.5:7b", "size": "4.7 GB", "uses": ["Answers"], "removable": false,
+            "choices": [{"purpose": "chat", "name": "qwen2.5:7b", "label": "Use for answers"}]}],
+        "groups": [{"title": "Search", "about": "Finds the material for an answer.", "hasmodels": true, "models": [{
+            "name": "bge-m3", "about": "Finds material in many languages.", "size": "1.2 GB", "memory": "8 GB of memory",
+            "licence": "MIT", "tags": ["Many languages"],
+            "recommended": true, "toolarge": false}]}]
+    }
+}}
+{{#build}}{{> local_privateai/index_build }}{{/build}}
+{{#hasoperations}}
+<h3 class="h4">{{#str}}models:downloads, local_privateai{{/str}}</h3>
+<ul class="local-privateai-operations">
+    {{#operations}}
+    <li data-operation="{{id}}">
+        <div class="local-privateai-build-head">
+            <strong>{{model}}</strong>
+            {{#active}}<button type="button" class="btn btn-sm btn-outline-secondary" data-modelaction="cancel" data-id="{{id}}" aria-label="{{#str}}models:canceldownload, local_privateai, {{model}}{{/str}}">{{#str}}cancel{{/str}}</button>{{/active}}
+        </div>
+        {{#active}}
+        <div class="local-privateai-progress" role="progressbar" aria-label="{{model}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent}}">
+            <div class="local-privateai-bar" style="width: {{percent}}%"></div>
+        </div>
+        {{/active}}
+        <div class="small{{#failed}} text-danger{{/failed}}" data-region="lpai-message">{{message}}</div>
+    </li>
+    {{/operations}}
+</ul>
+{{/hasoperations}}
+{{#error}}<div class="alert alert-danger">{{error}}</div>{{/error}}
+{{^error}}
+<h3 class="h4">{{#str}}models:installed, local_privateai{{/str}}</h3>
+{{^hasinstalled}}<p>{{#str}}models:none, local_privateai{{/str}}</p>{{/hasinstalled}}
+{{#hasinstalled}}
+<div class="table-responsive">
+    <table class="table generaltable">
+        <thead><tr>
+            <th scope="col">{{#str}}models:name, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}models:size, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}models:usedfor, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}actions{{/str}}</th>
+        </tr></thead>
+        <tbody>
+        {{#installed}}
+        <tr>
+            <th scope="row">{{name}}{{#about}}<div class="small fw-normal text-body-secondary">{{about}}</div>{{/about}}</th>
+            <td class="text-nowrap">{{size}}</td>
+            <td>{{#uses}}<span class="badge text-bg-primary">{{.}}</span> {{/uses}}</td>
+            <td>
+                <div class="local-privateai-modelactions">
+                    {{#choices}}<button type="button" class="btn btn-sm btn-secondary" data-modelaction="use" data-model="{{name}}" data-purpose="{{purpose}}" aria-label="{{label}}: {{name}}">{{label}}</button>{{/choices}}
+                    {{#removable}}<button type="button" class="btn btn-sm btn-outline-danger" data-modelaction="delete" data-model="{{name}}" aria-label="{{#str}}models:removename, local_privateai, {{name}}{{/str}}">{{#str}}remove{{/str}}</button>{{/removable}}
+                    {{^removable}}<span class="small local-privateai-muted">{{#str}}models:inuse, local_privateai{{/str}}</span>{{/removable}}
+                </div>
+            </td>
+        </tr>
+        {{/installed}}
+        </tbody>
+    </table>
+</div>
+{{/hasinstalled}}
+{{#groups}}
+{{#hasmodels}}
+<h3 class="h4 mt-4">{{title}}</h3>
+<p>{{about}}</p>
+<ul class="local-privateai-catalogue">
+    {{#models}}
+    <li class="local-privateai-model{{#recommended}} local-privateai-model-recommended{{/recommended}}">
+        <strong>{{name}}</strong>
+        {{#about}}<p class="mb-0">{{about}}</p>{{/about}}
+        <div>
+            {{#recommended}}<span class="badge text-bg-success">{{#str}}models:recommended, local_privateai{{/str}}</span>{{/recommended}}
+            {{#toolarge}}<span class="badge text-bg-warning">{{#str}}models:toolarge, local_privateai{{/str}}</span>{{/toolarge}}
+            {{#tags}}<span class="badge text-bg-secondary">{{.}}</span> {{/tags}}
+        </div>
+        <dl class="small">
+            <div><dt>{{#str}}models:size, local_privateai{{/str}}</dt> <dd>{{size}}</dd></div>
+            <div><dt>{{#str}}models:needs, local_privateai{{/str}}</dt> <dd>{{memory}}</dd></div>
+            <div><dt>{{#str}}models:licence, local_privateai{{/str}}</dt> <dd>{{licence}}</dd></div>
+        </dl>
+        <button type="button" class="btn btn-sm btn-secondary" data-modelaction="pull" data-model="{{name}}" aria-label="{{#str}}models:downloadname, local_privateai, {{name}}{{/str}}">{{#str}}models:download, local_privateai{{/str}}</button>
+    </li>
+    {{/models}}
+</ul>
+{{/hasmodels}}
+{{/groups}}
+{{/error}}

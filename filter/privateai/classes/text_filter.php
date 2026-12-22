@@ -133,6 +133,7 @@ class text_filter extends \core_filters\text_filter {
             'mode' => $ischeckpoint ? 'checkpoint' : $attrs['mode'],
             'prompt' => $attrs['prompt'],
             'checkpoint' => $ischeckpoint,
+            'resting' => \local_privateai\api::get_policy_state($this->context)['message'],
             'label' => $attrs['label'] !== '' ? $attrs['label']
                 : get_string($ischeckpoint ? 'checkanswer' : 'askbutton', 'filter_privateai'),
         ]);

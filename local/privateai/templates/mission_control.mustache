@@ -1,0 +1,130 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/mission_control
+
+    Mission Control: the next recommended action, live topology, breaker deck, gap radar, health and index.
+
+    Context variables required for this template:
+    * contextid - System context, for the fragments.
+    * next - {text, label, url, status}.
+    * topology - Context of local_privateai/mission_topology.
+    * cards - List of local_privateai/breaker_card contexts.
+    * canmanage - Whether the gap radar, health and index are shown.
+    * enabled, hasgaps, gaps - Context of local_privateai/mission_gaps.
+    * checks - List of {name, status, ok, message, fix}.
+    * usage - {stats: [{label, value}], breakdown: [{type, count, percent}], hasbreakdown}.
+    * lastrun, backend, host, sesskey, actionurl, bundleurl - Details and form targets.
+
+    Example context (json):
+    {
+        "contextid": 1,
+        "next": {"text": "Everything works.", "label": "", "url": "", "status": "ok"},
+        "topology": {"window": 60, "stages": [], "hasservers": false, "servers": [], "nodes": []},
+        "cards": [], "canmanage": true, "enabled": true, "hasgaps": false, "gaps": [],
+        "checks": [{"name": "AI server", "status": "ok", "ok": true, "message": "Reachable in 12 ms", "fix": ""}],
+        "usage": {"stats": [{"label": "Indexed passages", "value": 15230}], "breakdown": [], "hasbreakdown": false},
+        "lastrun": "", "backend": "Moodle database", "host": "moodle-cron-01", "sesskey": "x", "actionurl": "#",
+        "bundleurl": "#"
+    }
+}}
+<div class="local-privateai local-privateai-mc" data-region="lpai-mc" data-contextid="{{contextid}}">
+    {{#next}}
+    <div class="local-privateai-nextaction local-privateai-nextaction-{{status}}" role="status">
+        <div>
+            <span class="local-privateai-nextaction-kicker">{{#str}}mc:nextaction, local_privateai{{/str}}</span>
+            <span>{{text}}</span>
+        </div>
+        {{#label}}<a class="btn btn-primary" href="{{url}}">{{label}}</a>{{/label}}
+    </div>
+    {{/next}}
+
+    <section class="local-privateai-mc-section" id="lpai-mc-topology" aria-labelledby="lpai-mc-topology-heading">
+        <h3 class="h4" id="lpai-mc-topology-heading">{{#str}}mc:livetopology, local_privateai{{/str}}</h3>
+        <p class="text-body-secondary small">{{#str}}mc:topology_about, local_privateai{{/str}}</p>
+        <div data-region="lpai-mc-topology">{{#topology}}{{> local_privateai/mission_topology }}{{/topology}}</div>
+    </section>
+
+    <section class="local-privateai-mc-section" id="lpai-mc-breakers" aria-labelledby="lpai-mc-breakers-heading">
+        <h3 class="h4" id="lpai-mc-breakers-heading">{{#str}}mc:breakerdeck, local_privateai{{/str}}</h3>
+        <p class="text-body-secondary small">{{#str}}breakers:intro, local_privateai{{/str}}</p>
+        <div class="local-privateai-deck">
+            {{#cards}}{{> local_privateai/breaker_card }}{{/cards}}
+        </div>
+    </section>
+
+    {{#canmanage}}
+    <section class="local-privateai-mc-section" id="lpai-mc-gaps" aria-labelledby="lpai-mc-gaps-heading">
+        <h3 class="h4" id="lpai-mc-gaps-heading">{{#str}}mc:gapradar, local_privateai{{/str}}</h3>
+        <p class="text-body-secondary small">{{#str}}mc:gapradar_about, local_privateai{{/str}}</p>
+        <div class="local-privateai-result" data-region="lpai-gapresult" role="status" aria-live="polite"></div>
+        <div data-region="lpai-mc-gaps">{{> local_privateai/mission_gaps }}</div>
+    </section>
+
+    <section class="local-privateai-mc-section" id="lpai-mc-health" aria-labelledby="lpai-mc-health-heading">
+        <h3 class="h4" id="lpai-mc-health-heading">{{#str}}dashboard:checks, local_privateai{{/str}}</h3>
+        <div class="mb-3">
+            {{#checks}}
+            <div class="local-privateai-check">
+                <span class="local-privateai-dot local-privateai-dot-{{status}}" aria-hidden="true"></span>
+                <div>
+                    <strong>{{name}}</strong>
+                    <span class="visually-hidden">{{status}}</span>
+                    <div>{{message}}</div>
+                    {{#fix}}<div class="small mt-1"><strong>{{#str}}dashboard:howtofix, local_privateai{{/str}}</strong> {{fix}}</div>{{/fix}}
+                </div>
+            </div>
+            {{/checks}}
+        </div>
+        <form method="post" action="{{bundleurl}}" class="local-privateai-actions">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" name="action" value="bundle" class="btn btn-secondary">{{#str}}bundle:download, local_privateai{{/str}}</button>
+            <span class="small text-body-secondary">{{#str}}bundle:intro, local_privateai{{/str}}</span>
+        </form>
+    </section>
+
+    <details class="local-privateai-mc-section" id="lpai-mc-index">
+        <summary class="h4">{{#str}}dashboard:index, local_privateai{{/str}}</summary>
+        {{#usage}}
+        <div class="local-privateai-stats mt-3">
+            {{#stats}}
+            <div class="local-privateai-stat"><span class="local-privateai-stat-value">{{value}}</span>{{label}}</div>
+            {{/stats}}
+        </div>
+        <p>{{#str}}dashboard:backendis, local_privateai{{/str}}: {{backend}}. {{lastrun}}</p>
+        {{#hasbreakdown}}
+        <table class="table table-sm generaltable">
+            <thead><tr><th scope="col">{{#str}}dashboard:sourcetype, local_privateai{{/str}}</th><th scope="col">{{#str}}dashboard:chunks, local_privateai{{/str}}</th><th scope="col"><span class="visually-hidden">%</span></th></tr></thead>
+            <tbody>
+            {{#breakdown}}
+            <tr><td>{{type}}</td><td>{{count}}</td><td class="w-50"><div class="local-privateai-bar" style="width: {{percent}}%"></div></td></tr>
+            {{/breakdown}}
+            </tbody>
+        </table>
+        {{/hasbreakdown}}
+        {{^hasbreakdown}}<p>{{#str}}dashboard:empty, local_privateai{{/str}}</p>{{/hasbreakdown}}
+        {{/usage}}
+        <form method="post" action="{{actionurl}}" class="local-privateai-actions mb-3">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" name="action" value="indexnow" class="btn btn-primary">{{#str}}dashboard:indexnow, local_privateai{{/str}}</button>
+            <button type="submit" name="action" value="rebuild" class="btn btn-outline-danger">{{#str}}dashboard:rebuild, local_privateai{{/str}}</button>
+            <button type="submit" name="action" value="purgecache" class="btn btn-outline-secondary">{{#str}}dashboard:purgecache, local_privateai{{/str}}</button>
+        </form>
+        <p class="small">{{#str}}dashboard:host, local_privateai{{/str}}: {{host}}</p>
+    </details>
+    {{/canmanage}}
+</div>

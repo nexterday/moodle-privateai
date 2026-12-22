@@ -49,9 +49,5 @@
         {{#label}}<label class="form-check-label" for="{{id}}">{{label}}</label>{{/label}}
         {{{help}}}
     </div>
-    <dl class="local-privateai-toggle-about" id="{{id}}-about">
-        <div><dt>{{#str}}toggle:what, local_privateai{{/str}}</dt> <dd>{{what}}</dd></div>
-        <div><dt>{{#str}}toggle:why, local_privateai{{/str}}</dt> <dd>{{why}}</dd></div>
-        <div><dt>{{#str}}toggle:impact, local_privateai{{/str}}</dt> <dd>{{impact}}</dd></div>
-    </dl>
+    {{> local_privateai/toggle_about }}
 </div>

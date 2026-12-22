@@ -29,6 +29,9 @@ use local_privateai\backend\base;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class ollama_client extends base {
+    /** @var int Seconds a download may take. */
+    private const PULL_TIMEOUT = 12 * HOURSECS;
+
     /**
      * Constructor.
      *
@@ -73,12 +76,85 @@ class ollama_client extends base {
     }
 
     /**
-     * Download a model to the server (used by the setup wizard).
+     * Version of the server.
+     *
+     * @return string
+     */
+    public function version(): string {
+        return (string)($this->request('GET', '/api/version', null, 5)['version'] ?? '');
+    }
+
+    /**
+     * Whether a model that is loaded right now uses the memory of a graphics card.
+     *
+     * @return bool
+     */
+    public function uses_gpu(): bool {
+        $models = $this->request('GET', '/api/ps', null, 5)['models'] ?? [];
+        return (bool)array_filter((array)$models, fn($model): bool => (int)($model['size_vram'] ?? 0) > 0);
+    }
+
+    /**
+     * Installed models with their size.
+     *
+     * @return array[] Keys: name, size (bytes), family.
+     */
+    public function installed_models(): array {
+        $models = [];
+        foreach ($this->request('GET', '/api/tags', null, 10)['models'] ?? [] as $model) {
+            if (!empty($model['name'])) {
+                $models[] = ['name' => (string)$model['name'], 'size' => (int)($model['size'] ?? 0),
+                    'family' => (string)($model['details']['family'] ?? '')];
+            }
+        }
+        \core_collator::asort_array_of_arrays_by_key($models, 'name');
+        return array_values($models);
+    }
+
+    /**
+     * Download a model to the server.
+     *
+     * @param string $model Model name.
+     * @param callable|null $onprogress Receives the bytes done and in total. Return false to stop.
+     * @return bool False when it was stopped. The server keeps what it has and goes on from there next time.
+     */
+    public function pull(string $model, ?callable $onprogress = null): bool {
+        $response = $this->send('POST', '/api/pull', ['model' => $model, 'stream' => true], self::PULL_TIMEOUT, true);
+        $done = [];
+        $total = [];
+        $status = '';
+        foreach (self::lines($response) as $line) {
+            $chunk = json_decode($line, true);
+            if (!is_array($chunk)) {
+                continue;
+            }
+            if (!empty($chunk['error'])) {
+                throw new \moodle_exception('error:ollama', 'local_privateai', '', s((string)$chunk['error']));
+            }
+            $status = (string)($chunk['status'] ?? '');
+            if (!empty($chunk['digest'])) {
+                // A model has several files, and each reports its own progress.
+                $done[$chunk['digest']] = (int)($chunk['completed'] ?? 0);
+                $total[$chunk['digest']] = (int)($chunk['total'] ?? 0);
+            }
+            if ($onprogress && $onprogress(array_sum($done), array_sum($total)) === false) {
+                $response->getBody()->close();
+                return false;
+            }
+        }
+        if ($status !== 'success') {
+            throw new \moodle_exception('error:ollamaresponse', 'local_privateai', '', 'pull');
+        }
+        return true;
+    }
+
+    /**
+     * Remove a model from the server.
      *
      * @param string $model Model name.
      */
-    public function pull(string $model): void {
-        $this->request('POST', '/api/pull', ['model' => $model, 'stream' => false], 3600);
+    public function delete(string $model): void {
+        $this->send('DELETE', '/api/delete', ['model' => $model], 60, false);
     }
 
     #[\Override]

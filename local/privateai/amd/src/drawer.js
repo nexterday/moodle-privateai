@@ -33,7 +33,7 @@ export const init = () => {
         return;
     }
     drawer.dataset.lpaiReady = '1';
-    const button = drawer.querySelector('[data-action="toggle-drawer"]');
+    const button = drawer.querySelector('[data-action="lpai-toggle-drawer"]');
     const panel = drawer.querySelector('[data-region="panel"]');
     const chatroot = panel.querySelector('[data-region="local-privateai-chat"]');
     let started = false;
