@@ -39,7 +39,17 @@ export const init = () => {
     const saved = root.querySelector('[data-region="lpai-saved"]');
     const items = [...root.querySelectorAll('[data-step]')];
     const form = new DynamicForm(root.querySelector('[data-region="lpai-form"]'), 'local_privateai\\form\\setup_form');
-    const current = () => items.findIndex((item) => item.hasAttribute('aria-current'));
+    const marked = () => items.findIndex((item) => item.hasAttribute('aria-current'));
+
+    /**
+     * Step of the form on the page. The form arrives a moment before the progress strip is updated.
+     *
+     * @returns {Number} Index.
+     */
+    const current = () => {
+        const index = items.findIndex((item) => item.dataset.step === form.getFormNode()?.elements.namedItem('step')?.value);
+        return index < 0 ? marked() : index;
+    };
 
     /**
      * Update the progress strip.
@@ -120,5 +130,5 @@ export const init = () => {
     });
 
     initTools();
-    enterStep(items[current()].dataset.step);
+    enterStep(items[marked()].dataset.step);
 };

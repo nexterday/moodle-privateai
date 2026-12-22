@@ -97,7 +97,10 @@ final class index_build_test extends \advanced_testcase {
         $this->assertTrue(index_build::change_model('new-embed'));
         $this->assertSame('mock-embed', config::embed_model());
         $this->assertGreaterThan(0, $this->found());
-        $this->assertCount(1, \core\task\manager::get_adhoc_tasks(task\index_rebuild::class));
+        $tasks = \core\task\manager::get_adhoc_tasks(task\index_rebuild::class);
+        $this->assertCount(1, $tasks);
+        // Cron only takes tasks that were due before the current second.
+        $this->assertLessThan(time(), (int)reset($tasks)->get_next_run_time());
 
         $this->build();
         $this->assertNull(index_build::get());

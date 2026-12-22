@@ -526,7 +526,10 @@ final class index_build {
         $task = new index_rebuild();
         $task->set_component('local_privateai');
         $task->set_custom_data(['generation' => $generation]);
-        $task->set_next_run_time($time);
+        if ($delay) {
+            // Without a time the task is due at once. The current second would only be due in the next one.
+            $task->set_next_run_time($time);
+        }
         \core\task\manager::queue_adhoc_task($task);
     }
 
