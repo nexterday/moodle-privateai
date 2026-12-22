@@ -44,6 +44,8 @@ final class demo_course_test extends \advanced_testcase {
      */
     public function test_create_and_remove(): void {
         global $DB;
+        // The clean-up runs after the commit, so the test must not run inside a transaction.
+        $this->preventResetByRollback();
         $this->resetAfterTest();
         $this->setAdminUser();
         $this->pai()->setup_mock();

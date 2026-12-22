@@ -252,6 +252,8 @@ final class evaluation_test extends \advanced_testcase {
      */
     public function test_lifecycle(): void {
         global $DB, $USER;
+        // The clean-up runs after the commit, so the test must not run inside a transaction.
+        $this->preventResetByRollback();
         $id = $this->start();
         $this->assertEquals($USER->id, evaluation::get($id)->userid);
         if (method_exists(\core_courseformat\local\cmactions::class, 'delete')) {
