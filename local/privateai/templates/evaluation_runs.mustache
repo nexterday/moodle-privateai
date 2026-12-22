@@ -1,0 +1,87 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/evaluation_runs
+
+    Test runs of a course, side by side. Loaded again while a run is in progress.
+
+    Context variables required for this template:
+    * courseid, actionurl, sesskey - Actions.
+    * active - Whether a run is in progress.
+    * hasruns, runs - Runs, see local\evaluation::export().
+
+    Example context (json):
+    {
+        "courseid": 5, "hasruns": true, "active": false, "sesskey": "abc", "actionurl": "#", "runs": [
+            {"id": 3, "model": "qwen2.5:7b", "current": true, "time": "22/12/26, 10:15", "active": false, "failed": false, "message": "Finished.",
+                "percent": 100, "hasscores": true, "questions": 5, "grounded": 92, "citations": 80, "seconds": "4.2", "otherset": false,
+                "best": true, "url": "#"}]
+    }
+}}
+<div data-region="lpai-evalstate"{{#active}} data-active="1"{{/active}}>
+{{^hasruns}}<p>{{#str}}eval:noruns, local_privateai{{/str}}</p>{{/hasruns}}
+{{#hasruns}}
+<div class="table-responsive">
+    <table class="table generaltable">
+        <caption class="visually-hidden">{{#str}}eval:compare, local_privateai{{/str}}</caption>
+        <thead><tr>
+            <th scope="col">{{#str}}eval:model, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}eval:grounded, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}eval:citations, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}eval:seconds, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}eval:questions, local_privateai{{/str}}</th>
+            <th scope="col">{{#str}}status{{/str}}</th>
+            <th scope="col">{{#str}}actions{{/str}}</th>
+        </tr></thead>
+        <tbody>
+        {{#runs}}
+        <tr data-run="{{id}}">
+            <th scope="row">
+                {{model}}
+                {{#current}}<span class="badge text-bg-info">{{#str}}eval:inuse, local_privateai{{/str}}</span>{{/current}}
+                {{#best}}<span class="badge text-bg-success">{{#str}}eval:best, local_privateai{{/str}}</span>{{/best}}
+                <div class="small fw-normal local-privateai-muted">{{time}}</div>
+            </th>
+            <td>{{#hasscores}}{{grounded}} %{{/hasscores}}{{^hasscores}}-{{/hasscores}}</td>
+            <td>{{#hasscores}}{{citations}} %{{/hasscores}}{{^hasscores}}-{{/hasscores}}</td>
+            <td>{{#hasscores}}{{seconds}}{{/hasscores}}{{^hasscores}}-{{/hasscores}}</td>
+            <td>{{questions}}</td>
+            <td>
+                <span{{#failed}} class="text-danger"{{/failed}}>{{message}}</span>
+                {{#active}}
+                <div class="local-privateai-progress" role="progressbar" aria-label="{{model}}" aria-valuemin="0" aria-valuemax="100" aria-valuenow="{{percent}}">
+                    <div class="local-privateai-bar" style="width: {{percent}}%"></div>
+                </div>
+                {{/active}}
+                {{#otherset}}<div class="small local-privateai-muted">{{#str}}eval:otherset, local_privateai{{/str}}</div>{{/otherset}}
+            </td>
+            <td>
+                <form method="post" action="{{actionurl}}" class="local-privateai-modelactions">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="id" value="{{id}}">
+                    <a class="btn btn-sm btn-secondary" href="{{url}}" aria-label="{{#str}}eval:answersof, local_privateai, {{model}}{{/str}}">{{#str}}eval:answers, local_privateai{{/str}}</a>
+                    {{#active}}<button type="submit" class="btn btn-sm btn-outline-secondary" name="action" value="cancel">{{#str}}cancel{{/str}}</button>{{/active}}
+                    {{^active}}<button type="submit" class="btn btn-sm btn-outline-danger" name="action" value="delete" aria-label="{{#str}}eval:deleterun, local_privateai, {{model}}{{/str}}">{{#str}}delete{{/str}}</button>{{/active}}
+                </form>
+            </td>
+        </tr>
+        {{/runs}}
+        </tbody>
+    </table>
+</div>
+{{/hasruns}}
+</div>

@@ -19,12 +19,13 @@ declare(strict_types=1);
 namespace local_privateai\task;
 
 use local_privateai\config;
+use local_privateai\local\evaluation;
 use local_privateai\local\index_build;
 use local_privateai\local\policy;
 
 /**
- * Removes old conversations, finished jobs, usage records, request traces and index builds that are no longer used, and
- * closes breakers whose end time has passed.
+ * Removes old conversations, finished jobs, usage records, request traces, test runs and index builds that are no longer
+ * used, and closes breakers whose end time has passed.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -57,6 +58,7 @@ class cleanup extends \core\task\scheduled_task {
         $usageparams = ['t' => time() - $usagedays * DAYSECS];
         $DB->delete_records_select('local_privateai_usage', 'timecreated < :t', $usageparams);
         $DB->delete_records_select('local_privateai_traces', 'timecreated < :t', $usageparams);
+        evaluation::delete_where('timecreated < :t', $usageparams);
         // Settings of contexts that no longer exist (deleted activities or blocks whose events were missed).
         $orphans = $DB->get_fieldset_sql('SELECT s.id FROM {local_privateai_ctxcfg} s
                                             LEFT JOIN {context} ctx ON ctx.id = s.contextid

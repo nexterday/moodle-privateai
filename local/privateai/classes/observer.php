@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace local_privateai;
 
 use local_privateai\local\context_settings;
+use local_privateai\local\evaluation;
 use local_privateai\task\reindex_item;
 
 /**
@@ -45,7 +46,9 @@ final class observer {
      * @param \core\event\base $event Event.
      */
     public static function course_module_deleted(\core\event\base $event): void {
+        global $DB;
         self::safe(fn() => db_manager::get_store()->delete_where(['cmid' => (int)$event->objectid]));
+        $DB->set_field('local_privateai_evalq', 'cmid', 0, ['cmid' => (int)$event->objectid]);
         context_settings::delete_for_context((int)$event->contextid);
     }
 
@@ -68,6 +71,8 @@ final class observer {
         $courseid = (int)$event->objectid;
         self::safe(fn() => db_manager::get_store()->delete_where(['courseid' => $courseid]));
         $DB->delete_records('local_privateai_messages', ['courseid' => $courseid]);
+        $DB->delete_records('local_privateai_evalq', ['courseid' => $courseid]);
+        evaluation::delete_where('courseid = :courseid', ['courseid' => $courseid]);
         context_settings::delete_for_context((int)$event->contextid);
     }
 
@@ -109,6 +114,8 @@ final class observer {
         $DB->delete_records('local_privateai_usage', ['userid' => $userid]);
         $DB->delete_records('local_privateai_traces', ['userid' => $userid]);
         $DB->set_field('local_privateai_modelops', 'userid', 0, ['userid' => $userid]);
+        $DB->set_field('local_privateai_evalruns', 'userid', 0, ['userid' => $userid]);
+        $DB->set_field('local_privateai_evalq', 'usermodified', 0, ['usermodified' => $userid]);
         self::safe(fn() => db_manager::get_store()->delete_where(['userid' => $userid]));
     }
 

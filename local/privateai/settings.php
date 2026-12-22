@@ -67,6 +67,12 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
         'local/privateai:manage'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_evaluation',
+        new lang_string('eval:title', $c),
+        new moodle_url('/local/privateai/evaluation.php'),
+        'local/privateai:manage'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_connections',
         new lang_string('conn:title', $c),
         new moodle_url('/local/privateai/connections.php'),

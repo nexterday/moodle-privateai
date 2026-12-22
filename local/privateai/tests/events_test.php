@@ -65,6 +65,6 @@ final class events_test extends \advanced_testcase {
             $event->get_url();
             $count++;
         }
-        $this->assertSame(22, $count);
+        $this->assertSame(25, $count);
     }
 }

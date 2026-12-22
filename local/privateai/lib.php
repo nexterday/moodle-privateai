@@ -58,6 +58,16 @@ function local_privateai_extend_navigation_course(navigation_node $parentnode, s
             new pix_icon('i/settings', '')
         );
     }
+    if (has_capability('local/privateai:configure', $context)) {
+        $parentnode->add(
+            get_string('golden:title', 'local_privateai'),
+            new moodle_url('/local/privateai/golden_questions.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_privateai_golden',
+            new pix_icon('i/checkedcircle', '')
+        );
+    }
     if (
         $available && has_capability('local/privateai:viewinsights', $context)
             && context_settings::is_available($context, 'insights')
@@ -227,4 +237,20 @@ function local_privateai_output_fragment_gaps(array $args): string {
     $gaps = \local_privateai\local\gap_radar::items();
     return $OUTPUT->render_from_template('local_privateai/mission_gaps', ['gaps' => $gaps, 'hasgaps' => (bool)$gaps,
         'enabled' => \local_privateai\config::is_enabled()]);
+}
+
+/**
+ * Test runs of a course, loaded again while one is in progress.
+ *
+ * @param array $args Arguments with the key courseid.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_evaluationruns(array $args): string {
+    global $OUTPUT;
+    require_capability('local/privateai:manage', context_system::instance());
+    $courseid = (int)clean_param($args['courseid'] ?? 0, PARAM_INT);
+    return $OUTPUT->render_from_template(
+        'local_privateai/evaluation_runs',
+        \local_privateai\local\evaluation::export_runs($courseid)
+    );
 }

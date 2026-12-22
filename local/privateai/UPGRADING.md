@@ -17,7 +17,10 @@ Deprecations are announced here one minor release before removal and marked with
 
 ## 1.7.0
 
-Released with 1.5.0-alpha8.
+Released with 1.5.0-alpha8 and unchanged in 1.5.0.
+
+- 1.5.0 adds the X-ray purpose `evaluate`, used by model tests, and the events `demo_course_changed`,
+  `evaluation_question_changed` and `evaluation_run_changed`.
 
 - New web services `local_privateai_settings_save` and `local_privateai_settings_review` (Settings Studio,
   permission `moodle/site:config`).

@@ -121,4 +121,39 @@ final class provider_test extends provider_testcase {
         provider::delete_data_for_all_users_in_context($system);
         $this->assertSame(2, $DB->count_records('local_privateai_modelops', ['userid' => 0]));
     }
+
+    /**
+     * Test questions and test runs belong to the course. Deleting a person's data keeps them without the name.
+     */
+    public function test_evaluation(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, , $teacher] = $this->course_with_page();
+        $context = \context_course::instance($course->id);
+        $admin = $this->getDataGenerator()->create_user();
+        $this->setUser($teacher);
+        \local_privateai\local\golden_set::save((int)$course->id, 'What is the median?');
+        $DB->insert_record('local_privateai_evalruns', (object)['courseid' => $course->id, 'connectionid' => 0,
+            'model' => 'mock-chat', 'sethash' => sha1(''), 'userid' => $admin->id, 'timecreated' => time(),
+            'timemodified' => time()]);
+
+        $userlist = new userlist($context, 'local_privateai');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing([(int)$teacher->id, (int)$admin->id], array_map('intval', $userlist->get_userids()));
+        $path = [get_string('pluginname', 'local_privateai'), get_string('privacy:evaluation', 'local_privateai')];
+        foreach ([[$teacher, 'questions', 'question', 'What is the median?'], [$admin, 'runs', 'model', 'mock-chat']] as $case) {
+            [$user, $list, $field, $expected] = $case;
+            $contexts = array_map('intval', provider::get_contexts_for_userid((int)$user->id)->get_contextids());
+            $this->assertContains((int)$context->id, $contexts);
+            writer::reset();
+            $this->export_context_data_for_user((int)$user->id, $context, 'local_privateai');
+            $this->assertSame([$expected], array_column(writer::with_context($context)->get_data($path)->$list, $field));
+        }
+
+        provider::delete_data_for_user(new approved_contextlist($teacher, 'local_privateai', [$context->id]));
+        $this->assertSame(1, $DB->count_records('local_privateai_evalq', ['usermodified' => 0]));
+        $this->assertSame(1, $DB->count_records('local_privateai_evalruns', ['userid' => $admin->id]));
+        provider::delete_data_for_all_users_in_context($context);
+        $this->assertSame(1, $DB->count_records('local_privateai_evalruns', ['userid' => 0]));
+    }
 }

@@ -9,10 +9,29 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
-## Unreleased
+## 1.5.0 (2026122201)
 
+Round 1 is complete: set up, watch, repair and tune Private AI in the browser, without a terminal. This release
+collects the previews 1.5.0-alpha1 to alpha8, which are described below, and adds the following.
+
+- **Demo course.** One click on the new page *Model tests* creates a hidden course about the water cycle with two
+  pages, a book, a forum, a quiz and five test questions. One click removes it.
+- **Model tests.** Compare AI models on the same questions before learners use a new one.
+  - Teachers write test questions on *Test questions for AI* in their course and can name the activity that holds
+    the answer.
+  - A run asks a model every question in the background. The page shows how much of each answer the course
+    material supports, whether the citations are right, and how long an answer takes.
+  - The scores compare words, not meaning. No second model judges the answers, and personal or group material is
+    never used.
+- Test questions are part of course backups. Test runs are removed with the usage records.
+- Behat scenarios for the setup assistant, the safety controls, the assistant, X-ray, the Model Manager, the course
+  settings, the model tests, the checkpoint filter and the editor plugin.
 - Internal planning documents (the master specification and the roadmap) are no longer kept in this
   repository. The administrator guide is back as `docs/OPERATIONS.md`.
+
+**Before you update a production site.** The automated tests use a stand-in for the AI server. Please try your own
+models, text recognition and pgvector on a test site first. The new tables are created by the normal upgrade, and
+nothing has to be changed by hand.
 
 ## 1.5.0-alpha8 (2026122200)
 

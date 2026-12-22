@@ -13,7 +13,7 @@ This file is part of Moodle - https://moodle.org/
 - **License:** GNU General Public License v3.0 (GPLv3)
 - **Cost:** 100% Free, Forever (Zero Subscriptions, Zero Token Fees)
 - **Privacy:** 100% On-Premise & Network-Isolated
-- **Current release:** 1.0.0 (2026121400); 1.5.0-alpha1 is available as a preview. Items marked *(Round N)* below are planned, not yet released.
+- **Current release:** 1.5.0 (2026122201). Items marked *(Round N)* below are planned, not yet released.
 
 ---
 
@@ -71,7 +71,7 @@ Private AI uses a **Hub-and-Spoke architecture** delivering 100% coverage across
         (Runs 100% on your network — zero cloud calls)
 ```
 
-### Core Plugins (v1.0.0 Production Suite)
+### Core Plugins
 
 | Plugin | Folder | Role | Moodle |
 | :--- | :--- | :--- | :--- |
@@ -126,15 +126,16 @@ Private AI integrates directly into the tools educators and learners already use
 
 ### For Administrators ("Mission Control")
 * **60-Second Guided Setup Wizard:** Auto-detects server hardware and local Ollama ports, applies institutional presets (*K-12*, *University*, *Corporate/Vocational*, *Exam Mode*), and configures cURL security in 1 click. Every change is shown before it is made and can be undone.
-* **In-Moodle Ollama Model Manager:** Browse, download, remove, and switch curated open-source models from the Moodle UI without SSH *(1.5.0 preview; 1.0.0 can already download a profile's models from the setup assistant)*.
+* **In-Moodle Ollama Model Manager:** Browse, download, remove, and switch curated open-source models from the Moodle UI without SSH.
 * **Full Control & Instant Circuit Breakers:** Pause all AI site-wide, trigger a campus-wide Exam Lockdown, or lock every course to strict grounded-only mode with a single click, with an optional end time and one-click undo.
-* **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language *(Round 1, applied to every switch)*.
-* **Mission Control:** One home for every admin page, with the next recommended action, a live topology with response times and error rates, the breaker deck and a gap radar whose findings each come with a one-click fix *(1.5.0 preview)*.
-* **Settings Studio:** Every setting in six sections, serious ones apart, with a review of all changes before anything is saved *(1.5.0 preview)*.
+* **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language.
+* **Mission Control:** One home for every admin page, with the next recommended action, a live topology with response times and error rates, the breaker deck and a gap radar whose findings each come with a one-click fix.
+* **Settings Studio:** Every setting in six sections, serious ones apart, with a review of all changes before anything is saved.
+* **Demo Course & Model Tests:** Create a hidden sample course with one click, and compare models on your own test questions for grounded answers, right citations and speed before learners use them.
 * **X-Ray Tracing & Health Checks:** Visual step-by-step request timelines, replay sandbox, health checks with fixes, and 1-click privacy-safe diagnostic bundles—no server log hunting required.
-* **Privacy Filter:** Names, e-mail addresses, phone numbers and institutional ids are replaced with placeholders before a prompt reaches any model, and put back in the answer for the asker only *(1.5.0 preview)*.
-* **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes, and let them wait for an off-peak window so student chat stays instant *(Night-Shift: 1.5.0 preview)*.
-* **Text Recognition for Scans:** Scanned PDFs and photographed worksheets are read by a small Tesseract worker or the vision model and indexed like any other file *(1.5.0 preview)*.
+* **Privacy Filter:** Names, e-mail addresses, phone numbers and institutional ids are replaced with placeholders before a prompt reaches any model, and put back in the answer for the asker only.
+* **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes, and let them wait for an off-peak window so student chat stays instant.
+* **Text Recognition for Scans:** Scanned PDFs and photographed worksheets are read by a small Tesseract worker or the vision model and indexed like any other file.
 
 ---
 
@@ -149,7 +150,7 @@ A standard CPU-only server with **8 cores and 16 GB of RAM** comfortably runs th
 | **Standard** | 8 cores, 32 GB RAM | `qwen2.5:7b` | `nomic-embed-text` | `qwen2.5vl:7b` |
 | **GPU** | Server with an 8 GB+ GPU | `qwen2.5:14b` | `bge-m3` | `qwen2.5vl:7b` |
 
-*(Changing the embedding model needs a new index. The 1.5.0 preview prepares it in the background and keeps answering with the current one until it is complete; 1.0.0 notifies the admin and offers a rebuild.)*
+*(Changing the embedding model needs a new index. It is prepared in the background, and answers use the current one until it is complete.)*
 
 ---
 
@@ -199,9 +200,9 @@ Answers stream smoothly via Server-Sent Events (`local/privateai/stream.php`). F
 
 * **Network Endpoint Guard:** Connections are strictly restricted to `localhost`, `127.x`, `::1`, `host.docker.internal`, and RFC 1918 private networks by default. Any external host requires an explicit, clearly labeled admin opt-in.
 * **Query-Time Access Verification:** Every retrieved document chunk is verified against the asking user's current enrolment, group membership, activity visibility, and `readprivate` capabilities *at the exact moment of the query*.
-* **Automatic PII Scrubber *(Round 1)*:** Built-in filter strips student names, IDs, emails, and phone numbers before prompts reach the model.
+* **Automatic PII Scrubber:** A built-in filter replaces student names, IDs, emails, and phone numbers before prompts reach the model.
 * **Encrypted Secrets:** API tokens and database credentials are encrypted using Moodle's core encryption API and never exposed to the browser.
-* **Exam Protection:** The student assistant automatically locks during active Moodle quiz attempts and respects teacher-defined availability windows; campus-wide lockdown arrives in Round 1.
+* **Exam Protection:** The student assistant automatically locks during active Moodle quiz attempts and respects teacher-defined availability windows; the exam lockdown covers the whole site or chosen course categories.
 * **Zero Prompt Logging & Full Privacy API:** System events log IDs only (never prompt text). Full GDPR/Privacy API data export and deletion are built in, and student cohorts smaller than three are hidden from aggregate insights.
 
 ---
@@ -241,14 +242,23 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 | ![Setup assistant](docs/screenshots/setup.svg) | ![Course assistant](docs/screenshots/assistant.svg) |
 | **Course AI settings** | **Knowledge field mapping** |
 | ![Course AI settings](docs/screenshots/course-settings.svg) | ![Field mapping](docs/screenshots/mapping.svg) |
+| **Mission Control** | **Safety controls** |
+| ![Mission Control](docs/screenshots/mission-control.png) | ![Safety controls](docs/screenshots/safety-controls.png) |
+| **Settings Studio** | **X-ray** |
+| ![Settings Studio](docs/screenshots/settings-studio.png) | ![X-ray](docs/screenshots/x-ray.png) |
+| **Model tests and demo course** | |
+| ![Model tests](docs/screenshots/model-tests.png) | |
+
+*(Drawings of the first four pages; the others were taken on a test site with a stand-in for the AI server, so times and counts are not typical.)*
 
 ---
 
-## Known Limitations (1.0.0)
+## Known Limitations (1.5.0)
 
 * Answer quality depends on the model. Small CPU models are good at grounded answers and summaries, less so at long reasoning.
 * Scanned PDFs without a text layer need a text recognition connection (a Tesseract worker or a vision model) before they are indexed.
-* Behat scenarios arrive in Round 1; PHPUnit covers the API, web services, privacy, backup and restore, events and the mapping engine.
+* The automated tests (PHPUnit and Behat) use a stand-in for the AI server. Try real models, text recognition workers and pgvector on a test site before you rely on them.
+* Model tests compare the words of an answer with the course material. They do not understand meaning, so read some answers yourself before you decide.
 * Streaming over one connection needs the web server settings above; without them the browser asks for the text once per second.
 
 ---

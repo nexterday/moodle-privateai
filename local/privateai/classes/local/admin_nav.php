@@ -35,6 +35,7 @@ final class admin_nav {
         'breakers' => ['/local/privateai/breakers.php', 'local/privateai:breakers', 'breakers:title'],
         'xray' => ['/local/privateai/xray.php', 'local/privateai:missioncontrol', 'xray:title'],
         'models' => ['/local/privateai/models.php', 'local/privateai:manage', 'models:title'],
+        'evaluation' => ['/local/privateai/evaluation.php', 'local/privateai:manage', 'eval:title'],
         'connections' => ['/local/privateai/connections.php', 'moodle/site:config', 'conn:title'],
         'clients' => ['/local/privateai/clients.php', 'moodle/site:config', 'clients:title'],
         'jobs' => ['/local/privateai/jobs.php', 'local/privateai:manage', 'jobs:title'],
@@ -44,10 +45,11 @@ final class admin_nav {
     /** @var array Pages each page leads on to, in the order an administrator usually needs them. */
     public const NEXT = [
         'missioncontrol' => ['setup', 'models', 'xray', 'breakers'],
-        'setup' => ['models', 'connections', 'settings', 'missioncontrol'],
+        'setup' => ['evaluation', 'models', 'connections', 'settings', 'missioncontrol'],
         'breakers' => ['missioncontrol', 'xray'],
         'xray' => ['missioncontrol', 'models', 'breakers'],
-        'models' => ['setup', 'connections', 'missioncontrol'],
+        'models' => ['evaluation', 'setup', 'connections', 'missioncontrol'],
+        'evaluation' => ['models', 'xray', 'missioncontrol'],
         'connections' => ['models', 'setup', 'missioncontrol'],
         'clients' => ['connections', 'xray', 'missioncontrol'],
         'jobs' => ['xray', 'clients', 'missioncontrol'],

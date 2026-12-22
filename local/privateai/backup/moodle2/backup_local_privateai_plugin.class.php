@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Backup of Private AI course and activity settings, and of conversations when user data is included.
+ * Backup of Private AI course and activity settings and test questions, and of conversations when user data is included.
  *
  * The search index is not backed up: it is derived from the course content and rebuilt after a restore.
  * Jobs, usage statistics and connections are site-wide operational data that do not belong to a course.
@@ -43,6 +43,12 @@ class backup_local_privateai_plugin extends backup_local_plugin {
         $settings = new backup_nested_element('aisettings', ['id'], ['settings', 'timemodified']);
         $wrapper->add_child($settings);
         $settings->set_source_table('local_privateai_ctxcfg', ['contextid' => backup::VAR_CONTEXTID]);
+
+        $questions = new backup_nested_element('aiquestions');
+        $question = new backup_nested_element('aiquestion', ['id'], ['question', 'cmid']);
+        $wrapper->add_child($questions);
+        $questions->add_child($question);
+        $question->set_source_table('local_privateai_evalq', ['courseid' => backup::VAR_COURSEID], 'id ASC');
 
         if ($this->get_setting_value('users')) {
             $messages = new backup_nested_element('aimessages');
