@@ -131,7 +131,9 @@ Private AI integrates directly into the tools educators and learners already use
 * **Self-Explaining Toggles:** Every setting explains *what it does*, *why you might turn it on or off*, and its *server hardware impact* in plain language *(Round 1, applied to every switch)*.
 * **Mission Control:** One home for every admin page, with the next recommended action, a live topology with response times and error rates, the breaker deck and a gap radar whose findings each come with a one-click fix *(1.5.0 preview)*.
 * **X-Ray Tracing & Health Checks:** Visual step-by-step request timelines, replay sandbox, health checks with fixes, and 1-click privacy-safe diagnostic bundles—no server log hunting required.
-* **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes or off-peak hours so student chat stays instant. Worker pinning ships today; Night-Shift scheduling arrives in *(Round 1)*.
+* **Privacy Filter:** Names, e-mail addresses, phone numbers and institutional ids are replaced with placeholders before a prompt reaches any model, and put back in the answer for the asker only *(1.5.0 preview)*.
+* **Cluster Worker Pinning & Night-Shift Scheduling:** Pin heavy indexing, OCR, and video transcription to dedicated worker nodes, and let them wait for an off-peak window so student chat stays instant *(Night-Shift: 1.5.0 preview)*.
+* **Text Recognition for Scans:** Scanned PDFs and photographed worksheets are read by a small Tesseract worker or the vision model and indexed like any other file *(1.5.0 preview)*.
 
 ---
 
@@ -244,7 +246,7 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 ## Known Limitations (1.0.0)
 
 * Answer quality depends on the model. Small CPU models are good at grounded answers and summaries, less so at long reasoning.
-* Scanned PDFs without a text layer are not indexed yet (local OCR arrives in Round 1).
+* Scanned PDFs without a text layer need a text recognition connection (a Tesseract worker or a vision model) before they are indexed.
 * Behat scenarios arrive in Round 1; PHPUnit covers the API, web services, privacy, backup and restore, events and the mapping engine.
 * Streaming over one connection needs the web server settings above; without them the browser asks for the text once per second.
 

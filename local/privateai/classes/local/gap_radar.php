@@ -38,10 +38,10 @@ use local_privateai\task\reindex_item;
  */
 final class gap_radar {
     /** @var string[] Kinds of gaps, most urgent first. */
-    public const KINDS = ['connection', 'model', 'embedmismatch', 'unindexed', 'stale', 'ocr', 'overnight'];
+    public const KINDS = ['connection', 'model', 'embedmismatch', 'unindexed', 'stale', 'ocr', 'nightshift', 'overnight'];
 
     /** @var string[] Kinds whose action runs on the server; the others open a page. */
-    public const ACTIONS = ['model', 'embedmismatch', 'unindexed', 'stale', 'ocr', 'overnight'];
+    public const ACTIONS = ['model', 'embedmismatch', 'unindexed', 'stale', 'ocr', 'nightshift', 'overnight'];
 
     /** @var int Courses or files checked per look. */
     public const SCAN = 300;
@@ -92,16 +92,17 @@ final class gap_radar {
         }
         $now = $now ?? time();
         $found = self::find($kind, $now);
-        $done = match ($kind) {
-            'model' => self::pull_missing($found['items']),
-            'embedmismatch' => self::rebuild($found),
-            'unindexed', 'stale' => self::reindex_courses($found['items']),
-            'ocr' => self::reindex_modules($found['items']),
-            'overnight' => self::queue_night_run($found, $now),
+        $message = match ($kind) {
+            'model' => self::done($kind, self::pull_missing($found['items'])),
+            'embedmismatch' => self::done($kind, self::rebuild($found)),
+            'unindexed', 'stale' => self::done($kind, self::reindex_courses($found['items'])),
+            'ocr' => self::recognise($found['items'], $now),
+            'nightshift' => self::done($kind, schedule_guard::run_now($now)),
+            'overnight' => self::done($kind, self::queue_night_run($found, $now)),
         };
         index_sync_requested::create(['context' => \context_system::instance(), 'userid' => helper::actor(),
             'other' => ['action' => 'gap' . $kind]])->trigger();
-        return get_string('gap:' . $kind . '_done', 'local_privateai', $done);
+        return $message;
     }
 
     /**
@@ -122,8 +123,20 @@ final class gap_radar {
             'unindexed' => self::courses()['unindexed'],
             'stale' => self::courses()['stale'],
             'ocr' => self::files_without_text(),
+            'nightshift' => self::night_shift($now),
             'overnight' => self::idle_nights($now),
         };
+    }
+
+    /**
+     * What an action did, in plain language.
+     *
+     * @param string $kind Kind.
+     * @param mixed $done Result of the action.
+     * @return string
+     */
+    private static function done(string $kind, mixed $done): string {
+        return get_string('gap:' . $kind . '_done', 'local_privateai', $done);
     }
 
     /**
@@ -139,23 +152,29 @@ final class gap_radar {
         $a = (object)['count' => $found['count'], 'list' => implode(', ', array_slice($found['names'] ?? [], 0, 5))];
         $severity = match ($kind) {
             'connection', 'model', 'embedmismatch' => 'error',
-            'overnight' => 'info',
+            'nightshift', 'overnight' => 'info',
             default => 'warn',
         };
-        $url = match ($kind) {
-            'connection' => new \moodle_url('/local/privateai/connections.php'),
-            'model' => new \moodle_url('/local/privateai/models.php'),
+        // Without text recognition, scans can only be read again; the action leads to setting it up instead.
+        $setupocr = $kind === 'ocr' && !ocr::is_available();
+        $url = match (true) {
+            $kind === 'connection' => new \moodle_url('/local/privateai/connections.php'),
+            $kind === 'model' => new \moodle_url('/local/privateai/models.php'),
+            $setupocr => new \moodle_url('/local/privateai/connections.php', ['action' => 'edit', 'kind' => 'ocr']),
             default => null,
         };
+        if ($kind === 'nightshift') {
+            $a->list = schedule_guard::describe();
+        }
         $manager = get_string_manager();
         return [
             'kind' => $kind,
             'severity' => $severity,
             'count' => $found['count'],
             'title' => get_string('gap:' . $kind, $c, $a),
-            'detail' => get_string('gap:' . $kind . '_detail', $c, $a),
-            'actionlabel' => get_string('gap:' . $kind . '_action', $c, $a),
-            'serveraction' => in_array($kind, self::ACTIONS, true),
+            'detail' => get_string('gap:' . $kind . '_detail' . ($setupocr ? '_setup' : ''), $c, $a),
+            'actionlabel' => get_string('gap:' . $kind . '_action' . ($setupocr ? '_setup' : ''), $c, $a),
+            'serveraction' => in_array($kind, self::ACTIONS, true) && !$setupocr,
             'url' => $url ? $url->out(false) : '',
             'confirm' => $manager->string_exists('gap:' . $kind . '_confirm', $c)
                 ? get_string('gap:' . $kind . '_confirm', $c, $a) : '',
@@ -291,9 +310,10 @@ final class gap_radar {
     }
 
     /**
-     * PDF files in course files and folders that gave no text, usually scans.
+     * PDF files in course files and folders that gave no text, usually scans. Files that wait for text recognition,
+     * or in which it found no text, are left out.
      *
-     * @return array Items: ['courseid', 'cmid'], one per activity.
+     * @return array Items: ['courseid', 'cmid', 'fileid'], one per file.
      */
     private static function files_without_text(): array {
         global $DB;
@@ -301,7 +321,7 @@ final class gap_radar {
             return ['count' => 0, 'items' => []];
         }
         $files = $DB->get_records_sql(
-            "SELECT f.id, f.filename, cm.id AS cmid, cm.course
+            "SELECT f.id, f.filename, f.contenthash, cm.id AS cmid, cm.course
                                          FROM {files} f
                                          JOIN {context} ctx ON ctx.id = f.contextid AND ctx.contextlevel = :level
                                          JOIN {course_modules} cm ON cm.id = ctx.instanceid AND cm.deletioninprogress = 0
@@ -318,6 +338,7 @@ final class gap_radar {
         $courses = array_unique(array_map(fn(\stdClass $f): int => (int)$f->course, $files));
         $indexedcourses = db_manager::get_store()->course_index_times($courses);
         $indexed = array_flip(db_manager::get_store()->indexed_sources('file', array_keys($files)));
+        $recognition = ocr::statuses(array_keys($files));
         $items = [];
         $names = [];
         foreach ($files as $id => $file) {
@@ -325,10 +346,23 @@ final class gap_radar {
             if (isset($indexed[$id]) || !isset($indexedcourses[(int)$file->course])) {
                 continue;
             }
-            $items[(int)$file->cmid] = ['courseid' => (int)$file->course, 'cmid' => (int)$file->cmid];
+            if (in_array($recognition[$id] ?? '', [ocr::QUEUED, ocr::EMPTY], true)) {
+                continue;
+            }
+            $items[] = ['courseid' => (int)$file->course, 'cmid' => (int)$file->cmid, 'fileid' => (int)$id];
             $names[] = $file->filename;
         }
-        return ['count' => count($names), 'items' => array_values($items), 'names' => $names];
+        return ['count' => count($names), 'items' => $items, 'names' => $names];
+    }
+
+    /**
+     * Heavy work that waits for Night-Shift.
+     *
+     * @param int $now Time.
+     * @return array
+     */
+    private static function night_shift(int $now): array {
+        return ['count' => schedule_guard::is_enabled() ? schedule_guard::waiting($now) : 0, 'items' => []];
     }
 
     /**
@@ -416,17 +450,32 @@ final class gap_radar {
     }
 
     /**
-     * Read activities again in the background.
+     * Have scans read by text recognition, or, without it, their activities read again.
      *
-     * @param array $items Items with courseid and cmid.
-     * @return int Activities queued.
+     * @param array $items Items with courseid, cmid and fileid.
+     * @param int $now Time.
+     * @return string What happened.
      */
-    private static function reindex_modules(array $items): int {
+    private static function recognise(array $items, int $now): string {
         $items = array_slice($items, 0, self::ACT_LIMIT);
-        foreach ($items as $item) {
-            reindex_item::queue($item['courseid'], $item['cmid']);
+        if (!ocr::is_available()) {
+            $cmids = [];
+            foreach ($items as $item) {
+                if (!isset($cmids[$item['cmid']])) {
+                    reindex_item::queue($item['courseid'], $item['cmid']);
+                    $cmids[$item['cmid']] = true;
+                }
+            }
+            return self::done('ocr', count($cmids));
         }
-        return count($items);
+        $fs = get_file_storage();
+        $files = array_filter(array_map(fn(array $item) => $fs->get_file_by_id($item['fileid']) ?: null, $items));
+        $count = ocr::queue($files);
+        $start = schedule_guard::next_start($now);
+        return get_string($start > $now ? 'gap:ocr_queued_night' : 'gap:ocr_queued', 'local_privateai', (object)[
+            'count' => $count,
+            'when' => userdate($start, get_string('strftimedatetimeshort', 'core_langconfig')),
+        ]);
     }
 
     /**
@@ -440,6 +489,10 @@ final class gap_radar {
         $start = usergetmidnight($now, \core_date::get_server_timezone()) + self::NIGHT_HOUR * HOURSECS;
         if ($start <= $now) {
             $start += DAYSECS;
+        }
+        if (schedule_guard::is_enabled()) {
+            // The pass waits for Night-Shift anyway.
+            $start = max($now, schedule_guard::next_start($now));
         }
         if ($found['count']) {
             $task = new \local_privateai\task\index_all();

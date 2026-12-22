@@ -21,7 +21,7 @@ namespace local_privateai\local;
 use local_privateai\helper;
 
 /**
- * Storage for additional AI backends and external knowledge sources.
+ * Storage for additional AI backends, external knowledge sources and text recognition (OCR) services.
  *
  * Secrets (API keys, database passwords) are encrypted with \core\encryption before they are stored and are never
  * sent back to the browser: forms show an empty field and keep the stored value unless a new one is typed.
@@ -39,7 +39,7 @@ final class connections {
     public const SECRETS = ['apikey', 'password'];
 
     /** @var array Drivers per kind. */
-    public const DRIVERS = ['backend' => ['ollama', 'openai'], 'source' => ['rest', 'sql']];
+    public const DRIVERS = ['backend' => ['ollama', 'openai'], 'source' => ['rest', 'sql'], 'ocr' => ['tesseract_http', 'vision']];
 
     /**
      * Load a connection with decoded config and decrypted secrets.
@@ -56,7 +56,7 @@ final class connections {
     /**
      * All connections of a kind.
      *
-     * @param string $kind backend or source.
+     * @param string $kind backend, source or ocr.
      * @param bool $enabledonly Only enabled ones.
      * @return \stdClass[] Keyed by id.
      */
@@ -202,6 +202,7 @@ final class connections {
      * @param string $action create, update or delete.
      */
     private static function trigger_updated(int $id, \stdClass $record, string $action): void {
+        ocr::reset();
         \local_privateai\event\connection_updated::create([
             'objectid' => $id,
             'context' => \context_system::instance(),

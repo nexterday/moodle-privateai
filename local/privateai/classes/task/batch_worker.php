@@ -21,6 +21,7 @@ namespace local_privateai\task;
 use local_privateai\api;
 use local_privateai\job\registry;
 use local_privateai\local\policy;
+use local_privateai\local\schedule_guard;
 use local_privateai\node_guard;
 use local_privateai\policy_exception;
 
@@ -56,6 +57,10 @@ class batch_worker extends \core\task\adhoc_task {
         }
         if (policy::get_block($job->userid, \context::instance_by_id($job->contextid, IGNORE_MISSING) ?: null)) {
             policy::defer($this);
+            return;
+        }
+        $heavy = (string)($job->payload['_heavy'] ?? '');
+        if ($heavy !== '' && !schedule_guard::enforce_or_defer($this, $heavy)) {
             return;
         }
         $DB->update_record('local_privateai_jobs', (object)['id' => $jobid, 'status' => api::JOB_RUNNING,

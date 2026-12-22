@@ -132,7 +132,8 @@ final class model_manager {
         $id = $DB->insert_record(self::TABLE, self::record($model, $connectionid, 'pull', self::QUEUED));
         $task = new \local_privateai\task\model_pull();
         $task->set_component('local_privateai');
-        $task->set_custom_data(['id' => $id]);
+        // An administrator asked for the download, so it does not wait for Night-Shift.
+        $task->set_custom_data(['id' => $id, 'runnow' => true]);
         \core\task\manager::queue_adhoc_task($task);
         self::log($model, $connectionid, 'pull');
         return $id;

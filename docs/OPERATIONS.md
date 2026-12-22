@@ -255,3 +255,48 @@ Open **Site administration > Plugins > Local plugins > Private AI > X-ray**. Man
 
 Traces never contain a question, a source or an answer. They are deleted together with the usage
 statistics (**Keep usage statistics for**).
+
+## 12. Privacy filter
+
+Open **Site administration > Plugins > Local plugins > Private AI > Privacy filter and Night-Shift**.
+
+The filter is on by default and in every preset. Before a question, its course material, the conversation
+and the results of live tools reach a model, it replaces e-mail addresses, phone numbers, ids and the full
+and family names of the asker and of the people enrolled in the course with placeholders such as
+`[PERSON_1]`. The answer shows the real details again, only to the person who asked. First names on their
+own are kept, because many are also ordinary words.
+
+- **Id formats** take examples, not patterns: `S1234567` means one capital letter and seven digits,
+  `AB-12-345` two capital letters, a dash, two digits, a dash and three digits. Use made-up examples.
+- X-ray shows a *Privacy filter* stage with the number of details replaced, never the details themselves.
+  Mission Control shows the same in the *Scrubber* box.
+
+## 13. Night-Shift
+
+Switch on **Night-Shift** on the same page and choose a window in the site's time zone (22:00 to 06:00 by
+default; the window may run past midnight). Full index passes, new search indexes after a model change,
+text recognition and jobs that other Private AI plugins mark as heavy then wait for the window. The regular
+index run every 30 minutes and model downloads you start yourself are not held back.
+
+Mission Control shows how much work waits in the *Queue* box, and the gap radar has a **Run now** button.
+It lets heavy work run until the window opens again.
+
+## 14. Text recognition for scans
+
+Scanned PDFs and photos of worksheets have no text layer, so they cannot be searched. Add a text
+recognition connection under **Connections > Text recognition (OCR)**. Each file is read once, also when
+it is used in several courses, and indexed with the next run of its activity.
+
+**Tesseract worker (recommended).** A small HTTP service next to the AI server. Moodle sends the file as
+the request body with its mime type and the languages in the query string (`?lang=eng+deu`), with an
+optional `Authorization: Bearer` key. The worker answers with JSON `{"text": "...", "pages": 3}` or plain
+text. Any service that does this works; it must be on your own network unless you allow a remote host for
+the connection. A minimal worker needs `tesseract-ocr`, the language packs and `poppler-utils` (to turn
+PDF pages into pictures).
+
+**Image model of Private AI.** Needs no extra server: every page goes to the vision model of the hub. It
+is much slower and is limited to a number of pages per file. PDFs need `pdftoppm` (from
+`poppler-utils`, found next to `pdftotext`) or the PHP Imagick extension.
+
+The gap radar lists PDFs without readable text and offers to have them read. The Connections page shows
+how many files were read, are waiting or could not be read.

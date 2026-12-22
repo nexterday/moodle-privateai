@@ -80,10 +80,11 @@ final class tracer_test extends \advanced_testcase {
         $this->assertCount(2, $traces);
         $trace = $traces[0];
         $this->assertSame($result['traceid'], $trace->traceid);
-        $this->assertSame(['breakers', 'access', 'retrieve', 'build', 'infer', 'record'], $this->stages($trace));
+        $this->assertSame(['breakers', 'access', 'retrieve', 'build', 'scrub', 'infer', 'record'], $this->stages($trace));
         $this->assertSame([tracer::OK], array_values(array_unique(array_column($trace->spans, 'outcome'))));
         $this->assertSame(['found' => 1, 'allowed' => 1, 'used' => 1], $trace->spans[2]['counts']);
-        $this->assertSame(20, $trace->spans[4]['counts']['completiontokens']);
+        $this->assertSame(['scrubbed' => 0], $trace->spans[4]['counts']);
+        $this->assertSame(20, $trace->spans[5]['counts']['completiontokens']);
         $this->assertSame(tracer::OK, $trace->status);
         $this->assertSame('', $trace->errorcode);
         $this->assertSame((int)$student->id, $trace->userid);
@@ -106,9 +107,10 @@ final class tracer_test extends \advanced_testcase {
         $this->setUser($student);
         api::query('What is my next deadline?', ['courseid' => $course->id]);
         $trace = $this->traces()[0];
-        $this->assertSame(['breakers', 'access', 'retrieve', 'build', 'infer', 'tools', 'infer', 'record'], $this->stages($trace));
+        $stages = ['breakers', 'access', 'retrieve', 'build', 'scrub', 'infer', 'tools', 'infer', 'record'];
+        $this->assertSame($stages, $this->stages($trace));
         $this->assertSame(tracer::EMPTY, $trace->spans[2]['outcome']);
-        $this->assertSame(['toolcalls' => 1], $trace->spans[5]['counts']);
+        $this->assertSame(['toolcalls' => 1], $trace->spans[6]['counts']);
     }
 
     /**
@@ -125,10 +127,10 @@ final class tracer_test extends \advanced_testcase {
         api::complete('Hello', ['component' => 'mod_example', 'userid' => 0]);
         $traces = $this->traces();
         $this->assertSame(['flashcards', 'questions', 'search', 'chat'], array_column($traces, 'purpose'));
-        $this->assertSame(['breakers', 'access', 'retrieve', 'infer', 'validate'], $this->stages($traces[0]));
-        $this->assertSame(['breakers', 'access', 'retrieve', 'infer', 'validate'], $this->stages($traces[1]));
+        $this->assertSame(['breakers', 'access', 'retrieve', 'scrub', 'infer', 'validate'], $this->stages($traces[0]));
+        $this->assertSame(['breakers', 'access', 'retrieve', 'scrub', 'infer', 'validate'], $this->stages($traces[1]));
         $this->assertSame(['breakers', 'retrieve'], $this->stages($traces[2]));
-        $this->assertSame(['breakers', 'access', 'infer'], $this->stages($traces[3]));
+        $this->assertSame(['breakers', 'access', 'scrub', 'infer'], $this->stages($traces[3]));
         $this->assertSame('mod_example', $traces[3]->component);
         // Without a context the trace belongs to the site, so privacy requests find it.
         $this->assertSame((int)\context_system::instance()->id, $traces[3]->contextid);

@@ -239,6 +239,46 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
     }
     $ADMIN->add('local_privateai', $page);
 
+    // Privacy filter and Night-Shift.
+    $page = new admin_settingpage('local_privateai_privacy', new lang_string('settings:privacy', $c));
+    if ($ADMIN->fulltree) {
+        $page->add(new admin_setting_heading(
+            'local_privateai/scrubberheading',
+            new lang_string('scrubberheading', $c),
+            new lang_string('scrubberheading_desc', $c)
+        ));
+        $page->add(new \local_privateai\admin\setting_toggle('scrubber', 1));
+        $page->add(new \local_privateai\admin\setting_toggle('scrubbernames', 1));
+        $page->hide_if('local_privateai/scrubbernames', 'local_privateai/scrubber', 'notchecked');
+        $page->add(new \local_privateai\admin\setting_idexamples());
+        $page->hide_if('local_privateai/scrubberids', 'local_privateai/scrubber', 'notchecked');
+        $page->add(new admin_setting_heading(
+            'local_privateai/nightshiftheading',
+            new lang_string('nightshiftheading', $c),
+            new lang_string('nightshiftheading_desc', $c)
+        ));
+        $page->add(new \local_privateai\admin\setting_toggle('nightshift', 0));
+        $hours = [];
+        for ($hour = 0; $hour < 24; $hour++) {
+            $hours[$hour] = sprintf('%02d:00', $hour);
+        }
+        $window = [
+            'nightshiftstart' => \local_privateai\local\schedule_guard::DEFAULT_START,
+            'nightshiftend' => \local_privateai\local\schedule_guard::DEFAULT_END,
+        ];
+        foreach ($window as $name => $default) {
+            $page->add(new admin_setting_configselect(
+                'local_privateai/' . $name,
+                new lang_string($name, $c),
+                new lang_string($name . '_desc', $c),
+                $default,
+                $hours
+            ));
+            $page->hide_if('local_privateai/' . $name, 'local_privateai/nightshift', 'notchecked');
+        }
+    }
+    $ADMIN->add('local_privateai', $page);
+
     // Storage.
     $page = new admin_settingpage('local_privateai_storage', new lang_string('settings:storage', $c));
     if ($ADMIN->fulltree) {

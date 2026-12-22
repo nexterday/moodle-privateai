@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace local_privateai\task;
 
 use local_privateai\local\model_manager;
+use local_privateai\local\schedule_guard;
 use local_privateai\node_guard;
 
 /**
@@ -37,7 +38,7 @@ class model_pull extends \core\task\adhoc_task {
 
     #[\Override]
     public function execute(): void {
-        if (node_guard::enforce_or_requeue($this)) {
+        if (node_guard::enforce_or_requeue($this) && schedule_guard::enforce_or_defer($this, 'modelpull')) {
             model_manager::run((int)$this->get_custom_data()->id);
         }
     }

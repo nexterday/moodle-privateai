@@ -40,6 +40,9 @@ class index_all extends \core\task\adhoc_task {
         if (\local_privateai\local\policy::defer_when_paused($this)) {
             return;
         }
+        if (!\local_privateai\local\schedule_guard::enforce_or_defer($this, 'index')) {
+            return;
+        }
         (new index_content())->execute();
     }
 }

@@ -37,10 +37,11 @@ final class tracer {
     public const TABLE = 'local_privateai_traces';
 
     /** @var string[] Pipeline stages. */
-    public const STAGES = ['access', 'breakers', 'retrieve', 'build', 'infer', 'tools', 'validate', 'record'];
+    public const STAGES = ['access', 'breakers', 'retrieve', 'build', 'scrub', 'infer', 'tools', 'validate', 'restore', 'record'];
 
     /** @var string[] Numbers a stage may note. */
-    public const COUNTS = ['found', 'allowed', 'used', 'messages', 'toolcalls', 'prompttokens', 'completiontokens'];
+    public const COUNTS = ['found', 'allowed', 'used', 'messages', 'toolcalls', 'prompttokens', 'completiontokens', 'scrubbed',
+        'restored'];
 
     /** @var string Outcome and status: done. */
     public const OK = 'ok';

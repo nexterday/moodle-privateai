@@ -39,7 +39,20 @@ class local_privateai_generator extends component_generator_base {
         \local_privateai\backend\factory::reset();
         \local_privateai\db_manager::reset();
         \local_privateai\local\context_settings::reset();
+        \local_privateai\local\ocr::reset();
         return $mock;
+    }
+
+    /**
+     * A text recognition connection.
+     *
+     * @param string $driver tesseract_http or vision.
+     * @return int Connection id.
+     */
+    public function create_ocr_connection(string $driver = 'tesseract_http'): int {
+        return \local_privateai\local\connections::save((object)['name' => 'Scans', 'kind' => 'ocr', 'driver' => $driver,
+            'enabled' => 1, 'allowremote' => 0, 'config' => ['url' => 'http://127.0.0.1:8884/ocr', 'apikey' => '',
+            'languages' => 'eng+deu', 'maxpages' => 5]]);
     }
 
     /**

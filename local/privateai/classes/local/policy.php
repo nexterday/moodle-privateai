@@ -292,15 +292,7 @@ final class policy {
      * @param \core\task\adhoc_task $task Running task.
      */
     public static function defer(\core\task\adhoc_task $task): void {
-        $class = get_class($task);
-        $copy = new $class();
-        $copy->set_custom_data($task->get_custom_data() ?? []);
-        $copy->set_component('local_privateai');
-        $copy->set_next_run_time(time() + self::DEFER_DELAY);
-        if ($task->get_userid()) {
-            $copy->set_userid($task->get_userid());
-        }
-        \core\task\manager::queue_adhoc_task($copy);
+        \local_privateai\node_guard::requeue($task, time() + self::DEFER_DELAY);
         mtrace('local_privateai: AI is resting; task queued again for later.');
     }
 

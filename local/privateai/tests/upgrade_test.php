@@ -45,14 +45,14 @@ final class upgrade_test extends \advanced_testcase {
         $chunks = new \xmldb_table('local_privateai_chunks');
         $dbman->drop_index($chunks, new \xmldb_index('gensource', XMLDB_INDEX_NOTUNIQUE, ['generation', 'sourcetype', 'sourceid']));
         $dbman->drop_field($chunks, new \xmldb_field('generation'));
-        foreach (['traces', 'modelops', 'nodes'] as $name) {
+        foreach (['traces', 'modelops', 'nodes', 'ocr'] as $name) {
             $dbman->drop_table(new \xmldb_table('local_privateai_' . $name));
         }
         set_config('version', 2026121400, 'local_privateai');
 
         $this->assertTrue(xmldb_local_privateai_upgrade(2026121400));
 
-        $this->assertEquals(2026122000, get_config('local_privateai', 'version'));
+        $this->assertEquals(2026122105, get_config('local_privateai', 'version'));
         $record = $DB->get_record('local_privateai_chunks', ['id' => $chunk->id], '*', MUST_EXIST);
         $this->assertSame('Kept', $record->chunktext);
         $this->assertEquals(0, $record->generation);

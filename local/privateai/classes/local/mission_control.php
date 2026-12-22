@@ -77,7 +77,7 @@ final class mission_control {
         $now = $now ?? time();
         $since = $now - self::WINDOW;
         $servers = self::servers($since);
-        $stages = [self::users($since), self::scrubber(), self::queue($now), self::servers_stage($servers)];
+        $stages = [self::users($since), self::scrubber($since), self::queue($now), self::servers_stage($servers)];
         $x = 10;
         foreach ($stages as $i => $stage) {
             $stages[$i] += ['x' => $x, 'last' => $i === count($stages) - 1, 'arrowx' => $x + 220, 'arrowend' => $x + 250];
@@ -210,12 +210,34 @@ final class mission_control {
     }
 
     /**
-     * Stage: the scrubber, which removes names and ids before a prompt leaves Moodle.
+     * Stage: the scrubber, which replaces names and ids before a prompt reaches a model.
      *
+     * @param int $since Start of the window.
      * @return array
      */
-    private static function scrubber(): array {
-        return self::stage('scrubber', self::IDLE, [get_string('mc:scrubber_none', 'local_privateai')]);
+    private static function scrubber(int $since): array {
+        global $DB;
+        $c = 'local_privateai';
+        if (!scrubber::is_enabled()) {
+            return self::stage('scrubber', self::IDLE, [get_string('mc:scrubber_off', $c)]);
+        }
+        $select = 'timecreated > :since AND ' . $DB->sql_like('spans', ':stage');
+        $params = ['since' => $since, 'stage' => '%"stage":"scrub"%'];
+        $checked = $DB->count_records_select(tracer::TABLE, $select, $params);
+        // The newest requests are enough to show how much is replaced, also on large sites.
+        $records = $DB->get_records_select(tracer::TABLE, $select, $params, 'id DESC', 'id, spans', 0, self::SAMPLE);
+        $replaced = 0;
+        foreach ($records as $record) {
+            foreach (json_decode((string)$record->spans, true) ?: [] as $span) {
+                if (($span['stage'] ?? '') === 'scrub') {
+                    $replaced += (int)($span['counts']['scrubbed'] ?? 0);
+                }
+            }
+        }
+        return self::stage('scrubber', $checked ? self::OK : self::IDLE, [
+            get_string('mc:scrubber_checked', $c, $checked),
+            get_string('mc:scrubber_replaced', $c, $replaced),
+        ]);
     }
 
     /**
@@ -241,10 +263,14 @@ final class mission_control {
             $waiting > 0 => self::OK,
             default => self::IDLE,
         };
-        return self::stage('queue', $state, [
+        $lines = [
             get_string('mc:waiting', $c, $waiting),
             $wait ? get_string('mc:oldest', $c, format_time($wait)) : get_string('mc:nowait', $c),
-        ]);
+        ];
+        if (schedule_guard::is_enabled()) {
+            $lines[] = get_string('mc:nightshift', $c, schedule_guard::waiting($now));
+        }
+        return self::stage('queue', $state, $lines);
     }
 
     /**

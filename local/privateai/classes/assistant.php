@@ -23,6 +23,7 @@ use local_privateai\backend\factory;
 use local_privateai\local\clients;
 use local_privateai\local\context_settings;
 use local_privateai\local\policy;
+use local_privateai\local\scrubber;
 use local_privateai\local\tracer;
 
 /**
@@ -200,6 +201,12 @@ class assistant {
             tracer::note(['messages' => count($messages)]);
             return $messages;
         });
+        $scrubber = scrubber::is_enabled() ? $trace->span('scrub', function () use (&$messages, $r, $context): scrubber {
+            $scrubber = scrubber::for_request($r['userid'], $context);
+            $messages = $scrubber->scrub_messages($messages);
+            tracer::note(['scrubbed' => $scrubber->replaced()]);
+            return $scrubber;
+        }) : null;
 
         $tools = [];
         if (!empty($settings['feature_chat'])) {
@@ -229,10 +236,26 @@ class assistant {
                     $options = [];
                 }
                 // Nothing is streamed before a tool ran, because an answer without a source is replaced below.
-                $result = $trace->span('infer', function () use ($backend, $messages, $options, $onevent, $needstool): array {
-                    $result = $onevent && !$needstool
-                        ? $backend->chat_stream($messages, fn(string $t) => $onevent('token', $t), $options)
-                        : $backend->chat($messages, $options);
+                $result = $trace->span('infer', function () use (
+                    $backend,
+                    $messages,
+                    $options,
+                    $onevent,
+                    $needstool,
+                    $scrubber
+                ): array {
+                    if (!$onevent || $needstool) {
+                        $result = $backend->chat($messages, $options);
+                    } else {
+                        $emit = fn(string $text) => $onevent('token', $text);
+                        // Placeholders are replaced by the real details before the learner sees a word.
+                        $result = $backend->chat_stream(
+                            $messages,
+                            $scrubber ? fn(string $t) => $scrubber->stream($t, $emit) : $emit,
+                            $options
+                        );
+                        $scrubber?->flush($emit);
+                    }
                     tracer::note($result);
                     return $result;
                 });
@@ -241,15 +264,16 @@ class assistant {
                 }
                 $needstool = false;
                 $messages[] = ['role' => 'assistant', 'content' => $result['content'], 'tool_calls' => $result['tool_calls']];
-                $answers = $trace->span('tools', function () use ($result, $tools, $r, $courseid, $onevent): array {
+                $answers = $trace->span('tools', function () use ($result, $tools, $r, $courseid, $onevent, $scrubber): array {
                     $answers = [];
                     foreach ($result['tool_calls'] as $call) {
                         if ($onevent) {
                             $onevent('tool', $call['name']);
                         }
-                        $content = agent_tools::execute($tools, $call['name'], $call['arguments'], $r['userid'], $courseid);
+                        $arguments = $scrubber ? (array)$scrubber->restore_value($call['arguments']) : $call['arguments'];
+                        $content = agent_tools::execute($tools, $call['name'], $arguments, $r['userid'], $courseid);
                         $answers[] = ['role' => 'tool', 'tool_call_id' => $call['id'], 'name' => $call['name'],
-                            'content' => $content];
+                            'content' => $scrubber ? $scrubber->scrub((string)$content) : $content];
                     }
                     tracer::note(['toolcalls' => count($answers)]);
                     return $answers;
@@ -282,6 +306,14 @@ class assistant {
             throw $e;
         }
         $answer = $needstool ? '' : trim((string)($result['content'] ?? ''));
+        if ($scrubber && $scrubber->replaced() && $answer !== '') {
+            $answer = $trace->span('restore', function () use ($scrubber, $answer): string {
+                $before = $scrubber->restored();
+                $answer = $scrubber->restore($answer);
+                tracer::note(['restored' => $scrubber->restored() - $before]);
+                return $answer;
+            });
+        }
         if ($answer === '') {
             $answer = get_string($needstool ? 'notincourse' : 'emptyanswer', 'local_privateai');
             if ($onevent) {

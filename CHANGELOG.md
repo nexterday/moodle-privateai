@@ -14,6 +14,23 @@ All plugins of the suite share one version number and are released together.
 - Internal planning documents (the master specification and the roadmap) are no longer kept in this
   repository. The administrator guide is back as `docs/OPERATIONS.md`.
 
+## 1.5.0-alpha7 (2026122105)
+
+Seventh step of Round 1. A preview for test sites; keep 1.0.0 on production sites.
+
+- **Privacy filter.** Names, e-mail addresses, phone numbers and ids in the formats you give as examples are
+  replaced with placeholders before anything reaches an AI model, and put back in the answer for the person
+  who asked. On by default and in every preset. X-ray and Mission Control show how many details were
+  replaced, never which.
+- **Night-Shift.** Heavy background work (full index passes, new search indexes, text recognition, heavy
+  jobs of other plugins) can wait for a quiet time window. Mission Control shows what waits and offers
+  **Run now**.
+- **Text recognition (OCR).** A new kind of connection reads scanned PDFs and photographed worksheets,
+  with a small Tesseract worker or the image model, and indexes their text like any other file. The gap
+  radar offers it for PDFs without readable text.
+- New settings page **Privacy filter and Night-Shift**.
+- For developers: `api::enqueue_job()` takes the option `heavy`; the API version is 1.6.0.
+
 ## 1.5.0-alpha6 (2026122104)
 
 Sixth step of Round 1. A preview for test sites; keep 1.0.0 on production sites.

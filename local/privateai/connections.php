@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Additional AI backends and external knowledge sources.
+ * Additional AI backends, external knowledge sources and text recognition services.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -77,7 +77,7 @@ if ($action === 'sync' && $id && confirm_sesskey()) {
 
 if ($action === 'edit') {
     $existing = $id ? connections::get($id) : null;
-    $kind = $existing->kind ?? (in_array($kind, ['backend', 'source'], true) ? $kind : 'backend');
+    $kind = $existing->kind ?? (in_array($kind, array_keys(connections::DRIVERS), true) ? $kind : 'backend');
     $form = new connection_form(
         new moodle_url($baseurl, ['action' => 'edit', 'id' => $id, 'kind' => $kind]),
         ['kind' => $kind, 'id' => $id]
@@ -133,8 +133,11 @@ echo $OUTPUT->header();
 echo $OUTPUT->heading(get_string('conn:title', $c));
 echo \local_privateai\local\admin_nav::top('connections');
 echo html_writer::div(get_string('conn:intro', $c), 'alert alert-info');
-foreach (['backend', 'source'] as $k) {
+foreach (array_keys(connections::DRIVERS) as $k) {
     echo $OUTPUT->heading(get_string('conn:heading_' . $k, $c), 3);
+    if ($k === 'ocr') {
+        echo html_writer::tag('p', get_string('conn:ocr_about', $c));
+    }
     $table = new html_table();
     $table->head = [get_string('conn:name', $c), get_string('conn:driver', $c), get_string('conn:where', $c),
         get_string('status'), get_string('actions')];
@@ -150,14 +153,21 @@ foreach (['backend', 'source'] as $k) {
             ), get_string('edit'))];
     }
     foreach (connections::get_all($k) as $conn) {
-        $where = $k === 'backend' ? ($conn->config['endpoint'] ?? '') : ($conn->driver === 'sql'
-            ? ($conn->config['host'] ?? '') . '/' . ($conn->config['dbname'] ?? '') : ($conn->config['url'] ?? ''));
+        $where = match (true) {
+            $k === 'backend' => $conn->config['endpoint'] ?? '',
+            $conn->driver === 'sql' => ($conn->config['host'] ?? '') . '/' . ($conn->config['dbname'] ?? ''),
+            $conn->driver === 'vision' => get_string('conn:ocr_where_vision', $c),
+            default => $conn->config['url'] ?? '',
+        };
         $status = $conn->enabled ? get_string('enabled', $c) : get_string('disabled', 'admin');
         if ($conn->allowremote) {
             $status .= ' · ' . html_writer::span(get_string('conn:remote', $c), 'local-privateai-remote');
         }
         if ($k === 'source' && $conn->lastsync) {
             $status .= html_writer::div(userdate($conn->lastsync), 'small');
+        }
+        if ($k === 'ocr' && $conn->laststatus) {
+            $status .= html_writer::div(s(shorten_text((string)$conn->laststatus, 120)), 'small');
         }
         $actions = [html_writer::link(new moodle_url($baseurl, ['action' => 'edit', 'id' => $conn->id]), get_string('edit'))];
         if ($k === 'source') {
@@ -172,6 +182,10 @@ foreach (['backend', 'source'] as $k) {
     }
     if ($table->data) {
         echo html_writer::table($table);
+        if ($k === 'ocr') {
+            echo html_writer::tag('p', get_string('conn:ocr_counts', $c, (object)\local_privateai\local\ocr::counts()), [
+                'class' => 'small']);
+        }
     } else {
         echo html_writer::tag('p', get_string('conn:none_' . $k, $c));
     }

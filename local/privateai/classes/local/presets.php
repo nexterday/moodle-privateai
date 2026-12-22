@@ -35,22 +35,22 @@ final class presets {
     public const PRESETS = [
         'school' => ['coursepolicy' => 'optin', 'default_defaultmode' => 'socratic', 'default_integrity' => 'strict',
             'default_grounding' => 'strict', 'default_readinglevel' => 'simple', 'ratelimit' => 30, 'historyretention' => 30,
-            'insightsquestiontext' => 0, 'grounded' => 0],
+            'insightsquestiontext' => 0, 'scrubber' => 1, 'grounded' => 0],
         'university' => ['coursepolicy' => 'optout', 'default_defaultmode' => 'tutor', 'default_integrity' => 'hints',
             'default_grounding' => 'preferred', 'default_readinglevel' => 'standard', 'ratelimit' => 60,
-            'historyretention' => 90, 'insightsquestiontext' => 1, 'grounded' => 0],
+            'historyretention' => 90, 'insightsquestiontext' => 1, 'scrubber' => 1, 'grounded' => 0],
         'training' => ['coursepolicy' => 'optout', 'default_defaultmode' => 'tutor', 'default_integrity' => 'off',
             'default_grounding' => 'preferred', 'default_readinglevel' => 'standard', 'ratelimit' => 60,
-            'historyretention' => 180, 'insightsquestiontext' => 1, 'grounded' => 0],
+            'historyretention' => 180, 'insightsquestiontext' => 1, 'scrubber' => 1, 'grounded' => 0],
         'exam' => ['coursepolicy' => 'optin', 'default_defaultmode' => 'socratic', 'default_integrity' => 'strict',
             'default_grounding' => 'strict', 'default_readinglevel' => 'standard', 'ratelimit' => 20, 'historyretention' => 30,
-            'insightsquestiontext' => 0, 'grounded' => 1],
+            'insightsquestiontext' => 0, 'scrubber' => 1, 'grounded' => 1],
     ];
 
     /** @var array Values that apply while a setting was never saved. */
     private const DEFAULTS = ['coursepolicy' => 'optout', 'default_defaultmode' => 'tutor', 'default_integrity' => 'hints',
         'default_grounding' => 'preferred', 'default_readinglevel' => 'standard', 'ratelimit' => 60, 'historyretention' => 90,
-        'insightsquestiontext' => 1];
+        'insightsquestiontext' => 1, 'scrubber' => 1];
 
     /**
      * What a preset would change.
@@ -145,7 +145,7 @@ final class presets {
     private static function describe(string $name, mixed $value): string {
         return match ($name) {
             'coursepolicy' => get_string('coursepolicy_' . $value, 'local_privateai'),
-            'insightsquestiontext', 'grounded' => get_string($value ? 'on' : 'off', 'local_privateai'),
+            'insightsquestiontext', 'scrubber', 'grounded' => get_string($value ? 'on' : 'off', 'local_privateai'),
             'ratelimit' => $value ? get_string('preset:perhour', 'local_privateai', (int)$value)
                 : get_string('preset:nolimit', 'local_privateai'),
             'historyretention' => $value ? get_string('numdays', 'moodle', (int)$value)

@@ -21,7 +21,10 @@ namespace local_privateai;
 use local_privateai\backend\factory;
 use local_privateai\local\clients;
 use local_privateai\local\context_settings;
+use local_privateai\local\ocr;
 use local_privateai\local\policy;
+use local_privateai\local\schedule_guard;
+use local_privateai\local\scrubber;
 use local_privateai\local\tracer;
 
 /**
@@ -43,7 +46,7 @@ use local_privateai\local\tracer;
  */
 final class api {
     /** @var string Version of this integration contract. */
-    public const VERSION = '1.5.0';
+    public const VERSION = '1.6.0';
 
     /** @var int Job status: queued. */
     public const JOB_QUEUED = 0;
@@ -77,7 +80,8 @@ final class api {
             'local' => $chat->is_local() && factory::for_purpose('embed')->is_local() && $vision->is_local(),
             'features' => array_values(array_filter([
                 'query', 'stream', 'search', 'embed', 'complete', 'chat', 'complete_structured', 'jobs', 'tools', 'policy',
-                'trace',
+                'trace', 'scrub', 'nightshift',
+                ocr::is_available() ? 'ocr' : null,
                 $vision->get_model('vision') !== '' ? 'vision' : null,
             ])),
             'models' => ['chat' => $chat->get_model('chat'), 'embed' => factory::for_purpose('embed')->get_model('embed'),
@@ -210,7 +214,7 @@ final class api {
             array_unshift($messages, ['role' => 'system', 'content' => prompt_builder::GROUNDED_ONLY]);
         }
         $chatoptions = array_intersect_key($options, array_flip(['tools', 'format', 'temperature']));
-        return self::call('chat', $options, fn($backend) => $backend->chat($messages, $chatoptions));
+        return self::call('chat', $options, fn($backend, array $scrubbed) => $backend->chat($scrubbed, $chatoptions), $messages);
     }
 
     /**
@@ -286,13 +290,15 @@ final class api {
     /**
      * Queue a background job. Jobs wait while a breaker keeps AI from answering and run afterwards. Built-in job types:
      * complete, complete_structured, vision_analyze, reindex_course.
-     * Register more with the register_extensions hook.
+     * Register more with the register_extensions hook. Name heavy work with the option "heavy" so it waits for
+     * Night-Shift when the site uses it.
      *
      * @param string $component Calling component.
      * @param string $jobtype Job type.
      * @param array $payload Job input (JSON serialisable).
      * @param \context|null $context Context, defaults to system.
-     * @param array $options Keys: userid (default current user), notify (send a notification when finished).
+     * @param array $options Keys: userid (default current user), notify (send a notification when finished), heavy (kind of
+     *                       heavy work, see local\schedule_guard::KINDS, for example grading or video).
      * @return int Job id.
      */
     public static function enqueue_job(
@@ -311,6 +317,12 @@ final class api {
         }
         $context = $context ?? \context_system::instance();
         $payload['_notify'] = !empty($options['notify']);
+        if (!empty($options['heavy'])) {
+            if (!in_array($options['heavy'], schedule_guard::KINDS, true)) {
+                throw new \coding_exception('Unknown kind of heavy work: ' . $options['heavy']);
+            }
+            $payload['_heavy'] = (string)$options['heavy'];
+        }
         $now = time();
         $jobid = (int)$DB->insert_record('local_privateai_jobs', (object)[
             'component' => $component,
@@ -353,14 +365,16 @@ final class api {
     }
 
     /**
-     * Run a backend call with availability checks, quotas, usage logging and a trace.
+     * Run a backend call with availability checks, quotas, usage logging and a trace. Chat messages pass the scrubber:
+     * personal details are replaced before the call and put back in the result.
      *
      * @param string $purpose chat, embed or vision.
      * @param array $options Options with component, userid, context, trace.
-     * @param callable $call Receives the backend and returns the result array.
+     * @param callable $call Receives the backend and the scrubbed messages, and returns the result array.
+     * @param array $messages Chat messages, empty for other purposes.
      * @return array
      */
-    private static function call(string $purpose, array $options, callable $call): array {
+    private static function call(string $purpose, array $options, callable $call, array $messages = []): array {
         self::require_available();
         [$component, $userid, $context] = self::caller($options);
         $logpurpose = (string)($options['purpose'] ?? $purpose);
@@ -371,7 +385,8 @@ final class api {
             $component,
             $userid,
             $context,
-            $call
+            $call,
+            $messages
         ): array {
             $trace->span('breakers', fn() => policy::require_open($userid, $context));
             $trace->span('access', function () use ($component, $userid, $context): void {
@@ -380,17 +395,30 @@ final class api {
                 }
                 clients::require_allowed($component, $userid);
             });
+            $scrubber = $messages && scrubber::is_enabled() ? $trace->span('scrub', function () use (
+                &$messages,
+                $userid,
+                $context
+            ): scrubber {
+                $scrubber = scrubber::for_request($userid, $context);
+                $messages = $scrubber->scrub_messages($messages);
+                tracer::note(['scrubbed' => $scrubber->replaced()]);
+                return $scrubber;
+            }) : null;
             $backend = factory::for_purpose($purpose, $component);
             $start = microtime(true);
             $result = [];
             $success = false;
             try {
-                $result = $trace->span('infer', function () use ($call, $backend): array {
-                    $result = $call($backend);
+                $result = $trace->span('infer', function () use ($call, $backend, $messages): array {
+                    $result = $call($backend, $messages);
                     tracer::note($result);
                     return $result;
                 });
                 $success = true;
+                if ($scrubber && $scrubber->replaced()) {
+                    $result = $trace->span('restore', fn(): array => self::restore($scrubber, $result));
+                }
             } finally {
                 clients::log(
                     $component,
@@ -406,6 +434,25 @@ final class api {
             }
             return empty($options['trace']) ? $result : $result + ['traceid' => $trace->id];
         });
+    }
+
+    /**
+     * Put personal details back into a chat result.
+     *
+     * @param scrubber $scrubber Scrubber of the request.
+     * @param array $result Result with content and tool calls.
+     * @return array
+     */
+    private static function restore(scrubber $scrubber, array $result): array {
+        $before = $scrubber->restored();
+        if (isset($result['content']) && is_string($result['content'])) {
+            $result['content'] = $scrubber->restore($result['content']);
+        }
+        if (!empty($result['tool_calls']) && is_array($result['tool_calls'])) {
+            $result['tool_calls'] = $scrubber->restore_value($result['tool_calls']);
+        }
+        tracer::note(['restored' => $scrubber->restored() - $before]);
+        return $result;
     }
 
     /**

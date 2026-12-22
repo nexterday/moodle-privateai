@@ -26,6 +26,7 @@ use local_privateai\local\context_settings;
 use local_privateai\local\diagnostics;
 use local_privateai\local\index_build;
 use local_privateai\local\policy;
+use local_privateai\local\schedule_guard;
 use local_privateai\node_guard;
 use local_privateai\source\connection_source;
 
@@ -52,7 +53,10 @@ class index_rebuild extends \core\task\adhoc_task {
     #[\Override]
     public function execute(): void {
         // While the plugin is off the build rests. The scheduled index run queues it again.
-        if (!config::is_enabled() || !node_guard::enforce_or_requeue($this) || policy::defer_when_paused($this)) {
+        if (
+            !config::is_enabled() || !node_guard::enforce_or_requeue($this) || policy::defer_when_paused($this)
+            || !schedule_guard::enforce_or_defer($this, 'index')
+        ) {
             return;
         }
         $lock = \core\lock\lock_config::get_lock_factory('local_privateai')->get_lock('indexrebuild', 0);

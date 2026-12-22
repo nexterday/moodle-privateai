@@ -64,12 +64,13 @@ class cleanup extends \core\task\scheduled_task {
         foreach (array_chunk($orphans, 500) as $chunk) {
             $DB->delete_records_list('local_privateai_ctxcfg', 'id', $chunk);
         }
+        $ocr = \local_privateai\local\ocr::cleanup();
         try {
             index_build::drop_old();
         } catch (\Throwable $e) {
             mtrace('local_privateai: old index builds could not be deleted: ' . $e->getMessage());
         }
-        mtrace('local_privateai: removed ' . $messages . ' messages, ' . $jobs . ' finished jobs and ' . count($orphans)
-            . ' orphaned context settings.');
+        mtrace('local_privateai: removed ' . $messages . ' messages, ' . $jobs . ' finished jobs, ' . count($orphans)
+            . ' orphaned context settings and the recognised text of ' . $ocr . ' deleted files.');
     }
 }

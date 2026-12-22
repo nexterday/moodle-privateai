@@ -15,6 +15,17 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## 1.6.0
+
+Released with 1.5.0-alpha7.
+
+- `api::enqueue_job()` takes the option `heavy` (`index`, `ocr`, `modelpull`, `grading` or `video`). Such
+  jobs wait for Night-Shift when the site uses it. Mark batch grading and video work with it.
+- `api::chat()`, `complete()` and `complete_structured()` pass the privacy filter: personal details are
+  replaced before the model sees them and restored in the result. Do not rely on the model seeing names.
+- `api::get_capabilities()` lists the features `scrub`, `nightshift` and, when set up, `ocr`.
+- New X-ray stages `scrub` and `restore` with the counts `scrubbed` and `restored`.
+
 ## 1.5.0
 
 Released with 1.5.0-alpha6.

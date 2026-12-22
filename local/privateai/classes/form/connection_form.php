@@ -25,7 +25,7 @@ defined('MOODLE_INTERNAL') || die();
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Add or edit an AI backend or knowledge source, with field mapping and filters for sources.
+ * Add or edit an AI backend, a knowledge source (with field mapping and filters) or a text recognition service.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -64,7 +64,9 @@ class connection_form extends \moodleform {
         ));
         $mform->addHelpButton('allowremote', 'conn:allowremote', $c);
 
-        if ($kind === 'backend') {
+        if ($kind === 'ocr') {
+            $this->ocr_fields();
+        } else if ($kind === 'backend') {
             $mform->addElement('text', 'endpoint', get_string('conn:endpoint', $c), ['size' => 50]);
             $mform->setType('endpoint', PARAM_URL);
             $mform->addRule('endpoint', null, 'required', null, 'client');
@@ -205,12 +207,50 @@ class connection_form extends \moodleform {
         $this->add_action_buttons();
     }
 
+    /**
+     * Fields of a text recognition service.
+     */
+    private function ocr_fields(): void {
+        $mform = $this->_form;
+        $c = 'local_privateai';
+        $mform->hideIf('allowremote', 'driver', 'eq', 'vision');
+        $mform->addElement('header', 'ocrhdr', get_string('conn:ocr', $c));
+        $mform->setExpanded('ocrhdr');
+        $mform->addElement('html', \html_writer::div(get_string('conn:ocr_intro', $c), 'alert alert-info'));
+        $mform->addElement('text', 'url', get_string('conn:ocr_url', $c), ['size' => 60]);
+        $mform->setType('url', PARAM_URL);
+        $mform->addHelpButton('url', 'conn:ocr_url', $c);
+        $mform->hideIf('url', 'driver', 'neq', 'tesseract_http');
+        $mform->addElement('passwordunmask', 'apikey', get_string('conn:apikey', $c));
+        $mform->setType('apikey', PARAM_RAW_TRIMMED);
+        $mform->hideIf('apikey', 'driver', 'neq', 'tesseract_http');
+        $mform->addElement('text', 'languages', get_string('conn:ocr_languages', $c), ['size' => 20]);
+        $mform->setType('languages', PARAM_RAW_TRIMMED);
+        $mform->setDefault('languages', 'eng');
+        $mform->addHelpButton('languages', 'conn:ocr_languages', $c);
+        $mform->hideIf('languages', 'driver', 'neq', 'tesseract_http');
+        $mform->addElement('text', 'maxpages', get_string('conn:ocr_maxpages', $c), ['size' => 5]);
+        $mform->setType('maxpages', PARAM_INT);
+        $mform->setDefault('maxpages', 50);
+        $mform->addHelpButton('maxpages', 'conn:ocr_maxpages', $c);
+        $mform->hideIf('maxpages', 'driver', 'neq', 'vision');
+        $vision = \local_privateai\backend\factory::for_purpose('vision')->get_model('vision');
+        $renderer = \local_privateai\ocr\vision::renderer();
+        $status = ($vision !== '' ? get_string('conn:ocr_visionmodel', $c, s($vision)) : get_string('conn:ocr_novision', $c))
+            . ' ' . get_string($renderer !== '' ? 'conn:ocr_pdfpages' : 'conn:ocr_nopdfpages', $c);
+        $mform->addElement('static', 'visionstatus', get_string('conn:ocr_vision', $c), $status);
+        $mform->hideIf('visionstatus', 'driver', 'neq', 'vision');
+    }
+
     #[\Override]
     public function validation($data, $files): array {
         $errors = parent::validation($data, $files);
         $remote = !empty($data['allowremote']);
-        $url = $data['kind'] === 'backend' ? ($data['endpoint'] ?? '') : (($data['driver'] ?? '') === 'rest'
-            ? ($data['url'] ?? '') : '');
+        $url = match (true) {
+            $data['kind'] === 'backend' => $data['endpoint'] ?? '',
+            in_array($data['driver'] ?? '', ['rest', 'tesseract_http'], true) => $data['url'] ?? '',
+            default => '',
+        };
         if ($url !== '') {
             try {
                 $remote ? \local_privateai\backend\base::host_of($url)
@@ -218,7 +258,7 @@ class connection_form extends \moodleform {
             } catch (\moodle_exception $e) {
                 $errors[$data['kind'] === 'backend' ? 'endpoint' : 'url'] = $e->getMessage();
             }
-        } else if (($data['driver'] ?? '') === 'rest') {
+        } else if (in_array($data['driver'] ?? '', ['rest', 'tesseract_http'], true)) {
             $errors['url'] = get_string('required');
         }
         if (($data['driver'] ?? '') === 'sql') {
@@ -254,6 +294,14 @@ class connection_form extends \moodleform {
         if ($data->kind === 'backend') {
             $connection->config = ['endpoint' => $data->endpoint, 'apikey' => $data->apikey ?? '',
                 'chatmodel' => $data->chatmodel, 'embedmodel' => $data->embedmodel, 'visionmodel' => $data->visionmodel];
+            return $connection;
+        }
+        if ($data->kind === 'ocr') {
+            $connection->config = ['url' => $data->url ?? '', 'apikey' => $data->apikey ?? '',
+                'languages' => $data->languages ?? 'eng', 'maxpages' => max(1, (int)($data->maxpages ?? 50))];
+            if ($data->driver === 'vision') {
+                $connection->allowremote = 0;
+            }
             return $connection;
         }
         $connection->config = [];

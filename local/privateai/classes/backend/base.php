@@ -196,19 +196,49 @@ abstract class base implements backend_interface {
      * @return ResponseInterface
      */
     protected function send(string $method, string $path, ?array $body, int $timeout, bool $stream): ResponseInterface {
-        $address = $this->allowremote ? self::host_of($this->endpoint) : self::validate_local_endpoint($this->endpoint);
         $mock = transport::get_mock();
         if ($mock) {
+            // The address is still checked, so tests cover the network guard.
+            $this->allowremote ? self::host_of($this->endpoint) : self::validate_local_endpoint($this->endpoint);
             return $mock->handle($method, $path, $body);
         }
-
-        $parts = parse_url($this->endpoint);
-        $port = (int)($parts['port'] ?? (($parts['scheme'] ?? 'http') === 'https' ? 443 : 80));
         $headers = ['Content-Type' => 'application/json', 'Accept' => $stream ? 'text/event-stream, application/x-ndjson'
             : 'application/json'];
         if ($this->apikey !== '') {
             $headers['Authorization'] = 'Bearer ' . $this->apikey;
         }
+        $payload = $body !== null ? json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE) : null;
+        return self::guarded_request($method, $this->endpoint . $path, $headers, $payload, $timeout, $this->allowremote, $stream);
+    }
+
+    /**
+     * Send a request to a server of the institution, with the private network guard and Moodle's HTTP security list.
+     *
+     * Unless remote hosts are allowed, the host must be local or private, the checked address is pinned and the site's
+     * outbound proxy is bypassed. Any answer other than HTTP 200 is an error.
+     *
+     * @param string $method HTTP method.
+     * @param string $url Full URL.
+     * @param array $headers Request headers.
+     * @param string|null $body Request body.
+     * @param int $timeout Timeout in seconds.
+     * @param bool $allowremote Whether a non-private host is allowed (explicit administrator opt-in).
+     * @param bool $stream Whether to stream the response body.
+     * @return ResponseInterface
+     * @throws \moodle_exception When the host is not allowed, unreachable or answers with an error.
+     */
+    public static function guarded_request(
+        string $method,
+        string $url,
+        array $headers,
+        ?string $body,
+        int $timeout,
+        bool $allowremote,
+        bool $stream = false
+    ): ResponseInterface {
+        $address = $allowremote ? self::host_of($url) : self::validate_local_endpoint($url);
+        $parts = parse_url($url);
+        $port = (int)($parts['port'] ?? (($parts['scheme'] ?? 'http') === 'https' ? 443 : 80));
         $options = [
             RequestOptions::TIMEOUT => $timeout,
             RequestOptions::CONNECT_TIMEOUT => 5,
@@ -217,7 +247,7 @@ abstract class base implements backend_interface {
             RequestOptions::ALLOW_REDIRECTS => false,
             RequestOptions::HEADERS => $headers,
         ];
-        if (!$this->allowremote) {
+        if (!$allowremote) {
             // Local inference traffic never goes through the site's outbound proxy.
             $options[RequestOptions::PROXY] = '';
             // Pin the checked private address so DNS cannot change between the check and the connection.
@@ -226,16 +256,16 @@ abstract class base implements backend_interface {
             }
         }
         if ($body !== null) {
-            $options[RequestOptions::BODY] = json_encode($body, JSON_UNESCAPED_UNICODE | JSON_INVALID_UTF8_SUBSTITUTE);
+            $options[RequestOptions::BODY] = $body;
         }
 
         // Check Moodle's HTTP security list first: the client would refuse the request anyway, but with a debugging
         // trace on every call. The diagnostics explain how to allow only this server.
-        if ((new \core\files\curl_security_helper())->url_is_blocked($this->endpoint . $path)) {
-            throw new \moodle_exception('error:blocked', 'local_privateai', '', s(self::host_of($this->endpoint)));
+        if ((new \core\files\curl_security_helper())->url_is_blocked($url)) {
+            throw new \moodle_exception('error:blocked', 'local_privateai', '', s(self::host_of($url)));
         }
         try {
-            $response = (new http_client())->request($method, $this->endpoint . $path, $options);
+            $response = (new http_client())->request($method, $url, $options);
         } catch (GuzzleException $e) {
             throw new \moodle_exception('error:ollamaunreachable', 'local_privateai', '', s($e->getMessage()));
         }
