@@ -131,7 +131,7 @@ class transform extends external_api {
         self::log($context, (string)$params['action'], \core_text::strlen($plain));
         return [
             'text' => $result,
-            'html' => format_text($result, FORMAT_MARKDOWN, ['context' => $context, 'filter' => false]),
+            'html' => \local_privateai\local\answer_html::render($result, $context, ['filter' => false]),
         ];
     }
 

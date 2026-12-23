@@ -111,7 +111,7 @@ foreach (
 ) {
     $history[] = [
         'isuser' => $row->role === 'user',
-        'html' => $row->role === 'user' ? s($row->content) : format_text($row->content, FORMAT_MARKDOWN, ['context' => $context]),
+        'html' => $row->role === 'user' ? s($row->content) : \local_privateai\local\answer_html::render($row->content, $context),
         'sources' => $row->role === 'user' ? [] : array_map(
             fn($s) => ['index' => (int)$s['index'],
             'label' => format_string($s['label']), 'url' => clean_param($s['url'], PARAM_URL)],

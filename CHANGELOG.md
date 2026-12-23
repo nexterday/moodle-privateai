@@ -9,6 +9,20 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## 1.5.1 (2026122202)
+
+A security and privacy update without new features. Updating is recommended for every site.
+
+- **Security:** answers no longer load pictures or players from other websites. A text written by a learner could have made a model
+  add a picture whose address carries details about the reader. The description of the picture is shown instead. Models are also told
+  not to follow instructions in course material.
+- **Privacy:** when the search model runs outside your network, personal details are now replaced in passages and questions before
+  they are sent. Until now they were sent unchanged. Passages with personal details are sent once more, filtered, at the next index
+  run, which can cost tokens at a paid provider. This cannot take back what an outside server has already received, so ask the
+  provider to delete older data if it kept any. Finding people by name works less well with such a server.
+- **Privacy:** the privacy filter now covers the instruction that goes with an image. It cannot see what the image shows.
+- The settings and the README say more clearly what the privacy filter misses, what is stored and what leaves your network.
+
 ## 1.5.0 (2026122201)
 
 Round 1 is complete: set up, watch, repair and tune Private AI in the browser, without a terminal. This release

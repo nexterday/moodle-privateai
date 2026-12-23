@@ -159,7 +159,11 @@ $vectors = api::embed(['first text', 'second text'], ['component' => 'mod_exampl
 ```
 
 Embeddings always come from the site embedding model, so vectors from different plugins are
-comparable.
+comparable. When that model runs outside the network of the site, the privacy filter replaces personal details in the texts first.
+Pass the option `context`, so it also knows the names of the people in the course.
+
+`complete()` and `chat()` return the text of a model. Show it with `\local_privateai\local\answer_html::render($text, $context)`
+instead of `format_text()`: it keeps pictures and players from other websites out.
 
 ### Background jobs
 

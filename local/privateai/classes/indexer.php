@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace local_privateai;
 
+use local_privateai\local\scrubber;
 use local_privateai\source\document;
 use local_privateai\source\registry;
 use local_privateai\store\store_interface;
@@ -56,6 +57,9 @@ class indexer {
 
     /** @var array Counters for the current run. */
     private array $stats = ['documents' => 0, 'chunks' => 0, 'embedded' => 0, 'unchanged' => 0, 'deleted' => 0, 'errors' => 0];
+
+    /** @var array Scrubber by course, null where texts are sent as they are. */
+    private array $scrubbers = [];
 
     /**
      * Constructor.
@@ -266,6 +270,28 @@ class indexer {
     }
 
     /**
+     * What the search model reads of each passage: the label and the text, without personal details when the model runs
+     * outside the network of the site. The passages stored in Moodle keep the full text.
+     *
+     * @param document $document Document.
+     * @param string[] $texts Passages.
+     * @return string[]
+     */
+    private function inputs(document $document, array $texts): array {
+        $courseid = (int)$document->courseid;
+        if (!array_key_exists($courseid, $this->scrubbers)) {
+            $context = $courseid ? \context_course::instance($courseid, IGNORE_MISSING) : false;
+            // Only the course in progress is kept: the names of a large course take memory.
+            $this->scrubbers = [$courseid => scrubber::for_vectors($this->client, 0, $context ?: null)];
+        }
+        $scrubber = $this->scrubbers[$courseid];
+        return array_map(static function (string $text) use ($document, $scrubber): string {
+            $input = $document->label . "\n" . $text;
+            return $scrubber ? $scrubber->mask($input) : $input;
+        }, $texts);
+    }
+
+    /**
      * Index a single document.
      *
      * @param document $document Document.
@@ -276,7 +302,11 @@ class indexer {
     public function index_document(document $document, int $time, ?callable $log = null): bool {
         $this->stats['documents']++;
         $texts = self::chunk_text($document->text);
-        $hashes = array_map(fn($t) => sha1($this->model . "\n" . $document->label . "\n" . $t), $texts);
+        $inputs = $this->inputs($document, $texts);
+        // A passage that is sent without its personal details gets a hash of its own, so vectors made before the filter
+        // covered them, or before a person joined the course, are made again.
+        $hashes = array_map(fn($t, $input) => sha1($this->model . "\n" . $document->label . "\n" . $t
+            . ($input === $document->label . "\n" . $t ? '' : "\n" . $input)), $texts, $inputs);
 
         if ($hashes === $this->store->get_source_hashes($document->sourcetype, $document->sourceid)) {
             $this->store->touch_source($document->sourcetype, $document->sourceid, $time);
@@ -288,7 +318,7 @@ class indexer {
         $missing = [];
         foreach ($hashes as $i => $hash) {
             if (!isset($known[$hash])) {
-                $missing[$i] = $document->label . "\n" . $texts[$i];
+                $missing[$i] = $inputs[$i];
             }
         }
         foreach (array_chunk($missing, self::EMBED_BATCH, true) as $batch) {
