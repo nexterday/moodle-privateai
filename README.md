@@ -12,7 +12,7 @@ This file is part of Moodle - https://moodle.org/
 > [!NOTE]
 > **About this project**
 >
-> Private AI is a hobby project. The idea goes back to the Covid years, and it is still evolving, as far as my free time allows.
+> Private AI is a hobby project. The ideas behind it have accumulated over more than three years, and it is still evolving, as far as my free time allows.
 >
 > Many features began as ideas that came up along the way and seemed worth trying. I am not an AI expert or scientist, so expect some of them to be a bit far-fetched, or not all that useful in Moodle.
 >
@@ -32,7 +32,7 @@ This is a personal, non-commercial hobby project. It is experimental, is tested 
 
 Most capable AI tools for teaching are offered as cloud services. Using them usually means a price for every user and the processing of student work on servers of a third party. For many schools and universities, one or both are difficult. This project looks at an alternative: models that run locally, under the rules of the institution, with source code that anybody can read.
 
-The idea is older than the code. It goes back to the Covid years, when teaching moved online almost overnight, and before anybody had heard of ChatGPT. It kept growing over years of working with Moodle and contributing to its community. It became practical when open language models got small enough for an ordinary server, and when Moodle 4.5 brought its own AI subsystem in October 2024. The code here is recent: it was first published in December 2026.
+The ideas are older than the code. They have accumulated over more than three years of working with Moodle and contributing to its community. They became practical when open language models got small enough for an ordinary server, and when Moodle 4.5 brought its own AI subsystem in October 2024. The code here is recent: it was first published in December 2026.
 
 ## Approach
 
