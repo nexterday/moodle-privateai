@@ -23,6 +23,7 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_privateai\local\concept_map;
 
 /**
  * Study tools (local_privateai_study_tool).
@@ -40,7 +41,7 @@ class study_tool extends external_api {
      */
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
-            'tool' => new external_value(PARAM_ALPHA, 'summary, flashcards or practice'),
+            'tool' => new external_value(PARAM_ALPHA, 'summary, explain, flashcards, practice or map'),
             'courseid' => new external_value(PARAM_INT, 'Course'),
             'cmid' => new external_value(PARAM_INT, 'Activity, 0 for the whole course', VALUE_DEFAULT, 0),
             'topic' => new external_value(PARAM_TEXT, 'Optional focus', VALUE_DEFAULT, ''),
@@ -64,6 +65,8 @@ class study_tool extends external_api {
         $context = ask::scope_context((int)$params['courseid'], (int)$params['cmid']);
         self::validate_context($context);
         require_capability('local/privateai:use', $context);
+        // The answer can take long. Other pages of the user do not have to wait for it.
+        \core\session\manager::write_close();
         $result = \local_privateai\study_tools::run(
             $params['tool'],
             (int)$USER->id,
@@ -72,8 +75,9 @@ class study_tool extends external_api {
             $params['topic'],
             (int)$params['count']
         );
+        $ismap = $result['tool'] === 'map';
         $items = [];
-        foreach ($result['items'] as $item) {
+        foreach ($ismap ? [] : $result['items'] as $item) {
             $items[] = [
                 'front' => (string)($item['front'] ?? ''),
                 'back' => (string)($item['back'] ?? ''),
@@ -83,9 +87,10 @@ class study_tool extends external_api {
                 'explanation' => (string)($item['explanation'] ?? ''),
             ];
         }
+        $html = $result['text'] !== '' ? \local_privateai\local\answer_html::render($result['text'], $context) : '';
         return [
             'tool' => $result['tool'],
-            'html' => $result['text'] !== '' ? \local_privateai\local\answer_html::render($result['text'], $context) : '',
+            'html' => $ismap ? concept_map::render($result['items']) : $html,
             'items' => $items,
             'sources' => array_map(fn($s) => ['index' => (int)$s['index'], 'label' => format_string($s['label']),
                 'url' => clean_param($s['url'], PARAM_URL)], $result['sources']),
@@ -100,14 +105,14 @@ class study_tool extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'tool' => new external_value(PARAM_ALPHA, 'Tool'),
-            'html' => new external_value(PARAM_RAW, 'Summary as cleaned HTML'),
+            'html' => new external_value(PARAM_RAW, 'Summary as cleaned HTML, or the drawn concept map'),
             'items' => new external_multiple_structure(new external_single_structure([
-                'front' => new external_value(PARAM_TEXT, 'Flashcard front'),
-                'back' => new external_value(PARAM_TEXT, 'Flashcard back'),
-                'question' => new external_value(PARAM_TEXT, 'Practice question'),
-                'options' => new external_multiple_structure(new external_value(PARAM_TEXT, 'Option')),
+                'front' => new external_value(PARAM_RAW, 'Flashcard front, plain text'),
+                'back' => new external_value(PARAM_RAW, 'Flashcard back, plain text'),
+                'question' => new external_value(PARAM_RAW, 'Practice question, plain text'),
+                'options' => new external_multiple_structure(new external_value(PARAM_RAW, 'Option, plain text')),
                 'correct' => new external_value(PARAM_INT, 'Index of the correct option'),
-                'explanation' => new external_value(PARAM_TEXT, 'Explanation'),
+                'explanation' => new external_value(PARAM_RAW, 'Explanation, plain text'),
             ])),
             'sources' => new external_multiple_structure(new external_single_structure([
                 'index' => new external_value(PARAM_INT, 'Citation number'),

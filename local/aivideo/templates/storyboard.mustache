@@ -1,0 +1,200 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/storyboard
+
+    Page of a video: a list of scenes to sort, a preview and the fields of the chosen scene, or the finished video. While there is
+    work to be done, it shows how far that is.
+
+    Context variables required for this template:
+    * jobid, isready, job, about, request, actionurl, sesskey, changeurl, jobsurl, canreopen, canrestart, candelete - The video
+      and what can be done.
+    * video - The finished video: url, downloadurl, captionsurl, captionsdownloadurl, language, label, length.
+    * obstacle - Why the video cannot be made, empty when it can.
+    * version, title, summary, skipped, hasskipped, scenes, data, images, hasimages, hasclips - The storyboard, when it is ready.
+    * maxscenes, maxtitle, maxnarration, maxvisual - Limits.
+
+    Example context (json):
+    {
+        "jobid": 7,
+        "isready": true,
+        "job": null,
+        "about": "",
+        "video": null,
+        "obstacle": "",
+        "canreopen": false,
+        "request": "Explain why it rains.",
+        "actionurl": "#",
+        "sesskey": "abc",
+        "changeurl": "#",
+        "jobsurl": "#",
+        "canrestart": true,
+        "candelete": true,
+        "version": 1,
+        "title": "Why does it rain?",
+        "summary": "Scenes: 1. Length: about 0:32.",
+        "skipped": [{"label": "Scan.pdf", "reason": "There is no text in it."}],
+        "hasskipped": true,
+        "scenes": [{"id": 1, "name": "The water cycle", "type": "Slide", "duration": "0:32"}],
+        "data": "[]",
+        "images": [{"name": "cloud.png", "url": "#"}],
+        "hasimages": true,
+        "hasclips": true,
+        "maxscenes": 40,
+        "maxtitle": 120,
+        "maxnarration": 1500,
+        "maxvisual": 1000
+    }
+}}
+<div data-region="lav-recordings">
+    {{#job}}
+    {{#about}}<p>{{about}}</p>{{/about}}
+    <div class="mb-3" aria-live="polite">{{> local_aivideo/job_status }}</div>
+    {{/job}}
+    {{#video}}
+    <p>{{#str}}video:check, local_aivideo{{/str}}</p>
+    <div class="local-aivideo-finished mb-2">
+        <video class="w-100" controls preload="metadata" src="{{url}}" data-region="lav-video">
+            {{#captionsurl}}<track kind="captions" src="{{captionsurl}}" srclang="{{language}}" label="{{label}}" default>{{/captionsurl}}
+        </video>
+    </div>
+    <p class="d-flex flex-wrap gap-3">
+        <span>{{length}}</span>
+        <a href="{{downloadurl}}">{{#str}}video:download, local_aivideo{{/str}}</a>
+        {{#captionsdownloadurl}}<a href="{{captionsdownloadurl}}">{{#str}}transcript:download, local_aivideo{{/str}}</a>{{/captionsdownloadurl}}
+    </p>
+    <div class="alert alert-info">{{#str}}video:use, local_aivideo{{/str}}</div>
+    {{/video}}
+    {{#isready}}
+    <p>{{#str}}storyboard:intro, local_aivideo{{/str}}</p>
+    {{#obstacle}}<div class="alert alert-info">{{obstacle}}</div>{{/obstacle}}
+    {{#hasskipped}}
+    <div class="alert alert-warning">
+        <p class="mb-1">{{#str}}storyboard:skipped, local_aivideo{{/str}}</p>
+        <ul class="mb-0">{{#skipped}}<li class="text-break"><strong>{{label}}</strong>: {{reason}}</li>{{/skipped}}</ul>
+    </div>
+    {{/hasskipped}}
+    <div data-region="lav-storyboard" data-jobid="{{jobid}}" data-version="{{version}}" data-scenes="{{data}}" data-max="{{maxscenes}}">
+        <div class="mb-3">
+            <label class="form-label" for="lav-title">{{#str}}video:name, local_aivideo{{/str}}</label>
+            <input type="text" class="form-control" id="lav-title" maxlength="{{maxtitle}}" value="{{title}}">
+        </div>
+        <p class="d-flex flex-wrap gap-3">
+            <span data-region="lav-summary">{{summary}}</span>
+            <span class="text-body-secondary" data-region="lav-state" role="status"></span>
+        </p>
+        {{^obstacle}}
+        <form method="post" action="{{actionurl}}" class="mb-3" data-region="lav-make">
+            <input type="hidden" name="action" value="make">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-primary">{{#str}}make:start, local_aivideo{{/str}}</button>
+            <span class="ms-2 small text-body-secondary">{{#str}}make:about, local_aivideo{{/str}}</span>
+        </form>
+        {{/obstacle}}
+        <div class="row">
+            <div class="col-lg-5 mb-3">
+                <h3 class="h5">{{#str}}storyboard:scenes, local_aivideo{{/str}}</h3>
+                <div role="group" aria-label="{{#str}}storyboard:scenes, local_aivideo{{/str}}" data-region="lav-scenes">
+                    {{#scenes}}{{> local_aivideo/storyboard_scene }}{{/scenes}}
+                </div>
+                <button type="button" class="btn btn-outline-secondary" data-action="lav-add">{{#str}}storyboard:add, local_aivideo{{/str}}</button>
+            </div>
+            <div class="col-lg-7 mb-3" data-region="lav-editor">
+                <h3 class="h5">{{#str}}storyboard:preview, local_aivideo{{/str}}</h3>
+                <div class="local-aivideo-preview border border-secondary-subtle rounded bg-body-secondary p-4 mb-2" data-region="lav-preview">
+                    <div class="h4 text-break" data-region="lav-preview-title"></div>
+                    <ul class="text-break" data-region="lav-preview-points"></ul>
+                    <p class="fst-italic text-break" data-region="lav-preview-visual"></p>
+                    <div data-region="lav-preview-image" hidden></div>
+                </div>
+                <p class="small text-body-secondary text-break" data-region="lav-preview-narration"></p>
+                <div class="mb-3">
+                    <label class="form-label" for="lav-scene-title">{{#str}}storyboard:scenetitle, local_aivideo{{/str}}</label>
+                    <input type="text" class="form-control" id="lav-scene-title" data-field="title" maxlength="{{maxtitle}}">
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="lav-scene-type">{{#str}}storyboard:type, local_aivideo{{/str}}</label>
+                    <select class="form-select" id="lav-scene-type" data-field="scene_type">
+                        <option value="slide">{{#str}}storyboard:type_slide, local_aivideo{{/str}}</option>
+                        <option value="diagram">{{#str}}storyboard:type_diagram, local_aivideo{{/str}}</option>
+                        {{#hasimages}}<option value="image">{{#str}}storyboard:type_image, local_aivideo{{/str}}</option>{{/hasimages}}
+                        {{#hasclips}}<option value="clip">{{#str}}storyboard:type_clip, local_aivideo{{/str}}</option>{{/hasclips}}
+                    </select>
+                </div>
+                <div class="mb-3" data-for="slide">
+                    <label class="form-label" for="lav-scene-points">{{#str}}storyboard:points, local_aivideo{{/str}}</label>
+                    <textarea class="form-control" id="lav-scene-points" data-field="points" rows="4"></textarea>
+                </div>
+                <div class="mb-3" data-for="diagram clip">
+                    <label class="form-label" for="lav-scene-visual">
+                        <span data-for="diagram">{{#str}}storyboard:visual, local_aivideo{{/str}}</span>
+                        <span data-for="clip">{{#str}}storyboard:film, local_aivideo{{/str}}</span>
+                    </label>
+                    <textarea class="form-control" id="lav-scene-visual" data-field="visual_prompt" rows="4" maxlength="{{maxvisual}}"></textarea>
+                    <div class="form-text" data-for="clip">{{#str}}storyboard:film_about, local_aivideo{{/str}}</div>
+                </div>
+                <div class="mb-3" data-for="image">
+                    <label class="form-label" for="lav-scene-image">{{#str}}storyboard:image, local_aivideo{{/str}}</label>
+                    <select class="form-select" id="lav-scene-image" data-field="asset_refs">
+                        {{#images}}<option value="{{name}}" data-url="{{url}}">{{name}}</option>{{/images}}
+                    </select>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label" for="lav-scene-narration">{{#str}}storyboard:narration, local_aivideo{{/str}}</label>
+                    <textarea class="form-control" id="lav-scene-narration" data-field="narration" rows="6" maxlength="{{maxnarration}}"></textarea>
+                </div>
+                <button type="button" class="btn btn-outline-danger" data-action="lav-remove">{{#str}}storyboard:remove, local_aivideo{{/str}}</button>
+            </div>
+        </div>
+    </div>
+    {{/isready}}
+    <details class="mb-3">
+        <summary>{{#str}}storyboard:request, local_aivideo{{/str}}</summary>
+        <p class="local-aivideo-request text-break mt-2">{{request}}</p>
+    </details>
+    <div class="d-flex flex-wrap gap-2">
+        {{#canreopen}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="action" value="reopen">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-primary">{{#str}}storyboard:reopen, local_aivideo{{/str}}</button>
+        </form>
+        {{/canreopen}}
+        <a class="btn btn-secondary" href="{{jobsurl}}">{{#str}}storyboard:tojobs, local_aivideo{{/str}}</a>
+        <a class="btn btn-outline-secondary" href="{{changeurl}}">{{#str}}storyboard:change, local_aivideo{{/str}}</a>
+        {{#canrestart}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="action" value="restart">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-outline-secondary" data-modal="confirmation"
+                data-modal-title-str='["storyboard:restart", "local_aivideo"]'
+                data-modal-content-str='["storyboard:restartsure", "local_aivideo"]'
+                data-modal-yes-button-str='["continue", "core"]'>{{#str}}storyboard:restart, local_aivideo{{/str}}</button>
+        </form>
+        {{/canrestart}}
+        {{#candelete}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-outline-danger" data-modal="confirmation" data-modal-type="delete"
+                data-modal-title-str='["storyboard:delete", "local_aivideo"]'
+                data-modal-content-str='["storyboard:deletesure", "local_aivideo"]'
+                data-modal-yes-button-str='["delete", "core"]'>{{#str}}storyboard:delete, local_aivideo{{/str}}</button>
+        </form>
+        {{/candelete}}
+    </div>
+</div>

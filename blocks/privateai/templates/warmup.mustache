@@ -1,0 +1,77 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_privateai/warmup
+
+    One question a learner got wrong before.
+
+    Context variables required for this template:
+    * actionurl, courseurl, sesskey - For the buttons.
+    * item - Question with question, right, answer, quiz, url, quizid and questionid, or null.
+    * isbusy, isempty, isdone - Why there is no question.
+    * left - Questions that wait today.
+
+    Example context (json):
+    {
+        "actionurl": "#", "courseurl": "#", "sesskey": "abc", "isbusy": false, "isempty": false, "isdone": false, "left": 3,
+        "item": {"question": "What is the median?", "right": "The middle value", "answer": "The mean", "quiz": "Quiz 1", "url": "#", "quizid": 1,
+            "questionid": 2}
+    }
+}}
+<div class="block-privateai">
+    <h2>{{#str}}warmup, block_privateai{{/str}}</h2>
+    {{#isbusy}}<div class="alert alert-info">{{#str}}warmup:busy, block_privateai{{/str}}</div>{{/isbusy}}
+    {{#isempty}}<p>{{#isdone}}{{#str}}warmup:done, block_privateai{{/str}}{{/isdone}}{{^isdone}}{{#str}}warmup:none, block_privateai{{/str}}{{/isdone}}</p>{{/isempty}}
+    {{#item}}
+    <p>{{#str}}warmup:about, block_privateai{{/str}}</p>
+    <p class="small text-body-secondary">{{#str}}warmup:left, block_privateai, {{left}}{{/str}}</p>
+    <div class="card mb-3"><div class="card-body">
+        <h3 class="h6 text-body-secondary">{{{quiz}}}</h3>
+        <p class="fs-5 block-privateai-text">{{question}}</p>
+        {{#options}}<p class="block-privateai-text">{{#str}}warmup:options, block_privateai{{/str}} {{options}}</p>{{/options}}
+        <p>{{#str}}warmup:think, block_privateai{{/str}}</p>
+        <details>
+            <summary class="btn btn-secondary mb-3">{{#str}}warmup:show, block_privateai{{/str}}</summary>
+            <h4 class="h6">{{#str}}right, block_privateai{{/str}}</h4>
+            <p class="block-privateai-text">{{right}}</p>
+            {{#answer}}
+            <h4 class="h6">{{#str}}warmup:yours, block_privateai{{/str}}</h4>
+            <p class="block-privateai-text">{{answer}}</p>
+            {{/answer}}
+            <p><a href="{{url}}">{{#str}}warmup:attempt, block_privateai{{/str}}</a></p>
+            <div class="d-flex flex-wrap gap-2">
+            <form method="post" action="{{actionurl}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="quizid" value="{{quizid}}">
+                <input type="hidden" name="questionid" value="{{questionid}}">
+                <input type="hidden" name="knew" value="1">
+                <button type="submit" class="btn btn-primary">{{#str}}warmup:knew, block_privateai{{/str}}</button>
+            </form>
+            <form method="post" action="{{actionurl}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="quizid" value="{{quizid}}">
+                <input type="hidden" name="questionid" value="{{questionid}}">
+                <input type="hidden" name="knew" value="0">
+                <button type="submit" class="btn btn-secondary">{{#str}}warmup:notyet, block_privateai{{/str}}</button>
+            </form>
+            </div>
+        </details>
+    </div></div>
+    <p class="small text-body-secondary">{{#str}}warmup:private, block_privateai{{/str}}</p>
+    {{/item}}
+    <p><a href="{{courseurl}}">{{#str}}back, block_privateai{{/str}}</a></p>
+</div>

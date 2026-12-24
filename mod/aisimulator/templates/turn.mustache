@@ -1,0 +1,46 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_aisimulator/turn
+
+    Something the learner or the other side said or wrote.
+
+    Context variables required for this template:
+    * id, speaker, text, lang - Turn id, who it was, what was said, and the code of its language.
+    * islearner, spoken, time - Whether it was the learner, whether speech recognition wrote it down, and when it was written.
+    * canlisten - Whether it can be read aloud.
+    * hassources, sources - Material of the course: number, label and url.
+
+    Example context (json):
+    {"id": 4, "speaker": "Coach", "text": "You stayed calm. This is active listening [1].", "lang": "en", "islearner": false,
+        "spoken": false, "time": "", "canlisten": true, "hassources": true,
+        "sources": [{"number": 1, "label": "Talking with patients", "url": "#"}]}
+}}
+<div class="mb-3" data-region="asim-turn" data-id="{{id}}">
+    <div class="small text-body-secondary">
+        {{speaker}}{{#time}} · {{time}}{{/time}}{{#spoken}} · {{#str}}turn:spoken, mod_aisimulator{{/str}}{{/spoken}}
+    </div>
+    <div class="rounded p-2 asim-text {{#islearner}}bg-primary-subtle text-primary-emphasis{{/islearner}}{{^islearner}}bg-body-secondary text-body{{/islearner}}" {{#lang}}lang="{{lang}}"{{/lang}} dir="auto">{{text}}</div>
+    {{#hassources}}
+    <ul class="list-unstyled small mt-1 mb-0">
+        {{#sources}}<li>[{{number}}] {{#url}}<a href="{{url}}">{{label}}</a>{{/url}}{{^url}}{{label}}{{/url}}</li>{{/sources}}
+    </ul>
+    {{/hassources}}
+    {{#canlisten}}
+    <button type="button" class="btn btn-link btn-sm p-0" data-action="listen">{{#str}}turn:listen, mod_aisimulator{{/str}}</button>
+    {{/canlisten}}
+</div>

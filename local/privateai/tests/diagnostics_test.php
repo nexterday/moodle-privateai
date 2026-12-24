@@ -38,12 +38,40 @@ final class diagnostics_test extends \advanced_testcase {
         $this->assertSame('qwen2.5:1.5b', get_config('local_privateai', 'chatmodel'));
         $this->assertSame(
             get_string('explain:notlocal', 'local_privateai'),
-            diagnostics::explain(new \moodle_exception('error:endpointnotlocal', 'local_privateai', '', 'example.com'))
+            diagnostics::explain(new server_exception('endpointnotlocal', 'example.com'))
         );
         $this->assertSame(
             get_string('explain:unreachable', 'local_privateai'),
-            diagnostics::explain(new \moodle_exception('error:ollamaunreachable', 'local_privateai', '', 'Connection refused'))
+            diagnostics::explain(new server_exception('ollamaunreachable', 'Connection refused'))
         );
+    }
+
+    /**
+     * Risky choices are named, and careful ones are not.
+     */
+    public function test_warnings(): void {
+        $this->resetAfterTest();
+        $this->getDataGenerator()->get_plugin_generator('local_privateai')->setup_mock();
+        $names = ['cron', 'unencrypted', 'filteroff', 'keepforever', 'slow'];
+        $warnings = static fn(): array => array_values(array_intersect($names, array_column(diagnostics::checks(), 'id')));
+        set_config('lastcronstart', time(), 'tool_task');
+        $this->assertSame([], $warnings());
+
+        set_config('lastcronstart', time() - DAYSECS, 'tool_task');
+        set_config('scrubber', 0, 'local_privateai');
+        set_config('historyretention', 0, 'local_privateai');
+        foreach (['http://8.8.8.8/v1', 'https://8.8.8.8/v1', 'http://10.0.0.5/v1'] as $i => $url) {
+            local\connections::save((object)['name' => "Server $i", 'kind' => 'backend', 'driver' => 'openai', 'enabled' => 1,
+                'allowremote' => 1, 'config' => ['endpoint' => $url, 'chatmodel' => 'big'], 'mapping' => []]);
+        }
+        for ($i = 0; $i < 20; $i++) {
+            local\clients::log('local_privateai', 'chat', 2, 0, 'ollama', 'big', [], microtime(true) - 60, true);
+        }
+        $this->assertSame($names, $warnings());
+        $message = array_column(diagnostics::checks(), 'message', 'id')['unencrypted'];
+        $this->assertStringContainsString('Server 0', $message);
+        $this->assertStringNotContainsString('Server 1', $message);
+        $this->assertStringNotContainsString('Server 2', $message);
     }
 
     /**

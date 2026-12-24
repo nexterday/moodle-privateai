@@ -19,7 +19,9 @@ declare(strict_types=1);
 namespace local_privateai;
 
 use local_privateai\local\context_settings;
+use local_privateai\local\course_plan;
 use local_privateai\local\evaluation;
+use local_privateai\local\teacher_questions;
 use local_privateai\task\reindex_item;
 
 /**
@@ -72,7 +74,12 @@ final class observer {
         self::safe(fn() => db_manager::get_store()->delete_where(['courseid' => $courseid]));
         $DB->delete_records('local_privateai_messages', ['courseid' => $courseid]);
         $DB->delete_records('local_privateai_evalq', ['courseid' => $courseid]);
+        $DB->delete_records('local_privateai_paperuse', ['courseid' => $courseid]);
+        $DB->delete_records('local_privateai_fixes', ['courseid' => $courseid]);
         evaluation::delete_where('courseid = :courseid', ['courseid' => $courseid]);
+        course_plan::delete_where(['courseid' => $courseid]);
+        $DB->delete_records(teacher_questions::TABLE, ['courseid' => $courseid]);
+        $DB->delete_records(teacher_questions::ANSWERS, ['courseid' => $courseid]);
         context_settings::delete_for_context((int)$event->contextid);
     }
 
@@ -102,7 +109,7 @@ final class observer {
     }
 
     /**
-     * A user was deleted: remove their conversations, jobs, usage and private chunks.
+     * A user was deleted: remove their conversations, course plans, jobs, usage and private chunks.
      *
      * @param \core\event\base $event Event.
      */
@@ -116,6 +123,11 @@ final class observer {
         $DB->set_field('local_privateai_modelops', 'userid', 0, ['userid' => $userid]);
         $DB->set_field('local_privateai_evalruns', 'userid', 0, ['userid' => $userid]);
         $DB->set_field('local_privateai_evalq', 'usermodified', 0, ['usermodified' => $userid]);
+        $DB->set_field('local_privateai_paperuse', 'usermodified', 0, ['usermodified' => $userid]);
+        $DB->set_field('local_privateai_fixes', 'usermodified', 0, ['usermodified' => $userid]);
+        $DB->set_field(teacher_questions::ANSWERS, 'usermodified', 0, ['usermodified' => $userid]);
+        course_plan::delete_where(['userid' => $userid]);
+        teacher_questions::delete_questions('userid = ?', [$userid]);
         self::safe(fn() => db_manager::get_store()->delete_where(['userid' => $userid]));
     }
 
@@ -139,6 +151,15 @@ final class observer {
         if ($event->contextlevel == CONTEXT_MODULE) {
             reindex_item::queue((int)$event->courseid, (int)$event->contextinstanceid);
         }
+    }
+
+    /**
+     * Work or grades of a learner changed: read the desk again.
+     *
+     * @param \core\event\base $event Event.
+     */
+    public static function desk_changed(\core\event\base $event): void {
+        local\desk::forget((int)($event->relateduserid ?: $event->userid));
     }
 
     /**

@@ -20,10 +20,11 @@ namespace local_privateai;
 
 use GuzzleHttp\Psr7\PumpStream;
 use GuzzleHttp\Psr7\Response;
+use GuzzleHttp\Psr7\Utils;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(backend\base::class)]
 /**
- * Reading answers from an AI server while they are written.
+ * Reading answers from an AI server.
  *
  * @covers     \local_privateai\backend\base
  * @package    local_privateai
@@ -50,5 +51,24 @@ final class backend_test extends \basic_testcase {
         $this->assertSame(['{"b":2}', 3], $received[1]);
         $this->assertSame('{"c":3}', $received[2][0]);
         $this->assertCount(3, $received);
+    }
+
+    /**
+     * Answers are read in small pieces, because PHP reserves memory for the size it is asked to read.
+     */
+    public function test_read_body(): void {
+        $asked = [];
+        $text = str_repeat('0123456789', 20000);
+        $sent = 0;
+        $body = new PumpStream(function (int $length) use (&$asked, &$sent, $text) {
+            $asked[] = $length;
+            $piece = substr($text, $sent, $length);
+            $sent += strlen($piece);
+            return $piece === '' ? false : $piece;
+        });
+        $this->assertSame($text, backend\base::read_body($body, 50 * 1024 * 1024));
+        $this->assertLessThanOrEqual(64 * 1024, max($asked));
+        $this->assertSame('01234', backend\base::read_body(Utils::streamFor($text), 5));
+        $this->assertSame('', backend\base::read_body(Utils::streamFor(''), 5));
     }
 }

@@ -91,9 +91,10 @@ interface store_interface {
      * @param int $courseid Course id.
      * @param int $before Time stamp.
      * @param int|null $cmid Limit to one course module.
+     * @param string[] $keep Source types that stay, because something else refreshes them.
      * @return int Number of deleted chunks.
      */
-    public function delete_stale(int $courseid, int $before, ?int $cmid = null): int;
+    public function delete_stale(int $courseid, int $before, ?int $cmid = null, array $keep = []): int;
 
     /**
      * Delete chunks of a source type not refreshed since a time stamp (external knowledge sources).
@@ -163,6 +164,15 @@ interface store_interface {
      * @return int[] Ids that have chunks.
      */
     public function indexed_sources(string $sourcetype, array $sourceids): array;
+
+    /**
+     * Chunks of a source in their order, without embeddings.
+     *
+     * @param string $sourcetype Source type.
+     * @param int $sourceid Source id.
+     * @return \stdClass[]
+     */
+    public function get_source_chunks(string $sourcetype, int $sourceid): array;
 
     /**
      * Whether this generation holds no chunks.

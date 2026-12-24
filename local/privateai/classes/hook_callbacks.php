@@ -21,6 +21,7 @@ namespace local_privateai;
 use local_privateai\hook\register_extensions;
 use local_privateai\local\context_settings;
 use local_privateai\local\policy;
+use local_privateai\local\teacher_questions;
 
 /**
  * Hook listeners.
@@ -33,7 +34,7 @@ use local_privateai\local\policy;
 final class hook_callbacks {
     /** @var string[] Page types where the assistant never appears (assessments in progress and similar). */
     private const EXCLUDED_PAGETYPES = ['mod-quiz-attempt', 'mod-quiz-summary', 'mod-quiz-startattempt',
-        'mod-assign-editsubmission',
+        'mod-assign-editsubmission', 'mod-aisimulator-attempt',
         'login-index', 'admin-', 'local-privateai-'];
 
     /** @var string[] Layouts without the assistant. */
@@ -158,6 +159,7 @@ final class hook_callbacks {
             return null;
         }
         $settings = context_settings::resolve($settingscontext);
+        $hasdesk = !$courseid && local\desk::is_enabled();
         $attemptid = 0;
         if ($page->pagetype === 'mod-quiz-review' && !empty($settings['feature_quizcoach'])) {
             $attemptid = optional_param('attempt', 0, PARAM_INT);
@@ -175,6 +177,8 @@ final class hook_callbacks {
             'courseid' => $courseid,
             'cmid' => $cmid,
             'contextid' => (int)$page->context->id,
+            'desk' => $hasdesk,
+            'systemcontextid' => \context_system::instance()->id,
             'attemptid' => $attemptid,
             'assistantname' => format_string($name),
             'welcome' => trim((string)$settings['welcome']) !== '' ? format_text((string)$settings['welcome'], FORMAT_PLAIN)
@@ -183,6 +187,10 @@ final class hook_callbacks {
             'socratic' => !empty($settings['feature_socratic']),
             'defaultsocratic' => $settings['defaultmode'] === 'socratic',
             'studytools' => $studytools,
+            'maps' => $studytools && api::get_engine_state(local\concept_map::TASK)['ready'],
+            'askteacher' => $courseid && !empty($settings['feature_askteacher'])
+                && teacher_questions::can_ask(\context_course::instance($courseid), $userid),
+            'reportable' => $courseid && local\insights::takes_reports($settings),
             'streammode' => config::stream_mode(),
             'fullpageurl' => (new \moodle_url('/local/privateai/index.php', $courseid ? ['courseid' => $courseid]
                 : []))->out(false),
@@ -192,7 +200,7 @@ final class hook_callbacks {
                 ['contextid' => $settingscontext->id]
             ))->out(false) : '',
             'resting' => policy::get_state($userid, $settingscontext)['message'],
-            'local' => backend\factory::for_purpose('chat')->is_local(),
+            'local' => backend\factory::for_purpose('chat', 'local_privateai', $courseid)->is_local(),
         ];
     }
 

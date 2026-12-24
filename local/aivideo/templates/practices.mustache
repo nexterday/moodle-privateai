@@ -1,0 +1,98 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/practices
+
+    The speaking exercises of a course.
+
+    Context variables required for this template:
+    * actionurl, newurl, sesskey - Where the forms and links go.
+    * canmanage - Whether the user writes exercises.
+    * haspractices, practices - Exercises: id, title, situation, language, level, hidden, learners, canstart, startlabel, editurl,
+      hasdialogues, dialogues (url, date, finished).
+    * privacy - Who reads the dialogues and how long they are kept.
+
+    Example context (json):
+    {
+        "actionurl": "#",
+        "newurl": "#",
+        "sesskey": "abc",
+        "canmanage": true,
+        "haspractices": true,
+        "practices": [{"id": 3, "title": "At the bakery", "situation": "You buy bread for breakfast.", "language": "French",
+            "level": "A2", "hidden": false, "learners": "Learners who practised: 4", "canstart": true, "startlabel": "Start talking",
+            "editurl": "#", "hasdialogues": true, "dialogues": [{"url": "#", "date": "12/05/26, 10:30", "finished": true}]}],
+        "privacy": "Only you can read your conversations."
+    }
+}}
+<div data-region="lav-practices">
+    <p>{{#str}}practice:intro, local_aivideo{{/str}}</p>
+    <p class="text-body-secondary">{{privacy}}</p>
+    {{#canmanage}}
+    <p><a class="btn btn-primary" href="{{newurl}}">{{#str}}practice:new, local_aivideo{{/str}}</a></p>
+    {{/canmanage}}
+    {{^haspractices}}
+    <div class="alert alert-info">
+        {{#canmanage}}{{#str}}practice:none_teacher, local_aivideo{{/str}}{{/canmanage}}
+        {{^canmanage}}{{#str}}practice:none, local_aivideo{{/str}}{{/canmanage}}
+    </div>
+    {{/haspractices}}
+    {{#haspractices}}
+    <ul class="list-unstyled">
+        {{#practices}}
+        <li class="card mb-3">
+            <div class="card-body">
+                <h3 class="h5 card-title">{{{title}}}</h3>
+                <p class="mb-2">
+                    <span class="badge text-bg-secondary">{{language}}</span>
+                    <span class="badge text-bg-secondary">{{level}}</span>
+                    {{#hidden}}<span class="badge text-bg-warning">{{#str}}practice:hidden, local_aivideo{{/str}}</span>{{/hidden}}
+                </p>
+                <p class="local-aivideo-request">{{situation}}</p>
+                {{#learners}}<p class="text-body-secondary">{{learners}}</p>{{/learners}}
+                <div class="d-flex flex-wrap gap-2">
+                    {{#canstart}}
+                    <form method="post" action="{{actionurl}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <input type="hidden" name="action" value="start">
+                        <input type="hidden" name="id" value="{{id}}">
+                        <button type="submit" class="btn btn-primary">{{startlabel}}<span class="visually-hidden">: {{{title}}}</span></button>
+                    </form>
+                    {{/canstart}}
+                    {{#canmanage}}
+                    <a class="btn btn-secondary" href="{{editurl}}">{{#str}}edit{{/str}}<span class="visually-hidden">: {{{title}}}</span></a>
+                    <a class="btn btn-secondary" href="{{actionurl}}&amp;action=delete&amp;id={{id}}">{{#str}}delete{{/str}}<span class="visually-hidden">: {{{title}}}</span></a>
+                    {{/canmanage}}
+                </div>
+                {{#hasdialogues}}
+                <h4 class="h6 mt-3">{{#str}}practice:earlier, local_aivideo{{/str}}</h4>
+                <ul class="mb-0">
+                    {{#dialogues}}
+                    <li>
+                        <a href="{{url}}">{{date}}</a>
+                        {{#finished}}({{#str}}practice:withfeedback, local_aivideo{{/str}}){{/finished}}
+                        {{^finished}}({{#str}}practice:unfinished, local_aivideo{{/str}}){{/finished}}
+                    </li>
+                    {{/dialogues}}
+                </ul>
+                {{/hasdialogues}}
+            </div>
+        </li>
+        {{/practices}}
+    </ul>
+    {{/haspractices}}
+</div>

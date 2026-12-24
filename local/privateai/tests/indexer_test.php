@@ -79,6 +79,38 @@ final class indexer_test extends \advanced_testcase {
     }
 
     /**
+     * Indexing a course keeps the passages of connected sources, which only their own sync refreshes.
+     *
+     * Sources that are switched off, papers and everything else that is out of date still go.
+     */
+    public function test_connected_sources_stay(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->setAdminUser();
+        $this->pai()->setup_mock();
+        [$course] = $this->course_with_page();
+        $types = [];
+        foreach (['rest' => 1, 'sql' => 1, 'off' => 0] as $name => $enabled) {
+            $id = local\connections::save((object)['name' => $name, 'kind' => 'source', 'enabled' => $enabled,
+                'driver' => $name === 'sql' ? 'sql' : 'rest', 'config' => [], 'mapping' => []]);
+            $types[$name] = local\connections::sourcetype($id);
+        }
+        $old = time() - DAYSECS;
+        $left = function (callable $index) use ($DB, $course, $types, $old): array {
+            $DB->delete_records('local_privateai_chunks');
+            foreach ([...array_values($types), 'paper', 'course'] as $type) {
+                $this->pai()->create_chunk(['courseid' => $course->id, 'sourcetype' => $type, 'sourceid' => 7,
+                    'chunktext' => 'Old passage', 'timemodified' => $old]);
+            }
+            $index(new indexer());
+            return $DB->get_fieldset_select('local_privateai_chunks', 'sourcetype', 'timemodified = ?', [$old]);
+        };
+        $expected = [$types['rest'], $types['sql']];
+        $this->assertEqualsCanonicalizing($expected, $left(fn(indexer $indexer) => $indexer->index_course($course)));
+        $this->assertEqualsCanonicalizing($expected, $left(fn(indexer $indexer) => $indexer->index_course_level($course)));
+    }
+
+    /**
      * Activities excluded by the teacher are not indexed.
      */
     public function test_excluded_activity_is_not_indexed(): void {

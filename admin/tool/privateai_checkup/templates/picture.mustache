@@ -1,0 +1,88 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_privateai_checkup/picture
+
+    Describe a picture for people who do not see it.
+
+    Context variables required for this template:
+    * actionurl, sesskey, backurl - For the buttons.
+    * file, preview, around - Name of the picture, the picture itself (can be empty) and the words around it.
+    * text, longest - Description in the form and its greatest length.
+    * error - What went wrong.
+    * issuggested - Whether a model wrote the text.
+    * issaved, isdecoration - What the picture has now.
+    * canread, obstacle, obstacleurl - Whether a model can be asked, or why not.
+
+    Example context (json):
+    {
+        "actionurl": "#", "sesskey": "abc", "backurl": "#", "file": "cycle.png", "preview": "", "around": "Water moves in a circle.",
+        "text": "Water rises from the sea and falls as rain.", "longest": 500, "error": "", "issuggested": true, "issaved": false,
+        "isdecoration": false, "canread": true, "obstacle": "", "obstacleurl": ""
+    }
+}}
+<div class="tool-privateai-checkup">
+    <h2>{{#str}}alt, tool_privateai_checkup{{/str}}</h2>
+    <p>{{#str}}alt:about, tool_privateai_checkup{{/str}}</p>
+    {{#error}}<div class="alert alert-danger" role="alert">{{error}}</div>{{/error}}
+    <div class="row">
+        <div class="col-lg-6 mb-3">
+            <figure>
+                {{#preview}}<img src="{{preview}}" class="img-fluid border rounded" alt="{{#str}}alt:picture, tool_privateai_checkup, {{file}}{{/str}}">{{/preview}}
+                {{^preview}}<p>{{#str}}alt:nopreview, tool_privateai_checkup{{/str}}</p>{{/preview}}
+                <figcaption class="small text-body-secondary text-break">{{file}}</figcaption>
+            </figure>
+            {{#around}}<p class="small text-body-secondary">{{#str}}alt:around, tool_privateai_checkup{{/str}} {{around}}</p>{{/around}}
+        </div>
+        <div class="col-lg-6">
+            {{#canread}}
+            {{^obstacle}}
+            <form method="post" action="{{actionurl}}" class="mb-3">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="action" value="suggest">
+                <button type="submit" class="btn btn-secondary">{{#str}}alt:suggest, tool_privateai_checkup{{/str}}</button>
+                <span class="small text-body-secondary">{{#str}}alt:wait, tool_privateai_checkup{{/str}}</span>
+            </form>
+            {{/obstacle}}
+            {{#obstacle}}<p class="small text-body-secondary">{{obstacle}} {{#obstacleurl}}<a href="{{obstacleurl}}">{{#str}}hints:setup, tool_privateai_checkup{{/str}}</a>{{/obstacleurl}}</p>{{/obstacle}}
+            {{/canread}}
+            {{#issuggested}}<div class="alert alert-warning" role="status">{{#str}}alt:warning, tool_privateai_checkup{{/str}}</div>{{/issuggested}}
+            <form method="post" action="{{actionurl}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="action" value="save">
+                <div class="mb-3">
+                    <label class="form-label" for="tool-privateai-checkup-alt">{{#str}}alt:text, tool_privateai_checkup{{/str}}</label>
+                    <textarea class="form-control" id="tool-privateai-checkup-alt" name="text" rows="4" maxlength="{{longest}}" aria-describedby="tool-privateai-checkup-tip">{{text}}</textarea>
+                    <div class="small text-body-secondary" id="tool-privateai-checkup-tip">{{#str}}alt:tip, tool_privateai_checkup{{/str}}</div>
+                </div>
+                <div class="form-check mb-3">
+                    <input class="form-check-input" type="checkbox" name="decoration" value="1" id="tool-privateai-checkup-decoration"{{#isdecoration}} checked{{/isdecoration}}>
+                    <label class="form-check-label" for="tool-privateai-checkup-decoration">{{#str}}alt:decoration, tool_privateai_checkup{{/str}}</label>
+                </div>
+                <button type="submit" class="btn btn-primary">{{#str}}alt:save, tool_privateai_checkup{{/str}}</button>
+                <a class="btn btn-secondary" href="{{backurl}}">{{#str}}alt:back, tool_privateai_checkup{{/str}}</a>
+            </form>
+            {{#issaved}}
+            <form method="post" action="{{actionurl}}" class="mt-3">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="action" value="undo">
+                <button type="submit" class="btn btn-outline-secondary">{{#str}}alt:undo, tool_privateai_checkup{{/str}}</button>
+            </form>
+            {{/issaved}}
+        </div>
+    </div>
+</div>

@@ -1,0 +1,60 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/chapters
+
+    Top of the page with the chapters of a transcript. The form to change them follows below.
+
+    Context variables required for this template:
+    * job - State of the suggestions while they are made or after they failed, see job_status. Otherwise null.
+    * haschapters - Whether there are chapters already.
+    * canstart - Whether suggestions can be asked for.
+    * actionurl, sesskey - Where the form goes.
+    * backurl - The transcript.
+
+    Example context (json):
+    {
+        "job": null,
+        "haschapters": true,
+        "canstart": true,
+        "actionurl": "#",
+        "backurl": "#",
+        "sesskey": "abc"
+    }
+}}
+<div data-region="lav-recordings">
+    <p>{{#str}}chapters:intro, local_aivideo{{/str}}</p>
+    {{#job}}<div class="mb-3" aria-live="polite">{{> local_aivideo/job_status }}</div>{{/job}}
+    <div class="d-flex flex-wrap gap-2 mb-3">
+        {{#canstart}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="action" value="start">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            {{^haschapters}}
+            <button type="submit" class="btn btn-primary">{{#str}}chapters:start, local_aivideo{{/str}}</button>
+            {{/haschapters}}
+            {{#haschapters}}
+            <button type="submit" class="btn btn-outline-secondary" data-modal="confirmation"
+                data-modal-title-str='["chapters:again", "local_aivideo"]'
+                data-modal-content-str='["chapters:againsure", "local_aivideo"]'
+                data-modal-yes-button-str='["continue", "core"]'>{{#str}}chapters:again, local_aivideo{{/str}}</button>
+            {{/haschapters}}
+        </form>
+        {{/canstart}}
+        <a class="btn btn-secondary" href="{{backurl}}">{{#str}}chapters:back, local_aivideo{{/str}}</a>
+    </div>
+</div>

@@ -1,0 +1,88 @@
+<?xml version="1.0" encoding="UTF-8" ?>
+<XMLDB PATH="mod/aisimulator/db" VERSION="2026122305" COMMENT="Simulations: conversations with an AI in a role, and logbooks"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:noNamespaceSchemaLocation="../../../lib/xmldb/xmldb.xsd"
+>
+  <TABLES>
+    <TABLE NAME="aisimulator" COMMENT="Simulations">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="course" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="name" TYPE="char" LENGTH="255" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="intro" TYPE="text" NOTNULL="false" SEQUENCE="false"/>
+        <FIELD NAME="introformat" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="template" TYPE="char" LENGTH="20" NOTNULL="true" SEQUENCE="false" COMMENT="Kind of simulation, see local\template"/>
+        <FIELD NAME="role" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Who the AI plays"/>
+        <FIELD NAME="situation" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What learners read before they start"/>
+        <FIELD NAME="briefing" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Facts only the AI and teachers know"/>
+        <FIELD NAME="goals" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What learners should achieve"/>
+        <FIELD NAME="criteria" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What is assessed: title, description and points (JSON)"/>
+        <FIELD NAME="language" TYPE="char" LENGTH="30" NOTNULL="false" SEQUENCE="false" COMMENT="Language code, empty for the language of the learner"/>
+        <FIELD NAME="level" TYPE="char" LENGTH="2" NOTNULL="false" SEQUENCE="false" COMMENT="Level of the CEFR, empty for natural speech"/>
+        <FIELD NAME="usecourse" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether the AI looks into the material of the course"/>
+        <FIELD NAME="allowvoice" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="1" SEQUENCE="false"/>
+        <FIELD NAME="maxturns" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="8" SEQUENCE="false" COMMENT="How often learners speak, or entries of a logbook"/>
+        <FIELD NAME="maxattempts" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="0 for no limit"/>
+        <FIELD NAME="grademethod" TYPE="char" LENGTH="10" NOTNULL="true" DEFAULT="highest" SEQUENCE="false" COMMENT="highest or latest"/>
+        <FIELD NAME="autorelease" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether results reach learners without a teacher"/>
+        <FIELD NAME="grade" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="100" SEQUENCE="false" COMMENT="Points, negative for a scale, 0 for no grade"/>
+        <FIELD NAME="timeopen" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timeclose" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="completionfinish" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="completionentries" TYPE="int" LENGTH="4" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="course" TYPE="foreign" FIELDS="course" REFTABLE="course" REFFIELDS="id"/>
+      </KEYS>
+    </TABLE>
+    <TABLE NAME="aisimulator_attempts" COMMENT="Attempts of learners">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="aisimulator" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="userid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="attempt" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Number, starting at 1"/>
+        <FIELD NAME="preview" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether a teacher tries it out"/>
+        <FIELD NAME="state" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="open, submitted, assessed or released"/>
+        <FIELD NAME="assessment" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What the AI suggests, for graders (JSON)"/>
+        <FIELD NAME="result" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="What the learner sees (JSON)"/>
+        <FIELD NAME="finalpercent" TYPE="number" LENGTH="10" NOTNULL="false" SEQUENCE="false" DECIMALS="5"/>
+        <FIELD NAME="gradedby" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Teacher, 0 for nobody"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="timesubmitted" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timereleased" TYPE="int" LENGTH="10" NOTNULL="true" DEFAULT="0" SEQUENCE="false"/>
+        <FIELD NAME="timemodified" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="aisimulator" TYPE="foreign" FIELDS="aisimulator" REFTABLE="aisimulator" REFFIELDS="id"/>
+        <KEY NAME="userid" TYPE="foreign" FIELDS="userid" REFTABLE="user" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="number" UNIQUE="true" FIELDS="aisimulator, userid, attempt"/>
+        <INDEX NAME="state" UNIQUE="false" FIELDS="state, timemodified"/>
+      </INDEXES>
+    </TABLE>
+    <TABLE NAME="aisimulator_turns" COMMENT="What was said or written">
+      <FIELDS>
+        <FIELD NAME="id" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="true"/>
+        <FIELD NAME="attemptid" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="turnno" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="Order, starting at 0"/>
+        <FIELD NAME="speaker" TYPE="char" LENGTH="10" NOTNULL="true" SEQUENCE="false" COMMENT="learner or partner"/>
+        <FIELD NAME="turntext" TYPE="text" NOTNULL="true" SEQUENCE="false"/>
+        <FIELD NAME="spoken" TYPE="int" LENGTH="1" NOTNULL="true" DEFAULT="0" SEQUENCE="false" COMMENT="Whether speech recognition wrote it down"/>
+        <FIELD NAME="sources" TYPE="text" NOTNULL="false" SEQUENCE="false" COMMENT="Course material a coach refers to (JSON)"/>
+        <FIELD NAME="timecreated" TYPE="int" LENGTH="10" NOTNULL="true" SEQUENCE="false"/>
+      </FIELDS>
+      <KEYS>
+        <KEY NAME="primary" TYPE="primary" FIELDS="id"/>
+        <KEY NAME="attemptid" TYPE="foreign" FIELDS="attemptid" REFTABLE="aisimulator_attempts" REFFIELDS="id"/>
+      </KEYS>
+      <INDEXES>
+        <INDEX NAME="turn" UNIQUE="true" FIELDS="attemptid, turnno"/>
+      </INDEXES>
+    </TABLE>
+  </TABLES>
+</XMLDB>

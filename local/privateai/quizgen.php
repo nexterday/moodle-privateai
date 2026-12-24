@@ -91,7 +91,7 @@ if ($data = $form->get_data()) {
         ], $xml);
         $result = ['questions' => $questions, 'url' => moodle_url::make_draftfile_url($draftitemid, '/', $filename)];
     } catch (moodle_exception $e) {
-        $error = \local_privateai\local\diagnostics::explain($e);
+        $error = \local_privateai\server_exception::message_for_user($e);
     }
 }
 

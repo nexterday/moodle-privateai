@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_paperexams/pages
+
+    Pages of a booklet, with what a model read. Needs pages, haspages and missing.
+
+    Example context (json):
+    {
+        "number": 7,
+        "haspages": true,
+        "missing": "3",
+        "pages": [
+            {
+                "page": 1,
+                "double": false,
+                "url": "#",
+                "read": true,
+                "nothing": false,
+                "lines": [
+                    {
+                        "crossed": false,
+                        "parts": [
+                            {
+                                "text": "The mean is ",
+                                "doubtful": false
+                            },
+                            {
+                                "text": "12",
+                                "doubtful": true
+                            }
+                        ]
+                    }
+                ]
+            }
+        ]
+    }
+}}
+{{#missing}}<div class="alert alert-warning">{{#str}} pages:missing, local_paperexams, {{missing}} {{/str}}</div>{{/missing}}
+{{^haspages}}<p>{{#str}} pages:none, local_paperexams {{/str}}</p>{{/haspages}}
+{{#pages}}
+    <section class="mb-4">
+        <h3 class="h5">{{#str}} sheet:number, local_paperexams, {{page}} {{/str}}</h3>
+        {{#double}}<div class="alert alert-danger">{{#str}} pages:double, local_paperexams {{/str}}</div>{{/double}}
+        <a href="{{url}}" target="_blank"><img src="{{url}}" class="local-paperexams-picture" loading="lazy" alt="{{#str}} pages:alt, local_paperexams, {{page}} {{/str}}"></a>
+        {{#read}}
+            <details open class="mt-2">
+                <summary>{{#str}} pages:read, local_paperexams {{/str}}</summary>
+                <div class="local-paperexams-text border rounded p-2 mt-1">{{#lines}}<div>{{#crossed}}<del>{{/crossed}}{{#parts}}{{#doubtful}}<mark>{{text}}</mark>{{/doubtful}}{{^doubtful}}{{text}}{{/doubtful}}{{/parts}}{{#crossed}}</del>{{/crossed}}</div>{{/lines}}</div>
+            </details>
+        {{/read}}
+        {{#nothing}}<p class="small mt-2">{{#str}} pages:nothing, local_paperexams {{/str}}</p>{{/nothing}}
+    </section>
+{{/pages}}

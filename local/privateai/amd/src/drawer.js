@@ -23,6 +23,7 @@
  */
 
 import {init as initChat} from 'local_privateai/chat';
+import {loadInto as loadDesk} from 'local_privateai/desk';
 
 /**
  * Start the drawer.
@@ -44,6 +45,7 @@ export const init = () => {
         if (open) {
             if (!started) {
                 initChat(chatroot);
+                loadDesk(chatroot);
                 started = true;
             }
             panel.querySelector('[data-region="input"]').focus();

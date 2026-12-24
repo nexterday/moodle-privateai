@@ -1,0 +1,120 @@
+<?xml version='1.0' encoding='UTF-8'?><OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd"><responseDate>2026-12-22T18:25:37Z</responseDate><request verb="ListRecords" metadataPrefix="oai_openaire" set="fulltext-public">https://infoscience.epfl.ch/server/oai/openaire4</request><ListRecords><record><header><identifier>oai:infoscience.epfl.ch:274721</identifier><datestamp>2026-10-14T15:48:24Z</datestamp><setSpec>com_20.500.14299_1</setSpec><setSpec>col_20.500.14299_7</setSpec><setSpec>fulltext-public</setSpec><setSpec>OpenAIREv4</setSpec><setSpec>fulltext</setSpec></header><metadata><resource xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:datacite="http://datacite.org/schema/kernel-4" xmlns="http://namespace.openaire.eu/schema/oaire/" xsi:schemaLocation="http://namespace.openaire.eu/schema/oaire/ https://www.openaire.eu/schema/repo-lit/4.0/openaire.xsd">
+  <datacite:identifier identifierType="Handle">
+          20.500.14299/165644
+  </datacite:identifier>
+  <datacite:creators>
+        <datacite:creator>
+            <datacite:creatorName>Khachatryan, Vardan</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Sirunyan, Albert M</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Tumasyan, Armen</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Adam, Wolfgang</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Bergauer, Thomas</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Dragicevic, Marko</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Erö, Janos</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Friedl, Markus</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Fruehwirth, Rudolf</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Ghete, Vasile Mihai</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Hartl, Christian</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Hörmann, Natascha</datacite:creatorName>
+      </datacite:creator>
+    </datacite:creators>
+  <datacite:titles>
+    <datacite:title>Evidence for Collective Multiparticle Correlations in p-Pb Collisions</datacite:title>
+  </datacite:titles>
+  <datacite:subjects>
+    <datacite:subject>angular distribution: anisotropy</datacite:subject>
+    <datacite:subject>correlation</datacite:subject>
+    <datacite:subject>collective phenomena</datacite:subject>
+    <datacite:subject>charged particle: angular correlation</datacite:subject>
+    <datacite:subject>CERN LHC Coll</datacite:subject>
+    <datacite:subject>hydrodynamics</datacite:subject>
+    <datacite:subject>initial state: fluctuation</datacite:subject>
+    <datacite:subject>correlation: long-range</datacite:subject>
+    <datacite:subject>rapidity: correlation</datacite:subject>
+    <datacite:subject>CMS</datacite:subject>
+    <datacite:subject>p nucleus: scattering</datacite:subject>
+    <datacite:subject>heavy ion: scattering</datacite:subject>
+    <datacite:subject>lead</datacite:subject>
+    <datacite:subject>cumulant expansion</datacite:subject>
+    <datacite:subject>elliptic flow</datacite:subject>
+    <datacite:subject>experimental results</datacite:subject>
+    <datacite:subject>5020 GeV-cms/nucleon</datacite:subject>
+  </datacite:subjects>
+  <datacite:dates>
+    <datacite:date dateType="Issued">2015-06-29</datacite:date>
+    <datacite:date dateType="Available">2020-02-17T11:02:02</datacite:date>
+  </datacite:dates>
+  <resourceType resourceTypeGeneral="literature" uri="http://purl.org/coar/resource_type/c_2df8fbb1">
+  research article
+  </resourceType>
+  <datacite:alternateIdentifiers>
+    <datacite:alternateIdentifier alternateIdentifierType="doi">10.1103/PhysRevLett.115.012301</datacite:alternateIdentifier>
+    <datacite:alternateIdentifier alternateIdentifierType="arXiv">1502.05382</datacite:alternateIdentifier>
+  </datacite:alternateIdentifiers>
+  <citationTitle>Physical Review Letters</citationTitle>
+  <citationVolume>115</citationVolume>
+  <citationIssue>1</citationIssue>
+  <datacite:relatedIdentifiers>
+  </datacite:relatedIdentifiers>
+  <datacite:rights rightsURI="http://purl.org/coar/access_right/c_abf2">
+        open access</datacite:rights>
+  <dc:description>The second-order azimuthal anisotropy Fourier harmonics, v2, are obtained in p-Pb and PbPb collisions over a wide pseudorapidity (η) range based on correlations among six or more charged particles. The p-Pb data, corresponding to an integrated luminosity of 35  nb−1, were collected during the 2013 LHC p-Pb run at a nucleon-nucleon center-of-mass energy of 5.02  TeV by the CMS experiment. A sample of semiperipheral PbPb collision data at sNN=2.76  TeV, corresponding to an integrated luminosity of 2.5  μb-1 and covering a similar range of particle multiplicities as the p-Pb data, is also analyzed for comparison. The six- and eight-particle cumulant and the Lee-Yang zeros methods are used to extract the v2 coefficients, extending previous studies of two- and four-particle correlations. For both the p-Pb and PbPb systems, the v2 values obtained with correlations among more than four particles are consistent with previously published four-particle results. These data support the interpretation of a collective origin for the previously observed long-range (large Δη) correlations in both systems. The ratios of v2 values corresponding to correlations including different numbers of particles are compared to theoretical predictions that assume a hydrodynamic behavior of a p-Pb system dominated by fluctuations in the positions of participant nucleons. These results provide new insights into the multiparticle dynamics of collision systems with a very small overlapping region.</dc:description>
+  <file mimeType="application/pdf"> 
+    https://infoscience.epfl.ch/bitstreams/1cff24ac-4ec8-4c04-a871-f1a9b90ca9d4/download
+  </file>
+  <file mimeType="application/pdf"> 
+    https://infoscience.epfl.ch/bitstreams/5b84974f-9916-4b10-89d8-1974514f7f69/download
+  </file>
+</resource></metadata></record>
+<record><header><identifier>oai:infoscience.epfl.ch:263254</identifier><datestamp>2026-10-14T15:48:23Z</datestamp><setSpec>com_20.500.14299_1</setSpec><setSpec>col_20.500.14299_13</setSpec><setSpec>fulltext-public</setSpec><setSpec>OpenAIREv4</setSpec><setSpec>fulltext</setSpec></header><metadata><resource xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:datacite="http://datacite.org/schema/kernel-4" xmlns="http://namespace.openaire.eu/schema/oaire/" xsi:schemaLocation="http://namespace.openaire.eu/schema/oaire/ https://www.openaire.eu/schema/repo-lit/4.0/openaire.xsd">
+  <datacite:identifier identifierType="Handle">
+          20.500.14299/153732
+  </datacite:identifier>
+  <datacite:creators>
+        <datacite:creator>
+            <datacite:creatorName>Notrai, Elia</datacite:creatorName>
+      </datacite:creator>
+    </datacite:creators>
+  <datacite:titles>
+    <datacite:title>CONCEPTION ET DIMENSIONNEMENT D’UNE PONT SUBMERGÉ DANS LE LAC LÉMAN</datacite:title>
+  </datacite:titles>
+  <datacite:dates>
+    <datacite:date dateType="Issued">2018-06-22</datacite:date>
+    <datacite:date dateType="Available">2019-01-23T17:07:52</datacite:date>
+  </datacite:dates>
+  <resourceType resourceTypeGeneral="literature" uri="http://purl.org/coar/resource_type/c_bdcc">
+  master thesis
+  </resourceType>
+  <datacite:alternateIdentifiers>
+  </datacite:alternateIdentifiers>
+  <datacite:relatedIdentifiers>
+  </datacite:relatedIdentifiers>
+  <datacite:rights rightsURI="http://purl.org/coar/access_right/c_abf2">
+        open access</datacite:rights>
+  <dc:description>Le projet de Master prévoit la conception et le dimensionnement d’un pont submergé dans le lac Léman qui permettra de connecter les villes de Lausanne et Genève avec un système de transport à haute vitesse du type MAGLEV. Ce genre de structure représente une alternative performante aux ponts traditionnelles pour le franchissement des surfaces d’eau grâce à l’exploitation d’une ouvrage complétement submergé situé à une profondeur fixe. La solution proposé est composée entièrement de modules préfabriqués en béton armé précontrainte liée monolithiquement ensemble sur place. Le tunnel est réalisé avec 199 éléments cylindrique de ϕ=14.5m et 190m de longueur disposé sur un nombre équivalent de pile avec une configuration structurelle typique des ponts a joint Gerber. Les piles, d’hauteur variable entre 7.5 et 45m, ont une section cylindrique de ϕ=6.0m qui est élargis en tête pour accueillir les appareilles mécaniques d’appuis. Un système de 20 pieux battue ouvert en acier assure la transmission des actions au sol de fondation. Les pièces du pont sont conçues pour avoir une certaine capacité de flottage nécessaire pour les opérations de remorquage. Cette aptitude est réglable à travers deux compartiments de ballast disposé dans le caisson qui permet soit de submergé les pièces que de régler les charges gravitaires pour qu’elles soient parfaitement en équilibre avec la poussée d’Archimède lors de la phase de service. Le tracé du pont se développe principalement le long de la côte du lac à profondeur fixe d’environ 30m. Cette alignement permet de réduire considérablement les actions hydrodynamiques et environnementales tous en garantissant des profondeurs contenues qui facilite les opérations de mise en oeuvre. Le concept structurel proposé peut être certainement adapté pour d’autres projet de ce type.</dc:description>
+  <file mimeType="application/pdf"> 
+    https://infoscience.epfl.ch/bitstreams/8d935223-3760-4937-9056-8166862aaf8c/download
+  </file>
+</resource></metadata></record><resumptionToken completeListSize="4" cursor="2"></resumptionToken></ListRecords></OAI-PMH>

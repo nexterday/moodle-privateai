@@ -145,13 +145,18 @@ class moodle_store implements store_interface {
     }
 
     #[\Override]
-    public function delete_stale(int $courseid, int $before, ?int $cmid = null): int {
+    public function delete_stale(int $courseid, int $before, ?int $cmid = null, array $keep = []): int {
         global $DB;
         $select = 'generation = :generation AND courseid = :courseid AND timemodified < :before';
         $params = ['generation' => $this->generation, 'courseid' => $courseid, 'before' => $before];
         if ($cmid !== null) {
             $select .= ' AND cmid = :cmid';
             $params['cmid'] = $cmid;
+        }
+        if ($keep) {
+            [$notin, $keepparams] = $DB->get_in_or_equal($keep, SQL_PARAMS_NAMED, 'keep', false);
+            $select .= " AND sourcetype $notin";
+            $params += $keepparams;
         }
         $count = $DB->count_records_select(self::TABLE, $select, $params);
         $DB->delete_records_select(self::TABLE, $select, $params);
@@ -310,6 +315,13 @@ class moodle_store implements store_interface {
                  WHERE generation = ? AND sourcetype = ? AND sourceid ' . $insql;
         $ids = $DB->get_fieldset_sql($sql, array_merge([$this->generation, $sourcetype], $params));
         return array_map('intval', $ids);
+    }
+
+    #[\Override]
+    public function get_source_chunks(string $sourcetype, int $sourceid): array {
+        global $DB;
+        $records = $DB->get_records(self::TABLE, $this->source($sourcetype, $sourceid), 'chunkindex', self::FIELDS);
+        return array_map([self::class, 'cast'], array_values($records));
     }
 
     #[\Override]

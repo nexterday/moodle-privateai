@@ -9,11 +9,14 @@ This file is part of Moodle - https://moodle.org/
 
 Please report security problems privately through GitHub's
 [private vulnerability reporting](https://github.com/Nexterday/moodle-privateai/security/advisories/new),
-not in public issues. You will get an answer within a week.
+not in public issues. I look at reports as soon as I can, but this is a hobby
+project, so I cannot promise a time for an answer or a fix.
 
-Only the latest release is supported with security fixes.
+Security fixes go into the latest release only.
 
 ## Design notes
+
+This is how Private AI is meant to work. It is not a guarantee, so test it on your own site.
 
 - AI connections are limited to localhost and private networks unless an administrator opts in per
   connection. Moodle's cURL blocked hosts and allowed ports settings apply to every request.

@@ -97,6 +97,48 @@ final class api_test extends \advanced_testcase {
     }
 
     /**
+     * Tokens of an answer that arrives in pieces are counted, also when the server does not know how to count them.
+     */
+    public function test_tokens_of_streamed_answers(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        $id = local\connections::save((object)['name' => 'Lab server', 'kind' => 'backend', 'driver' => 'openai',
+            'enabled' => 1, 'allowremote' => 0, 'config' => ['endpoint' => 'http://127.0.0.1:8000/v1', 'chatmodel' => 'big'],
+            'mapping' => []]);
+        $connection = backend\factory::from_connection(local\connections::get($id));
+        $result = $connection->chat_stream([['role' => 'user', 'content' => 'Hello']], fn() => null);
+        $this->assertSame([10, 20], [$result['prompttokens'], $result['completiontokens']]);
+        $this->assertNotSame('', $result['content']);
+        $this->assertTrue(end($mock->requests)['body']['stream_options']['include_usage']);
+    }
+
+    /**
+     * Plugins ask for their content to be read again, once per place, and learn whether they are switched on.
+     */
+    public function test_refresh_index_and_client_state(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->pai()->setup_mock();
+        [$course, $cm] = $this->course_with_page();
+        $DB->delete_records('task_adhoc');
+        for ($i = 0; $i < 2; $i++) {
+            api::refresh_index(\context_module::instance($cm->id));
+            api::refresh_index(\context_course::instance($course->id));
+            api::refresh_index(\context_system::instance());
+        }
+        $places = array_map(
+            fn($task): array => [(int)$task->get_custom_data()->courseid, (int)$task->get_custom_data()->cmid],
+            \core\task\manager::get_adhoc_tasks(task\reindex_item::class)
+        );
+        $this->assertEqualsCanonicalizing([[(int)$course->id, (int)$cm->id], [(int)$course->id, 0]], array_values($places));
+
+        $this->assertTrue(api::is_client_enabled('mod_example'));
+        local\clients::set_policy('mod_example', ['enabled' => 0]);
+        $this->assertFalse(api::is_client_enabled('mod_example'));
+    }
+
+    /**
      * Registries: every built-in source, tool and job handler can be created.
      */
     public function test_registries(): void {
@@ -109,5 +151,68 @@ final class api_test extends \advanced_testcase {
             $this->assertNotNull(job\registry::get_handler($type), $type);
         }
         $this->assertNull(job\registry::get_handler('nope'));
+    }
+
+    /**
+     * Ollama gets a larger window for long prompts, and only when the caller asks for it.
+     */
+    public function test_long_text(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        $cases = [[100, true, null], [15000, false, null], [15000, true, 8192], [90000, true, 16384]];
+        foreach ($cases as [$length, $long, $window]) {
+            api::complete(str_repeat('a', $length), ['longtext' => $long]);
+            $this->assertSame($window, end($mock->requests)['body']['options']['num_ctx'] ?? null);
+        }
+    }
+
+    /**
+     * Other plugins can choose a server and refuse a request.
+     */
+    public function test_hooks_for_server_and_limits(): void {
+        $this->resetAfterTest();
+        $generator = $this->getDataGenerator();
+        $mock = $generator->get_plugin_generator('local_privateai')->setup_mock();
+        $course = $generator->create_course();
+        $user = $generator->create_and_enrol($course, 'editingteacher');
+        $context = \context_course::instance($course->id);
+        $server = local\connections::save((object)['kind' => 'backend', 'driver' => 'ollama', 'name' => 'Medicine', 'enabled' => 1,
+            'config' => ['endpoint' => 'http://localhost:11999', 'chatmodel' => 'medical']]);
+        $choice = $server;
+        $seen = [];
+        $this->redirectHook(hook\choose_backend::class, function (hook\choose_backend $hook) use (&$choice, &$seen): void {
+            $seen[] = [$hook->purpose, $hook->component, $hook->courseid, $hook->get_connection_id()];
+            $hook->choose($choice);
+        });
+        $model = static fn(): string => backend\factory::for_purpose('chat', 'mod_example', (int)$course->id)->get_model('chat');
+        $this->assertSame('medical', $model());
+        $this->assertSame([['chat', 'mod_example', (int)$course->id, 0]], $seen);
+        backend\factory::for_purpose('embed', 'mod_example', (int)$course->id);
+        $this->assertCount(1, $seen);
+        $choice = 999;
+        $this->assertNotSame('medical', $model());
+        $this->assertDebuggingCalled();
+        $choice = 0;
+
+        $reason = '';
+        $this->redirectHook(hook\check_usage::class, function (hook\check_usage $hook) use (&$reason, $context): void {
+            $this->assertSame($context->id, $hook->context->id);
+            if ($reason !== '') {
+                $hook->refuse($reason);
+                $hook->refuse('Too late');
+            }
+        });
+        $options = ['component' => 'mod_example', 'userid' => (int)$user->id, 'context' => $context];
+        $this->assertNotSame('', api::complete('Hello', $options));
+        $reason = 'The <b>limit</b> of this week is reached.';
+        $count = count($mock->requests);
+        try {
+            api::complete('Hello', $options);
+            $this->fail('The request was not refused');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error:refused', $e->errorcode);
+            $this->assertStringContainsString('The &lt;b&gt;limit&lt;/b&gt; of this week is reached.', $e->getMessage());
+        }
+        $this->assertCount($count, $mock->requests);
     }
 }

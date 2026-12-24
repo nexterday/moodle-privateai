@@ -1,0 +1,67 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_privateai/ticket
+
+    An exit ticket for a learner.
+
+    Context variables required for this template:
+    * title, isopen, closes, cananswer, isanswered, ismarked - About the ticket.
+    * actionurl, courseurl, sesskey - For the buttons.
+    * questions - List of index, number, text and options (value, text, ischosen, isright).
+
+    Example context (json):
+    {
+        "title": "Exit ticket", "isopen": true, "closes": "4/03/26, 10:15", "cananswer": true, "isanswered": false, "ismarked": false,
+        "actionurl": "#", "courseurl": "#", "sesskey": "abc", "questions": [{"index": 0, "number": 1, "text": "What is the median?",
+            "options": [{"value": 0, "text": "The middle value", "ischosen": false, "isright": false}]}]
+    }
+}}
+<div class="block-privateai">
+    <h2>{{title}}</h2>
+    {{#cananswer}}
+    <p>{{#str}}ticket:about, block_privateai{{/str}}</p>
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="answer">
+        {{#questions}}
+        <fieldset class="mb-4">
+            <legend class="h5 block-privateai-text">{{number}}. {{text}}</legend>
+            {{#options}}
+            <div class="form-check">
+                <input class="form-check-input" type="radio" name="choice[{{index}}]" value="{{value}}" id="block-privateai-{{index}}-{{value}}">
+                <label class="form-check-label block-privateai-text" for="block-privateai-{{index}}-{{value}}">{{text}}</label>
+            </div>
+            {{/options}}
+        </fieldset>
+        {{/questions}}
+        <button type="submit" class="btn btn-primary">{{#str}}ticket:send, block_privateai{{/str}}</button>
+    </form>
+    {{/cananswer}}
+    {{^cananswer}}
+    <p>{{#ismarked}}{{#str}}ticket:over, block_privateai{{/str}}{{/ismarked}}{{^ismarked}}{{#str}}ticket:wait, block_privateai, {{closes}}{{/str}}{{/ismarked}}</p>
+    {{#questions}}
+    <div class="card mb-3"><div class="card-body">
+        <h3 class="h5 block-privateai-text">{{number}}. {{text}}</h3>
+        <ul class="mb-0">
+            {{#options}}<li class="block-privateai-text">{{text}}{{#ischosen}} <span class="badge text-bg-secondary">{{#str}}ticket:yours, block_privateai{{/str}}</span>{{/ischosen}}{{#isright}} <span class="badge text-bg-success">{{#str}}right, block_privateai{{/str}}</span>{{/isright}}</li>{{/options}}
+        </ul>
+    </div></div>
+    {{/questions}}
+    {{/cananswer}}
+    <p class="mt-3"><a href="{{courseurl}}">{{#str}}back, block_privateai{{/str}}</a></p>
+</div>

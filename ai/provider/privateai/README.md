@@ -8,7 +8,7 @@ This file is part of Moodle - https://moodle.org/
 
 # Private AI provider (`aiprovider_privateai`)
 
-Part of the [Private AI suite](../../../README.md). Registers Private AI as a provider in the Moodle AI
+Part of the [Private AI suite](https://github.com/nexterday/moodle-privateai/blob/main/README.md). Registers Private AI as a provider in the Moodle AI
 subsystem, so core AI features (course assistance, editor AI placements) and any plugin that uses
 `\core_ai\manager` run on your local models.
 

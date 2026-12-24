@@ -1,0 +1,135 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/dialogue
+
+    A dialogue in a speaking exercise, with the controls to go on or the feedback.
+
+    Context variables required for this template:
+    * id, lang, about, situation, role, goals - The dialogue and what it is about.
+    * turns - What was said, see dialogue_turn.
+    * cantalk, canrecord, canlisten - What is possible now.
+    * maxseconds, maxtext, left, hasspoken - Limits, and whether the learner has said something.
+    * hasfeedback, feedback - Keys praise, hascorrections, corrections (said, better, why), next and lang.
+    * backurl, sesskey - All exercises, and the key for the form.
+
+    Example context (json):
+    {
+        "id": 7,
+        "lang": "fr",
+        "about": "French, level A2",
+        "situation": "You buy bread for breakfast.",
+        "role": "A friendly baker",
+        "goals": "Ordering politely",
+        "turns": [{"id": 4, "text": "Bonjour ! Que désirez-vous ?", "lang": "fr", "islearner": false, "canlisten": true}],
+        "cantalk": false,
+        "canrecord": true,
+        "canlisten": true,
+        "maxseconds": 60,
+        "maxtext": 1000,
+        "left": 8,
+        "hasspoken": true,
+        "hasfeedback": true,
+        "feedback": {"praise": "You greeted politely.", "hascorrections": true, "lang": "fr",
+            "corrections": [{"said": "Je veux un pain", "better": "Je voudrais un pain", "why": "This is more polite."}],
+            "next": "Practise numbers."},
+        "backurl": "#",
+        "sesskey": "abc"
+    }
+}}
+<div class="local-aivideo-dialogue" data-region="local_aivideo/dialogue" data-id="{{id}}" data-lang="{{lang}}"
+        data-max-seconds="{{maxseconds}}" data-left="{{left}}" data-can-listen="{{#canlisten}}1{{/canlisten}}">
+    <p class="text-body-secondary mb-2">{{about}}</p>
+    <dl class="mb-3">
+        {{#situation}}<dt>{{#str}}practice:situation, local_aivideo{{/str}}</dt><dd class="local-aivideo-request">{{situation}}</dd>{{/situation}}
+        <dt>{{#str}}dialogue:role, local_aivideo{{/str}}</dt><dd class="local-aivideo-request">{{role}}</dd>
+        {{#goals}}<dt>{{#str}}practice:goals, local_aivideo{{/str}}</dt><dd class="local-aivideo-request">{{goals}}</dd>{{/goals}}
+    </dl>
+
+    {{#hasfeedback}}
+    {{#feedback}}
+    <section class="card mb-4" aria-labelledby="lav-feedback">
+        <div class="card-body">
+            <h3 class="h5" id="lav-feedback">{{#str}}dialogue:feedback, local_aivideo{{/str}}</h3>
+            {{#praise}}<h4 class="h6">{{#str}}dialogue:praise, local_aivideo{{/str}}</h4><p dir="auto">{{praise}}</p>{{/praise}}
+            <h4 class="h6">{{#str}}dialogue:corrections, local_aivideo{{/str}}</h4>
+            {{^hascorrections}}<p>{{#str}}dialogue:nocorrections, local_aivideo{{/str}}</p>{{/hascorrections}}
+            {{#hascorrections}}
+            <ul>
+                {{#corrections}}
+                <li class="mb-2">
+                    <div>{{#str}}dialogue:said, local_aivideo{{/str}} <span lang="{{lang}}" dir="auto">{{said}}</span></div>
+                    <div>{{#str}}dialogue:better, local_aivideo{{/str}} <strong lang="{{lang}}" dir="auto">{{better}}</strong></div>
+                    <div class="text-body-secondary" dir="auto">{{why}}</div>
+                </li>
+                {{/corrections}}
+            </ul>
+            {{/hascorrections}}
+            {{#next}}<h4 class="h6">{{#str}}dialogue:next, local_aivideo{{/str}}</h4><p dir="auto">{{next}}</p>{{/next}}
+            <p class="small text-body-secondary mb-0">{{#str}}dialogue:feedback_note, local_aivideo{{/str}}</p>
+        </div>
+    </section>
+    {{/feedback}}
+    {{/hasfeedback}}
+
+    <h3 class="h5">{{#str}}dialogue:conversation, local_aivideo{{/str}}</h3>
+    <div data-region="lav-turns" role="log" aria-label="{{#str}}dialogue:conversation, local_aivideo{{/str}}">
+        {{#turns}}{{> local_aivideo/dialogue_turn }}{{/turns}}
+    </div>
+
+    {{#cantalk}}
+    <noscript><div class="alert alert-info">{{#str}}dialogue:nojs, local_aivideo{{/str}}</div></noscript>
+    <div class="alert alert-danger" role="alert" data-region="lav-error" hidden></div>
+    <p class="text-body-secondary" role="status" data-region="lav-status"></p>
+    <div data-region="lav-controls">
+        {{#canrecord}}
+        <div class="mb-3" data-region="lav-microphone" hidden>
+            <button type="button" class="btn btn-primary btn-lg" data-action="record">
+                <span data-region="lav-record-label">{{#str}}dialogue:record, local_aivideo{{/str}}</span>
+            </button>
+            <button type="button" class="btn btn-secondary btn-lg" data-action="discard" hidden>{{#str}}dialogue:discard, local_aivideo{{/str}}</button>
+            <div class="form-text">{{#str}}dialogue:record_about, local_aivideo, {{maxseconds}}{{/str}}</div>
+        </div>
+        <p class="text-body-secondary" data-region="lav-nomicrophone" hidden>{{#str}}dialogue:nomicrophone, local_aivideo{{/str}}</p>
+        {{/canrecord}}
+        <form class="mb-3" data-region="lav-form">
+            <label class="form-label" for="lav-say">{{#str}}dialogue:type, local_aivideo{{/str}}</label>
+            <textarea class="form-control mb-2" id="lav-say" rows="2" maxlength="{{maxtext}}" lang="{{lang}}" dir="auto"></textarea>
+            <button type="submit" class="btn btn-secondary">{{#str}}dialogue:send, local_aivideo{{/str}}</button>
+        </form>
+    </div>
+    {{#canlisten}}
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="lav-aloud" data-region="lav-aloud" checked>
+        <label class="form-check-label" for="lav-aloud">{{#str}}dialogue:aloud, local_aivideo{{/str}}</label>
+    </div>
+    {{/canlisten}}
+    <button type="button" class="btn btn-secondary" data-action="finish"{{^hasspoken}} hidden{{/hasspoken}}>{{#str}}dialogue:finish, local_aivideo{{/str}}</button>
+    {{/cantalk}}
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        <a class="btn btn-secondary" href="{{backurl}}">{{#str}}dialogue:back, local_aivideo{{/str}}</a>
+        <form method="post" action="{{backurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="deletedialogue">
+            <input type="hidden" name="id" value="{{id}}">
+            <button type="submit" class="btn btn-outline-danger" data-modal="confirmation"
+                data-modal-title-str='["delete", "core"]' data-modal-content-str='["dialogue:delete_confirm", "local_aivideo"]'
+                data-modal-yes-button-str='["delete", "core"]'>{{#str}}dialogue:delete, local_aivideo{{/str}}</button>
+        </form>
+    </div>
+</div>

@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace local_privateai\admin;
 
+use local_privateai\server_exception;
+
 /**
  * Text setting for the AI server URL that only accepts local or private addresses.
  *
@@ -41,7 +43,7 @@ class setting_endpoint extends \admin_setting_configtext {
         try {
             \local_privateai\backend\base::validate_local_endpoint((string)$data);
         } catch (\moodle_exception $e) {
-            return $e->getMessage();
+            return server_exception::detail_of($e);
         }
         return true;
     }

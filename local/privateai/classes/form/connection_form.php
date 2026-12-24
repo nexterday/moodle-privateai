@@ -18,14 +18,23 @@ declare(strict_types=1);
 
 namespace local_privateai\form;
 
+use local_privateai\engine\client;
+use local_privateai\local\connections;
+use local_privateai\local\engine;
 use local_privateai\local\mapper;
+use local_privateai\local\media;
+use local_privateai\media\comfyui;
+use local_privateai\media\openai_audio;
+use local_privateai\media\video_worker;
+use local_privateai\server_exception;
 
 defined('MOODLE_INTERNAL') || die();
 
 require_once($CFG->libdir . '/formslib.php');
 
 /**
- * Add or edit an AI backend, a knowledge source (with field mapping and filters) or a text recognition service.
+ * Add or edit an AI backend, a knowledge source (with field mapping and filters), a text recognition service, a media worker
+ * or an engine.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -35,6 +44,9 @@ require_once($CFG->libdir . '/formslib.php');
 class connection_form extends \moodleform {
     /** @var int Filter rows shown. */
     public const FILTER_ROWS = 4;
+
+    /** @var string[] Drivers that are reached at the address in the field "url". */
+    private const URL_DRIVERS = ['rest', 'tesseract_http', 'openai_audio', 'video_worker', 'comfyui'];
 
     #[\Override]
     protected function definition(): void {
@@ -51,13 +63,19 @@ class connection_form extends \moodleform {
         $mform->setType('name', PARAM_TEXT);
         $mform->addRule('name', null, 'required', null, 'client');
         $drivers = [];
-        foreach (\local_privateai\local\connections::DRIVERS[$kind] as $driver) {
+        // Research libraries have a page of their own.
+        foreach (array_diff(connections::DRIVERS[$kind], [connections::LIBRARY]) as $driver) {
             $drivers[$driver] = get_string('driver_' . $driver, $c);
         }
         $mform->addElement('select', 'driver', get_string('conn:driver', $c), $drivers);
         $mform->addHelpButton('driver', 'conn:driver', $c);
-        $mform->addElement('advcheckbox', 'enabled', get_string('enabled', $c));
+        $mform->addElement('advcheckbox', 'enabled', get_string('enable'));
         $mform->setDefault('enabled', 1);
+        if ($kind === engine::KIND) {
+            $this->engine_fields();
+            $this->add_action_buttons();
+            return;
+        }
         $mform->addElement('advcheckbox', 'allowremote', get_string('conn:allowremote', $c), get_string(
             'conn:allowremote_label',
             $c
@@ -66,6 +84,8 @@ class connection_form extends \moodleform {
 
         if ($kind === 'ocr') {
             $this->ocr_fields();
+        } else if ($kind === 'media') {
+            $this->media_fields();
         } else if ($kind === 'backend') {
             $mform->addElement('text', 'endpoint', get_string('conn:endpoint', $c), ['size' => 50]);
             $mform->setType('endpoint', PARAM_URL);
@@ -235,30 +255,159 @@ class connection_form extends \moodleform {
         $mform->addHelpButton('maxpages', 'conn:ocr_maxpages', $c);
         $mform->hideIf('maxpages', 'driver', 'neq', 'vision');
         $vision = \local_privateai\backend\factory::for_purpose('vision')->get_model('vision');
-        $renderer = \local_privateai\ocr\vision::renderer();
+        $renderer = \local_privateai\local\pdf_pages::renderer();
         $status = ($vision !== '' ? get_string('conn:ocr_visionmodel', $c, s($vision)) : get_string('conn:ocr_novision', $c))
             . ' ' . get_string($renderer !== '' ? 'conn:ocr_pdfpages' : 'conn:ocr_nopdfpages', $c);
         $mform->addElement('static', 'visionstatus', get_string('conn:ocr_vision', $c), $status);
         $mform->hideIf('visionstatus', 'driver', 'neq', 'vision');
     }
 
+    /**
+     * Fields of an engine, and how to start one.
+     */
+    private function engine_fields(): void {
+        $mform = $this->_form;
+        $c = 'local_privateai';
+        $isnew = empty($this->_customdata['id']);
+        if ($isnew) {
+            $mform->setDefault('name', get_string('driver_engine', $c));
+            $mform->addElement('header', 'enginehelp', get_string('conn:engine_help', $c));
+            $mform->setExpanded('enginehelp');
+            $mform->addElement('html', \html_writer::div(get_string('conn:engine_intro', $c), 'alert alert-info')
+                . \html_writer::tag('ol', \html_writer::tag('li', get_string('conn:engine_step1', $c))
+                    . \html_writer::tag('li', get_string('conn:engine_step2', $c) . self::commands())
+                    . \html_writer::tag('li', get_string('conn:engine_step3', $c))));
+        }
+        $mform->addElement('header', 'enginehdr', get_string('conn:engine', $c));
+        $mform->setExpanded('enginehdr');
+        $mform->addElement('text', 'url', get_string('conn:engine_url', $c), ['size' => 50]);
+        $mform->setType('url', PARAM_URL);
+        $mform->addRule('url', null, 'required', null, 'client');
+        $mform->addHelpButton('url', 'conn:engine_url', $c);
+        $mform->addElement('passwordunmask', 'apikey', get_string('conn:engine_key', $c));
+        $mform->setType('apikey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('apikey', 'conn:engine_key', $c);
+        $mform->addElement('advcheckbox', 'allowremote', get_string('conn:engine_outside', $c), get_string(
+            'conn:engine_outside_label',
+            $c
+        ));
+        $mform->addHelpButton('allowremote', 'conn:engine_outside', $c);
+    }
+
+    /**
+     * Commands that start an engine, with a fresh key that is not stored anywhere.
+     *
+     * @return string HTML.
+     */
+    private static function commands(): string {
+        $key = bin2hex(random_bytes(24));
+        $commands = "docker build -t privateai-engine --build-arg VIDEO=no .\n"
+            . "docker run -d --name privateai-engine --restart unless-stopped \\\n"
+            . "    -p 127.0.0.1:8090:8090 -e ENGINE_KEY=$key privateai-engine";
+        return \html_writer::tag('pre', s($commands), ['class' => 'border rounded p-2 bg-body-secondary text-body']);
+    }
+
+    /**
+     * Check the address and the key of an engine. One outside the network has to be confirmed with every change.
+     *
+     * @param array $data Submitted data.
+     * @return string[] Messages by field.
+     */
+    private static function engine_errors(array $data): array {
+        $c = 'local_privateai';
+        $errors = [];
+        $url = trim((string)($data['url'] ?? ''));
+        $key = trim((string)($data['apikey'] ?? ''));
+        if (($key === '' && empty($data['id'])) || ($key !== '' && strlen($key) < engine::MIN_KEY)) {
+            $errors['apikey'] = get_string('error:enginekeylength', $c, engine::MIN_KEY);
+        }
+        if ($url === '') {
+            return $errors + ['url' => get_string('required')];
+        }
+        try {
+            if (client::is_outside($url)) {
+                if (!client::is_encrypted($url)) {
+                    $errors['url'] = get_string('error:enginehttps', $c);
+                } else if (empty($data['allowremote'])) {
+                    $errors['allowremote'] = get_string('error:engineoutside', $c, s(\local_privateai\backend\base::host_of($url)));
+                }
+            }
+        } catch (\moodle_exception $e) {
+            $errors['url'] = server_exception::detail_of($e);
+        }
+        return $errors;
+    }
+
+    /**
+     * Fields of a media worker.
+     */
+    private function media_fields(): void {
+        $mform = $this->_form;
+        $c = 'local_privateai';
+        $mform->addElement('header', 'mediahdr', get_string('conn:media', $c));
+        $mform->setExpanded('mediahdr');
+        $mform->addElement('html', \html_writer::div(get_string('conn:media_intro', $c), 'alert alert-info'));
+        $mform->addElement('text', 'url', get_string('conn:media_url', $c), ['size' => 60]);
+        $mform->setType('url', PARAM_URL);
+        $mform->addRule('url', null, 'required', null, 'client');
+        $mform->addHelpButton('url', 'conn:media_url', $c);
+        $mform->addElement('passwordunmask', 'apikey', get_string('conn:apikey', $c));
+        $mform->setType('apikey', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('apikey', 'conn:apikey', $c);
+        $mform->addElement('text', 'model', get_string('conn:media_model', $c), ['size' => 40]);
+        $mform->setType('model', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('model', 'conn:media_model', $c);
+        $mform->addElement('text', 'language', get_string('conn:media_language', $c), ['size' => 5]);
+        $mform->setType('language', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('language', 'conn:media_language', $c);
+        $mform->addElement('text', 'speechmodel', get_string('conn:media_speechmodel', $c), ['size' => 40]);
+        $mform->setType('speechmodel', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('speechmodel', 'conn:media_speechmodel', $c);
+        $mform->addElement('textarea', 'voices', get_string('conn:media_voices', $c), ['rows' => 3, 'cols' => 60]);
+        $mform->setType('voices', PARAM_RAW_TRIMMED);
+        $mform->addHelpButton('voices', 'conn:media_voices', $c);
+        $presets = [];
+        foreach (array_keys(comfyui::PRESETS) as $preset) {
+            $presets[$preset] = get_string('conn:media_clipmodel_' . $preset, $c);
+        }
+        $mform->addElement('select', 'clipmodel', get_string('conn:media_clipmodel', $c), $presets);
+        $mform->addHelpButton('clipmodel', 'conn:media_clipmodel', $c);
+        $mform->hideIf('clipmodel', 'driver', 'neq', 'comfyui');
+        $mform->addElement('text', 'minutes', get_string('conn:media_minutes', $c), ['size' => 5]);
+        $mform->setType('minutes', PARAM_INT);
+        $mform->setDefault('minutes', media::DEFAULT_MINUTES);
+        $mform->addHelpButton('minutes', 'conn:media_minutes', $c);
+        foreach (['model', 'language', 'speechmodel', 'voices'] as $name) {
+            $mform->hideIf($name, 'driver', 'neq', 'openai_audio');
+        }
+    }
+
     #[\Override]
     public function validation($data, $files): array {
         $errors = parent::validation($data, $files);
+        if ($data['kind'] === engine::KIND) {
+            return $errors + self::engine_errors($data);
+        }
         $remote = !empty($data['allowremote']);
         $url = match (true) {
             $data['kind'] === 'backend' => $data['endpoint'] ?? '',
-            in_array($data['driver'] ?? '', ['rest', 'tesseract_http'], true) => $data['url'] ?? '',
+            in_array($data['driver'] ?? '', self::URL_DRIVERS, true) => $data['url'] ?? '',
             default => '',
         };
         if ($url !== '') {
             try {
                 $remote ? \local_privateai\backend\base::host_of($url)
                     : \local_privateai\backend\base::validate_local_endpoint($url);
+                // These servers get questions, recordings and course material.
+                $serves = in_array($data['kind'], ['backend', 'media'], true);
+                if ($serves && !client::is_encrypted($url) && client::is_outside($url)) {
+                    $field = $data['kind'] === 'backend' ? 'endpoint' : 'url';
+                    $errors[$field] = get_string('error:serverhttps', 'local_privateai');
+                }
             } catch (\moodle_exception $e) {
-                $errors[$data['kind'] === 'backend' ? 'endpoint' : 'url'] = $e->getMessage();
+                $errors[$data['kind'] === 'backend' ? 'endpoint' : 'url'] = server_exception::detail_of($e);
             }
-        } else if (in_array($data['driver'] ?? '', ['rest', 'tesseract_http'], true)) {
+        } else if (in_array($data['driver'] ?? '', self::URL_DRIVERS, true)) {
             $errors['url'] = get_string('required');
         }
         if (($data['driver'] ?? '') === 'sql') {
@@ -269,9 +418,12 @@ class connection_form extends \moodleform {
                 try {
                     \local_privateai\backend\base::validate_local_endpoint('http://' . $data['host']);
                 } catch (\moodle_exception $e) {
-                    $errors['host'] = $e->getMessage();
+                    $errors['host'] = server_exception::detail_of($e);
                 }
             }
+        }
+        if ($data['kind'] === 'media' && ($data['driver'] ?? '') === 'openai_audio') {
+            $errors += self::media_errors($data);
         }
         if (
             $data['kind'] === 'source' && ($data['coursemode'] ?? '') === 'field'
@@ -280,6 +432,51 @@ class connection_form extends \moodleform {
             $errors['coursefield'] = get_string('required');
         }
         return $errors;
+    }
+
+    /**
+     * Check the fields of a media worker that listens or speaks.
+     *
+     * @param array $data Submitted data.
+     * @return string[] Messages by field.
+     */
+    private static function media_errors(array $data): array {
+        $c = 'local_privateai';
+        $field = static fn(string $name): string => trim((string)($data[$name] ?? ''));
+        $errors = [];
+        if ($field('language') !== '' && openai_audio::language_code($field('language')) === '') {
+            $errors['language'] = get_string('error:medialanguage', $c);
+        }
+        if ($field('model') === '' && $field('speechmodel') === '') {
+            $errors['model'] = get_string('error:medianomodel', $c);
+        }
+        if ($field('speechmodel') !== '' && !isset(openai_audio::parse_voices($field('voices'))[''])) {
+            // A wrong language code counts as no language, so the line would become the usual voice.
+            $errors['voices'] = get_string('error:medianovoice', $c);
+        }
+        preg_match_all('/^([^=\r\n]*)=/m', $field('voices'), $languages);
+        foreach ($languages[1] as $language) {
+            if (openai_audio::language_code($language) === '') {
+                $errors['voices'] = get_string('error:mediavoicelanguage', $c, s(trim($language)));
+            }
+        }
+        return $errors;
+    }
+
+    /**
+     * What differs between the kinds of media workers.
+     *
+     * @param \stdClass $data Form data.
+     * @return array
+     */
+    private static function media_config(\stdClass $data): array {
+        return match ($data->driver) {
+            'video_worker' => ['renderer' => video_worker::RENDERER],
+            'comfyui' => ['clipmodel' => isset(comfyui::PRESETS[$data->clipmodel ?? '']) ? $data->clipmodel
+                : comfyui::DEFAULT_PRESET],
+            default => ['model' => $data->model ?? '', 'speechmodel' => $data->speechmodel ?? '', 'voices' => $data->voices ?? '',
+                'language' => openai_audio::language_code((string)($data->language ?? ''))],
+        };
     }
 
     /**
@@ -296,12 +493,23 @@ class connection_form extends \moodleform {
                 'chatmodel' => $data->chatmodel, 'embedmodel' => $data->embedmodel, 'visionmodel' => $data->visionmodel];
             return $connection;
         }
+        if ($data->kind === engine::KIND) {
+            $connection->config = ['url' => trim($data->url), 'apikey' => $data->apikey ?? ''];
+            // Kept only when it is needed: should the name of a local engine ever point outside, it is refused.
+            $connection->allowremote = (int)($connection->allowremote && client::is_outside($data->url));
+            return $connection;
+        }
         if ($data->kind === 'ocr') {
             $connection->config = ['url' => $data->url ?? '', 'apikey' => $data->apikey ?? '',
                 'languages' => $data->languages ?? 'eng', 'maxpages' => max(1, (int)($data->maxpages ?? 50))];
             if ($data->driver === 'vision') {
                 $connection->allowremote = 0;
             }
+            return $connection;
+        }
+        if ($data->kind === 'media') {
+            $connection->config = ['url' => $data->url, 'apikey' => $data->apikey ?? '',
+                'minutes' => max(1, (int)($data->minutes ?? media::DEFAULT_MINUTES))] + self::media_config($data);
             return $connection;
         }
         $connection->config = [];
@@ -339,7 +547,7 @@ class connection_form extends \moodleform {
             'enabled' => $connection->enabled, 'allowremote' => $connection->allowremote];
         foreach ($connection->config as $key => $value) {
             // Secrets are never sent back to the browser.
-            $data[$key] = in_array($key, \local_privateai\local\connections::SECRETS, true) ? '' : $value;
+            $data[$key] = in_array($key, connections::SECRETS, true) ? '' : $value;
         }
         foreach ($connection->mapping as $key => $value) {
             if (in_array($key, ['records', 'id', 'title', 'text', 'url', 'updated'], true)) {
@@ -351,6 +559,10 @@ class connection_form extends \moodleform {
             } else {
                 $data[$key] = $value;
             }
+        }
+        if ($connection->kind === engine::KIND) {
+            // The confirmation is for one address, so it is asked for again.
+            $data['allowremote'] = 0;
         }
         if ($connection->kind === 'backend') {
             foreach (\local_privateai\backend\factory::PURPOSES as $purpose) {

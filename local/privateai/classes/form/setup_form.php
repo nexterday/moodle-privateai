@@ -24,8 +24,10 @@ use local_privateai\local\context_settings;
 use local_privateai\local\diagnostics;
 use local_privateai\local\http_security;
 use local_privateai\local\index_build;
+use local_privateai\local\model_catalogue;
 use local_privateai\local\presets;
 use local_privateai\local\setup_steps;
+use local_privateai\server_exception;
 
 /**
  * One step of the setup wizard. The page loads and saves the steps without a reload, see local_privateai/stepper.
@@ -122,7 +124,7 @@ class setup_form extends dynamic_form {
         $profiles = [];
         foreach (diagnostics::PROFILES as $profile => $values) {
             $profiles[] = ['value' => $profile, 'label' => get_string('profile:' . $profile, $c),
-                'about' => get_string('profile:' . $profile . '_desc', $c), 'detail' => $values['chatmodel'],
+                'about' => get_string('profile:' . $profile . '_desc', $c), 'detail' => $this->model_label($values['chatmodel']),
                 'checked' => $profile === $this->choice('profile')];
         }
         $used = (string)config::get('preset', '');
@@ -134,7 +136,19 @@ class setup_form extends dynamic_form {
                 'used' => $preset === $used, 'preview' => ['rows' => presets::preview($preset)]];
         }
         $this->html($this->template('setup_profile', ['profiles' => $profiles, 'presets' => $presets,
-            'autoselect' => config::get('profile') === null]));
+            'autoselect' => !config::get('setupcomplete') && !config::get('setupprofile')]));
+    }
+
+    /**
+     * Name of a model, with a note when its licence does not allow commercial use.
+     *
+     * @param string $model Model.
+     * @return string
+     */
+    private function model_label(string $model): string {
+        $tags = model_catalogue::get($model)['tags'] ?? [];
+        return in_array('noncommercial', $tags, true)
+            ? $model . ' (' . get_string('modeltag:noncommercial', 'local_privateai') . ')' : $model;
     }
 
     /**
@@ -309,7 +323,7 @@ class setup_form extends dynamic_form {
             try {
                 \local_privateai\backend\base::validate_local_endpoint((string)$data['endpoint']);
             } catch (\moodle_exception $e) {
-                $errors['endpoint'] = $e->getMessage();
+                $errors['endpoint'] = server_exception::detail_of($e);
             }
         }
         if ($this->step() === 'models' && ((int)$data['embeddingdims'] < 8 || (int)$data['embeddingdims'] > 4096)) {

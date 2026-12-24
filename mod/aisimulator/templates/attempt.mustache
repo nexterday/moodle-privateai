@@ -1,0 +1,124 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_aisimulator/attempt
+
+    An attempt for its learner, with the controls to go on or the result.
+
+    Context variables required for this template:
+    * id, cmid, sesskey, backurl - The attempt, its activity and the key for the form.
+    * situation, goals, lang - What it is about, and the code of its language.
+    * islogbook, ispreview, isopen, iswaiting, needsteacher, previewerror - What kind of attempt it is and how far it is.
+    * hasresult, result, percent, bymachine - The result, see result, and whether no teacher has looked at it.
+    * turns - What was said, see turn.
+    * notice - Why the learner cannot go on, empty when they can.
+    * cantalk, canrecord, canlisten - What is possible now.
+    * maxseconds, maxtext, left, hasspoken - Limits, and whether the learner has said something.
+
+    Example context (json):
+    {"id": 7, "cmid": 5, "sesskey": "abc", "backurl": "#", "situation": "Mrs Weber has chest pain.", "goals": "Find out more",
+        "lang": "", "islogbook": false, "ispreview": true, "isopen": true, "iswaiting": false, "needsteacher": false,
+        "previewerror": "", "hasresult": false, "result": null, "percent": "", "bymachine": false,
+        "turns": [{"id": 4, "speaker": "Your partner", "text": "Good morning.", "lang": "", "islearner": false}],
+        "notice": "", "cantalk": true, "canrecord": true, "canlisten": true, "maxseconds": 120, "maxtext": 2000, "left": 8,
+        "hasspoken": true}
+}}
+<div class="asim-page" data-region="asim-attempt" data-id="{{id}}" data-left="{{left}}" data-max-seconds="{{maxseconds}}"
+        data-can-listen="{{#canlisten}}1{{/canlisten}}" data-logbook="{{#islogbook}}1{{/islogbook}}" data-lang="{{lang}}">
+    {{#ispreview}}<div class="alert alert-info">{{#str}}attempt:preview, mod_aisimulator{{/str}}</div>{{/ispreview}}
+    {{#iswaiting}}
+    <div class="alert alert-info">
+        {{#needsteacher}}{{#str}}attempt:waiting_teacher, mod_aisimulator{{/str}}{{/needsteacher}}
+        {{^needsteacher}}{{#str}}attempt:waiting, mod_aisimulator{{/str}}{{/needsteacher}}
+    </div>
+    {{/iswaiting}}
+    {{#previewerror}}<div class="alert alert-warning">{{#str}}review:error, mod_aisimulator{{/str}} {{previewerror}}</div>{{/previewerror}}
+    {{#hasresult}}
+    <section class="card mb-4" aria-labelledby="asim-result">
+        <div class="card-body">
+            <h3 class="h5" id="asim-result">{{#str}}result, mod_aisimulator{{/str}}{{#percent}}: {{percent}}{{/percent}}</h3>
+            {{#result}}{{> mod_aisimulator/result }}{{/result}}
+            {{#bymachine}}<p class="small text-body-secondary mt-3 mb-0">{{#str}}result:bymachine, mod_aisimulator{{/str}}</p>{{/bymachine}}
+        </div>
+    </section>
+    {{/hasresult}}
+    {{#situation}}
+    <h3 class="h5">{{#str}}form:situation, mod_aisimulator{{/str}}</h3>
+    <p class="asim-text" dir="auto">{{situation}}</p>
+    {{/situation}}
+    {{#goals}}
+    <h3 class="h5">{{#str}}form:goals, mod_aisimulator{{/str}}</h3>
+    <p class="asim-text" dir="auto">{{goals}}</p>
+    {{/goals}}
+
+    <h3 class="h5" id="asim-conversation">
+        {{#islogbook}}{{#str}}attempt:logbook, mod_aisimulator{{/str}}{{/islogbook}}
+        {{^islogbook}}{{#str}}attempt:conversation, mod_aisimulator{{/str}}{{/islogbook}}
+    </h3>
+    <div data-region="asim-turns" role="log" aria-labelledby="asim-conversation">
+        {{#turns}}{{> mod_aisimulator/turn }}{{/turns}}
+    </div>
+
+    {{#notice}}<div class="alert alert-warning">{{notice}}</div>{{/notice}}
+    {{#cantalk}}
+    <noscript><div class="alert alert-info">{{#str}}attempt:nojs, mod_aisimulator{{/str}}</div></noscript>
+    <div class="alert alert-danger" role="alert" data-region="asim-error" hidden></div>
+    <p class="text-body-secondary" role="status" data-region="asim-status"></p>
+    <div data-region="asim-controls">
+        {{#canrecord}}
+        <div class="mb-3" data-region="asim-microphone" hidden>
+            <button type="button" class="btn btn-primary btn-lg" data-action="record">{{#str}}attempt:record, mod_aisimulator{{/str}}</button>
+            <button type="button" class="btn btn-secondary btn-lg" data-action="discard" hidden>{{#str}}attempt:discard, mod_aisimulator{{/str}}</button>
+            <div class="form-text">{{#str}}attempt:record_about, mod_aisimulator, {{maxseconds}}{{/str}}</div>
+        </div>
+        <p class="text-body-secondary" data-region="asim-nomicrophone" hidden>{{#str}}attempt:nomicrophone, mod_aisimulator{{/str}}</p>
+        {{/canrecord}}
+        <form class="mb-3" data-region="asim-form">
+            <label class="form-label" for="asim-say">
+                {{#islogbook}}{{#str}}attempt:entry, mod_aisimulator{{/str}}{{/islogbook}}
+                {{^islogbook}}{{#str}}attempt:type, mod_aisimulator{{/str}}{{/islogbook}}
+            </label>
+            <textarea class="form-control mb-2" id="asim-say" rows="{{#islogbook}}8{{/islogbook}}{{^islogbook}}2{{/islogbook}}" maxlength="{{maxtext}}" {{#lang}}lang="{{lang}}"{{/lang}} dir="auto"></textarea>
+            <button type="submit" class="btn {{#canrecord}}btn-secondary{{/canrecord}}{{^canrecord}}btn-primary{{/canrecord}}">
+                {{#islogbook}}{{#str}}attempt:save, mod_aisimulator{{/str}}{{/islogbook}}
+                {{^islogbook}}{{#str}}attempt:send, mod_aisimulator{{/str}}{{/islogbook}}
+            </button>
+        </form>
+    </div>
+    {{#canlisten}}
+    <div class="form-check mb-3">
+        <input class="form-check-input" type="checkbox" id="asim-aloud" checked>
+        <label class="form-check-label" for="asim-aloud">{{#str}}attempt:aloud, mod_aisimulator{{/str}}</label>
+    </div>
+    {{/canlisten}}
+    {{/cantalk}}
+
+    <div class="d-flex flex-wrap gap-2 mt-4">
+        {{#isopen}}
+        <form method="post" action="attempt.php" data-region="asim-submit" {{^hasspoken}}hidden{{/hasspoken}}>
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="submit">
+            <input type="hidden" name="id" value="{{id}}">
+            <button type="submit" class="btn btn-outline-primary" data-modal="confirmation"
+                data-modal-title-str='["attempt:submit", "mod_aisimulator"]'
+                data-modal-content-str='["attempt:submit_confirm", "mod_aisimulator"]'
+                data-modal-yes-button-str='["attempt:submit", "mod_aisimulator"]'>{{#str}}attempt:submit, mod_aisimulator{{/str}}</button>
+        </form>
+        {{/isopen}}
+        <a class="btn btn-secondary" href="{{backurl}}">{{#str}}attempt:back, mod_aisimulator{{/str}}</a>
+    </div>
+</div>

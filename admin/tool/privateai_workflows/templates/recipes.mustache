@@ -1,0 +1,81 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_privateai_workflows/recipes
+
+    The recipes of a course, the drafts that wait and what was done.
+
+    Context variables required for this template:
+    * actionurl, courseid, sesskey - For the buttons.
+    * paused - Whether administrators paused all recipes.
+    * recipes - key, title, about, sentence, active, known, owner, ownerleft, obstacle, obstacleurl, editurl.
+    * hasdrafts, drafts - label, person, kind, time, failed, url.
+    * hashistory, history - label, person, kind, state, by, time.
+
+    Example context (json):
+    {
+        "actionurl": "#", "courseid": 2, "sesskey": "abc", "paused": false,
+        "recipes": [{"key": "reply", "title": "Reply to unanswered questions", "about": "Prepares a draft.", "sentence": "After 24 hours",
+            "active": true, "known": true, "owner": "Lena Miller", "ownerleft": false, "obstacle": "", "obstacleurl": "", "editurl": "#"}],
+        "hasdrafts": true,
+        "drafts": [{"label": "Which format?", "person": "James Carter", "kind": "Reply", "time": "4/03/26", "failed": false, "url": "#"}],
+        "hashistory": false, "history": []
+    }
+}}
+<div class="tool-privateai-workflows">
+    <h2>{{#str}}recipes, tool_privateai_workflows{{/str}}</h2>
+    <p>{{#str}}intro, tool_privateai_workflows{{/str}}</p>
+    {{#paused}}<div class="alert alert-warning" role="status">{{#str}}pausednow, tool_privateai_workflows{{/str}}</div>{{/paused}}
+    <h3 class="h4">{{#str}}drafts, tool_privateai_workflows{{/str}}</h3>
+    {{^hasdrafts}}<p class="text-body-secondary">{{#str}}nodrafts, tool_privateai_workflows{{/str}}</p>{{/hasdrafts}}
+    {{#hasdrafts}}
+    <ul class="list-group mb-4" data-region="drafts">
+        {{#drafts}}
+        <li class="list-group-item d-flex flex-wrap justify-content-between align-items-center gap-2">
+            <div class="text-break"><span class="fw-bold">{{label}}</span>{{#person}}, {{person}}{{/person}}
+                {{#failed}}<span class="badge text-bg-danger">{{#str}}state:failed, tool_privateai_workflows{{/str}}</span>{{/failed}}
+                <br><span class="small text-body-secondary">{{kind}}, {{time}}</span></div>
+            <a class="btn btn-primary btn-sm" href="{{url}}" aria-label="{{#str}}checkname, tool_privateai_workflows, {{label}}{{/str}}">{{#str}}check, tool_privateai_workflows{{/str}}</a>
+        </li>
+        {{/drafts}}
+    </ul>
+    {{/hasdrafts}}
+    {{#recipes}}
+    <div class="card mb-3" data-recipe="{{key}}"><div class="card-body">
+        <h3 class="h5">{{title}}
+            <span class="badge {{#active}}text-bg-success{{/active}}{{^active}}text-bg-secondary{{/active}}">{{#active}}{{#str}}on, tool_privateai_workflows{{/str}}{{/active}}{{^active}}{{#str}}notactive, tool_privateai_workflows{{/str}}{{/active}}</span></h3>
+        <p>{{about}}</p>
+        {{#sentence}}<p class="border-start ps-2">{{{sentence}}}{{#active}} {{#str}}switchedonby, tool_privateai_workflows, {{owner}}{{/str}}{{/active}}</p>{{/sentence}}
+        {{#ownerleft}}<div class="alert alert-warning">{{#str}}ownerleft, tool_privateai_workflows{{/str}}</div>{{/ownerleft}}
+        {{#obstacle}}<div class="alert alert-info">{{obstacle}} {{#obstacleurl}}<a href="{{obstacleurl}}">{{#str}}setup, tool_privateai_workflows{{/str}}</a>{{/obstacleurl}}</div>{{/obstacle}}
+        <form method="post" action="{{actionurl}}" class="d-flex flex-wrap gap-2">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            {{#editurl}}<a class="btn btn-sm {{#active}}btn-secondary{{/active}}{{^active}}btn-primary{{/active}}" href="{{editurl}}" aria-label="{{#str}}setupname, tool_privateai_workflows, {{title}}{{/str}}">{{#active}}{{#str}}change, tool_privateai_workflows{{/str}}{{/active}}{{^active}}{{#str}}setuprecipe, tool_privateai_workflows{{/str}}{{/active}}</a>{{/editurl}}
+            {{#active}}<button type="submit" class="btn btn-sm btn-outline-secondary" name="pause" value="{{key}}" aria-label="{{#str}}switchoffname, tool_privateai_workflows, {{title}}{{/str}}">{{#str}}switchoff, tool_privateai_workflows{{/str}}</button>{{/active}}
+        </form>
+    </div></div>
+    {{/recipes}}
+    {{#hashistory}}
+    <details class="mt-4">
+        <summary>{{#str}}history, tool_privateai_workflows{{/str}}</summary>
+        <ul class="list-group list-group-flush">
+            {{#history}}<li class="list-group-item px-0 text-break">{{time}}: {{label}}{{#person}}, {{person}}{{/person}}. {{state}}{{#by}} ({{by}}){{/by}}</li>{{/history}}
+        </ul>
+    </details>
+    {{/hashistory}}
+</div>

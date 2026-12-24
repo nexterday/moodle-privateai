@@ -1,0 +1,43 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qbank_privateai/jobs
+
+    Questions a teacher had written before.
+
+    Example context (json):
+    {
+        "hasjobs": true,
+        "jobs": [{"url": "#", "name": "23/12/26, 10:00", "topic": "Rivers", "state": "Ready to check", "questions": 5,
+            "isdone": true, "isfailed": false}]
+    }
+}}
+{{#hasjobs}}
+<div class="local-privateai qpai">
+    <h3 class="h5">{{#str}} write:earlier, qbank_privateai {{/str}}</h3>
+    <ul class="list-group mb-4">
+        {{#jobs}}
+        <li class="list-group-item">
+            <a href="{{url}}">{{name}}{{#topic}}: {{topic}}{{/topic}}</a>
+            <span class="badge ms-2 {{#isdone}}text-bg-success{{/isdone}}{{^isdone}}{{#isfailed}}text-bg-danger{{/isfailed}}{{^isfailed}}text-bg-secondary{{/isfailed}}{{/isdone}}">{{state}}</span>
+            <span class="small text-body-secondary ms-2">{{#str}} write:questions, qbank_privateai, {{questions}} {{/str}}</span>
+        </li>
+        {{/jobs}}
+    </ul>
+    <h3 class="h5">{{#str}} write:new, qbank_privateai {{/str}}</h3>
+</div>
+{{/hasjobs}}

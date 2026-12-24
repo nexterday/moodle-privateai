@@ -23,12 +23,13 @@ require_once($CFG->dirroot . '/backup/util/includes/backup_includes.php');
 require_once($CFG->dirroot . '/backup/util/includes/restore_includes.php');
 require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
+use local_privateai\library\papers;
 use local_privateai\local\context_settings;
 use local_privateai\local\golden_set;
 
 #[\PHPUnit\Framework\Attributes\CoversNothing]
 /**
- * Course and activity AI settings, test questions and conversations survive backup and restore.
+ * Course and activity AI settings, test questions, approved papers and conversations survive backup and restore.
  *
  * @coversNothing
  * @package    local_privateai
@@ -51,6 +52,18 @@ final class backup_test extends \advanced_testcase {
         context_settings::save_overrides(\context_module::instance($cm->id), ['defaultmode' => 'socratic']);
         golden_set::save((int)$course->id, 'What is the median?', (int)$cm->id);
         $this->pai()->create_message(['userid' => $student->id, 'courseid' => $course->id]);
+        $this->pai()->setup_mock();
+        $this->pai()->import_library($this->pai()->create_library());
+        $paperid = (int)array_key_first(papers::search((int)$course->id, 'reservoir', false)['papers']);
+        papers::approve((int)$course->id, $paperid);
+
+        $asked = ['courseid' => $course->id, 'userid' => $student->id, 'timecreated' => 5, 'timemodified' => 5];
+        foreach ([1, 0] as $shared) {
+            $answerid = $DB->insert_record('local_privateai_answers', (object)['courseid' => $course->id, 'question' => "Q$shared",
+                'answer' => 'A', 'shared' => $shared, 'usermodified' => $USER->id]);
+            $DB->insert_record('local_privateai_asked', (object)($asked + ['question' => "Mine $shared", 'status' => 'answered',
+                'answerid' => $answerid]));
+        }
 
         foreach ([true, false] as $withusers) {
             $bc = new \backup_controller(
@@ -95,7 +108,15 @@ final class backup_test extends \advanced_testcase {
             );
             [$question] = array_values(golden_set::get_all($newid));
             $this->assertSame(['What is the median?', (int)$newcm->id], [$question->question, (int)$question->cmid]);
+            $this->assertSame([$paperid], array_keys(papers::search($newid, '', true)['papers']));
             $this->assertSame($withusers ? 1 : 0, $DB->count_records('local_privateai_messages', ['courseid' => $newid]));
+            $this->assertSame($withusers ? ['Mine 1' => 'Q1', 'Mine 0' => 'Q0'] : [], $DB->get_records_sql_menu(
+                'SELECT q.question, a.question AS shared FROM {local_privateai_asked} q
+                   JOIN {local_privateai_answers} a ON a.id = q.answerid AND a.courseid = q.courseid
+                  WHERE q.courseid = ? ORDER BY q.id',
+                [$newid]
+            ));
+            $this->assertSame($withusers ? 2 : 1, $DB->count_records('local_privateai_answers', ['courseid' => $newid]));
         }
     }
 

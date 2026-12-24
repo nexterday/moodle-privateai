@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace local_privateai;
 
+use local_privateai\local\connections;
 use local_privateai\local\scrubber;
 use local_privateai\source\document;
 use local_privateai\source\registry;
@@ -173,7 +174,7 @@ class indexer {
         foreach ($modinfo->get_cms() as $cm) {
             $this->index_cm_info($cm, $start, $log);
         }
-        $this->stats['deleted'] += $this->store->delete_stale((int)$course->id, $start);
+        $this->stats['deleted'] += $this->store->delete_stale((int)$course->id, $start, null, connections::synced_types());
         return $this->stats;
     }
 
@@ -186,14 +187,12 @@ class indexer {
     public function index_course_level(\stdClass $course): array {
         $start = time();
         foreach (registry::get_enabled() as $provider) {
-            if ($provider->get_modnames()) {
-                continue;
-            }
+            // Providers for activities can have course level content too.
             foreach ($this->safe_iterate(fn() => $provider->get_course_documents($course), null) as $document) {
                 $this->index_document($document, $start, null);
             }
         }
-        $this->stats['deleted'] += $this->store->delete_stale((int)$course->id, $start, 0);
+        $this->stats['deleted'] += $this->store->delete_stale((int)$course->id, $start, 0, connections::synced_types());
         return $this->stats;
     }
 
@@ -263,9 +262,9 @@ class indexer {
         } catch (\Throwable $e) {
             $this->stats['errors']++;
             if ($log) {
-                $log('  ' . get_string('index:providerfailed', 'local_privateai', $e->getMessage()));
+                $log('  ' . get_string('index:providerfailed', 'local_privateai', server_exception::detail_of($e)));
             }
-            debugging('local_privateai: provider failed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+            debugging('local_privateai: provider failed: ' . server_exception::detail_of($e), DEBUG_DEVELOPER);
         }
     }
 

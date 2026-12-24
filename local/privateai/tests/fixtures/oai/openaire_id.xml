@@ -1,0 +1,12 @@
+<?xml version='1.0' encoding='UTF-8'?><OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd"><responseDate>2026-12-22T18:25:33Z</responseDate><request verb="Identify">https://infoscience.epfl.ch/server/oai/openaire4</request><Identify><repositoryName>Infoscience</repositoryName><baseURL>https://infoscience.epfl.ch/server/oai/openaire4</baseURL><protocolVersion>2.0</protocolVersion><adminEmail>library@example.org</adminEmail><earliestDatestamp>2004-08-31T00:00:00Z</earliestDatestamp><deletedRecord>transient</deletedRecord><granularity>YYYY-MM-DDThh:mm:ssZ</granularity><description><oai-identifier xmlns="http://www.openarchives.org/OAI/2.0/oai-identifier" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/oai-identifier http://www.openarchives.org/OAI/2.0/oai-identifier.xsd">
+<scheme>oai</scheme>
+<repositoryIdentifier>infoscience.epfl.ch</repositoryIdentifier>
+<delimiter>:</delimiter>
+<sampleIdentifier>oai:infoscience.epfl.ch:20.500.14299/1234</sampleIdentifier>
+</oai-identifier></description><description><Service xmlns="https://www.openaire.eu/cerif-profile/1.1/" id="20.500.14299/0">
+	<Compatibility xmlns="https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Service_Compatibility">https://www.openaire.eu/cerif-profile/vocab/OpenAIRE_Service_Compatibility#1.1</Compatibility>
+	<Name xml:lang="en">Infoscience</Name>
+	<Description xml:lang="en">An example CRIS that complies with the OpenAIRE Guidelines for CRIS Managers v.1.1.</Description>
+	<WebsiteURL>https://infoscience.epfl.ch</WebsiteURL>
+	<OAIPMHBaseURL>https://infoscience.epfl.ch/server/oai/openairecris</OAIPMHBaseURL>
+</Service></description></Identify></OAI-PMH>

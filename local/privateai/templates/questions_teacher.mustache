@@ -1,0 +1,77 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/questions_teacher
+
+    Open questions of learners for a teacher, similar ones together, and the answers that were shared.
+
+    Context variables required for this template:
+    * hasopen, open - Lists with ids, similar (number, 0 for a single question), first, questions and answerurl.
+    * full - Number of questions shown when there are more, else 0.
+    * hasanswers, answers - Shared answers with id, question, answer (cleaned HTML), group, until, ended and editurl.
+    * actionurl, sesskey - For the buttons.
+
+    Example context (json):
+    {
+        "hasopen": true, "open": [{"ids": "1,2", "similar": 2, "first": "When is the report due?", "answerurl": "#", "questions": [
+            {"name": "James Carter", "question": "When is the report due?", "time": "4/03/26, 10:15"},
+            {"name": "Emma Jones", "question": "Until when can I hand in the report?", "time": "4/03/26, 11:02"}]}],
+        "full": 0,
+        "hasanswers": true, "answers": [{"id": 1, "question": "Can I bring my own probe?", "answer": "<p>Yes.</p>", "group": "",
+            "until": "30 June 2026", "ended": false, "editurl": "#"}],
+        "actionurl": "#", "sesskey": "abc"
+    }
+}}
+<div class="local-privateai">
+    <h2>{{#str}}asked:title, local_privateai{{/str}}</h2>
+    <p>{{#str}}asked:intro, local_privateai{{/str}}</p>
+    <h3 class="h4">{{#str}}asked:open, local_privateai{{/str}}</h3>
+    {{^hasopen}}<p>{{#str}}asked:none, local_privateai{{/str}}</p>{{/hasopen}}
+    {{#full}}<p>{{#str}}asked:full, local_privateai, {{full}}{{/str}}</p>{{/full}}
+    {{#open}}
+    <div class="card mb-3" data-region="open-questions"><div class="card-body">
+        {{#similar}}<p class="fw-bold">{{#str}}asked:similar, local_privateai, {{similar}}{{/str}}</p>{{/similar}}
+        <ul class="list-unstyled">
+            {{#questions}}<li class="mb-2">{{question}}<br><span class="small text-body-secondary">{{name}}, {{time}}</span></li>{{/questions}}
+        </ul>
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="close">
+            <input type="hidden" name="questions" value="{{ids}}">
+            <a class="btn btn-primary" href="{{answerurl}}" aria-label="{{#str}}asked:answername, local_privateai, {{first}}{{/str}}">{{#str}}asked:answerit, local_privateai{{/str}}</a>
+            <button type="submit" class="btn btn-secondary" aria-label="{{#str}}asked:closename, local_privateai, {{first}}{{/str}}">{{#str}}asked:close, local_privateai{{/str}}</button>
+        </form>
+    </div></div>
+    {{/open}}
+    <h3 class="h4">{{#str}}asked:shared, local_privateai{{/str}}</h3>
+    {{^hasanswers}}<p>{{#str}}asked:sharednone, local_privateai{{/str}}</p>{{/hasanswers}}
+    {{#answers}}
+    <div class="card mb-3" id="answer-{{id}}"><div class="card-body">
+        <p class="fw-bold">{{question}}</p>
+        <div>{{{answer}}}</div>
+        {{#group}}<p class="small text-body-secondary mb-1">{{#str}}asked:group, local_privateai, {{group}}{{/str}}</p>{{/group}}
+        {{#until}}<p class="small text-body-secondary mb-1">{{#ended}}{{#str}}asked:ended, local_privateai, {{until}}{{/str}}{{/ended}}{{^ended}}{{#str}}asked:until, local_privateai, {{until}}{{/str}}{{/ended}}</p>{{/until}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="withdraw">
+            <input type="hidden" name="id" value="{{id}}">
+            <a class="btn btn-secondary" href="{{editurl}}" aria-label="{{#str}}asked:changename, local_privateai, {{question}}{{/str}}">{{#str}}asked:change, local_privateai{{/str}}</a>
+            <button type="submit" class="btn btn-outline-danger" aria-label="{{#str}}asked:withdrawname, local_privateai, {{question}}{{/str}}">{{#str}}asked:withdraw, local_privateai{{/str}}</button>
+        </form>
+    </div></div>
+    {{/answers}}
+</div>

@@ -24,10 +24,16 @@
  */
 
 use local_privateai\config;
+use local_privateai\local\companion;
 use local_privateai\local\context_settings;
+use local_privateai\local\course_plan;
+use local_privateai\local\course_plan_page;
+use local_privateai\local\desk;
+use local_privateai\local\page_writer;
+use local_privateai\local\teacher_questions;
 
 /**
- * Add the assistant, AI settings, insights and question generator to the course navigation.
+ * Add the assistant, AI settings, insights, question generator and course builder to the course navigation.
  *
  * @param navigation_node $parentnode Course administration node.
  * @param stdClass $course Course.
@@ -67,6 +73,28 @@ function local_privateai_extend_navigation_course(navigation_node $parentnode, s
             'local_privateai_golden',
             new pix_icon('i/checkedcircle', '')
         );
+        $parentnode->add(
+            get_string('improve:title', 'local_privateai'),
+            new moodle_url('/local/privateai/improve.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_privateai_improve',
+            new pix_icon('t/approve', '')
+        );
+        local_privateai_add_library_node($parentnode, $course);
+    }
+    if (
+        context_settings::is_available($context, teacher_questions::FEATURE)
+            && has_any_capability([teacher_questions::CAPABILITY, 'local/privateai:use'], $context)
+    ) {
+        $parentnode->add(
+            get_string('asked:title', 'local_privateai'),
+            teacher_questions::url($context),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_privateai_questions',
+            new pix_icon('t/message', '')
+        );
     }
     if (
         $available && has_capability('local/privateai:viewinsights', $context)
@@ -81,6 +109,16 @@ function local_privateai_extend_navigation_course(navigation_node $parentnode, s
             new pix_icon('i/report', '')
         );
     }
+    if (config::tool_enabled('explain') && has_capability('moodle/grade:viewall', $context)) {
+        $parentnode->add(
+            get_string('why:title', 'local_privateai'),
+            new moodle_url('/local/privateai/grades.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_privateai_grades',
+            new pix_icon('i/grades', '')
+        );
+    }
     if ($available && has_capability('local/privateai:generatequiz', $context)) {
         $parentnode->add(
             get_string('nav:quizgen', 'local_privateai'),
@@ -89,6 +127,35 @@ function local_privateai_extend_navigation_course(navigation_node $parentnode, s
             null,
             'local_privateai_quizgen',
             new pix_icon('i/questions', '')
+        );
+    }
+    if ($available && course_plan::is_available($context)) {
+        $parentnode->add(
+            get_string('builder:title', 'local_privateai'),
+            course_plan_page::url((int)$course->id),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_privateai_coursebuilder',
+            new pix_icon('i/section', '')
+        );
+    }
+}
+
+/**
+ * Add the research papers to the course navigation, when a library is connected.
+ *
+ * @param navigation_node $parentnode Course administration node.
+ * @param stdClass $course Course.
+ */
+function local_privateai_add_library_node(navigation_node $parentnode, stdClass $course): void {
+    if (\local_privateai\library\papers::is_available()) {
+        $parentnode->add(
+            get_string('library:title', 'local_privateai'),
+            new moodle_url('/local/privateai/library.php', ['courseid' => $course->id]),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_privateai_library',
+            new pix_icon('i/repository', '')
         );
     }
 }
@@ -100,14 +167,23 @@ function local_privateai_extend_navigation_course(navigation_node $parentnode, s
  * @param context $context Page context.
  */
 function local_privateai_extend_settings_navigation(settings_navigation $nav, context $context): void {
-    if (
-        !config::is_enabled() || $context->contextlevel != CONTEXT_MODULE
-            || !has_capability('local/privateai:configure', $context)
-    ) {
+    global $PAGE;
+    if (!config::is_enabled() || $context->contextlevel != CONTEXT_MODULE) {
         return;
     }
     $node = $nav->find('modulesettings', navigation_node::TYPE_SETTING);
-    if ($node) {
+    $cm = $PAGE->cm;
+    if ($node && $cm?->modname === 'page' && (int)$cm->context->id === (int)$context->id && page_writer::is_available($context)) {
+        $node->add(
+            get_string('fill:node', 'local_privateai'),
+            page_writer::url((int)$cm->course, (int)$cm->id),
+            navigation_node::TYPE_SETTING,
+            null,
+            'local_privateai_fill',
+            new pix_icon('i/edit', '')
+        );
+    }
+    if ($node && has_capability('local/privateai:configure', $context)) {
         $node->add(
             get_string('nav:settings', 'local_privateai'),
             new moodle_url('/local/privateai/course_settings.php', ['contextid' => $context->id]),
@@ -154,6 +230,11 @@ function local_privateai_coursemodule_standard_elements($formwrapper, $mform): v
     $mform->setType('local_privateai_instructions', PARAM_TEXT);
     $mform->addHelpButton('local_privateai_instructions', 'cfg_instructions', $c);
     $mform->setDefault('local_privateai_instructions', $overrides['instructions'] ?? '');
+    if (in_array($formwrapper->get_current()->modulename ?? '', companion::MODULES, true)) {
+        $mform->addElement('filemanager', companion::FIELD, get_string('companion', $c), null, companion::options());
+        $mform->addHelpButton(companion::FIELD, 'companion', $c);
+        $mform->setDefault(companion::FIELD, companion::prepare($cm ? context_module::instance($cm->id) : null));
+    }
     if ($cm) {
         $mform->addElement('static', 'local_privateai_more', '', html_writer::link(new moodle_url(
             '/local/privateai/course_settings.php',
@@ -192,6 +273,11 @@ function local_privateai_coursemodule_edit_post_actions($data, $course) {
     }
     if ($changed) {
         context_settings::save_overrides($context, $values);
+    }
+    if (isset($data->{companion::FIELD}) && in_array($data->modulename ?? '', companion::MODULES, true)) {
+        $changed = companion::save($context, (int)$data->{companion::FIELD}) || $changed;
+    }
+    if ($changed) {
         \local_privateai\task\reindex_item::queue((int)$course->id, (int)$data->coursemodule);
     }
     return $data;
@@ -253,4 +339,45 @@ function local_privateai_output_fragment_evaluationruns(array $args): string {
         'local_privateai/evaluation_runs',
         \local_privateai\local\evaluation::export_runs($courseid)
     );
+}
+
+/**
+ * Desk of the current user, for the assistant on the Dashboard and after a change of the view.
+ *
+ * @param array $args No arguments.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_desk(array $args): string {
+    global $OUTPUT;
+    if (isguestuser() || !desk::is_enabled()) {
+        throw new moodle_exception('error:disabled', 'local_privateai');
+    }
+    return $OUTPUT->render_from_template('local_privateai/desk', desk::export());
+}
+
+/**
+ * How the course total of the current user comes about.
+ *
+ * @param array $args Arguments with the key courseid.
+ * @return string HTML.
+ */
+function local_privateai_output_fragment_gradecard(array $args): string {
+    global $OUTPUT, $USER;
+    $courseid = (int)clean_param($args['courseid'] ?? 0, PARAM_INT);
+    if (isguestuser() || !desk::is_enabled() || !config::tool_enabled('explain') || !can_access_course(get_course($courseid))) {
+        throw new moodle_exception('error:notavailablehere', 'local_privateai');
+    }
+    $card = (new \local_privateai\tool\explain_grade())->card($courseid, (int)$USER->id)->for_user();
+    return $OUTPUT->render_from_template('local_privateai/calculation', $card + ['plain' => true]);
+}
+
+/**
+ * Preferences a user can change for themselves.
+ *
+ * @return array[]
+ */
+function local_privateai_user_preferences(): array {
+    $choice = ['type' => PARAM_BOOL, 'null' => NULL_NOT_ALLOWED,
+        'permissioncallback' => [core_user::class, 'is_current_user']];
+    return [desk::SIMPLE => $choice + ['default' => 0], desk::NEWS => $choice + ['default' => 1]];
 }

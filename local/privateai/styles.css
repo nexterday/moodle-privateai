@@ -76,6 +76,11 @@
     box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18);
 }
 
+/* The launcher lies above the drawers of Moodle, but never above an open menu (1000). */
+body:has(.dropdown-menu.show) .local-privateai-launcher {
+    z-index: 999;
+}
+
 .local-privateai-launcher .icon {
     margin: 0;
 }
@@ -115,6 +120,22 @@
 
     .local-privateai-launcher-label {
         display: none;
+    }
+}
+
+/* Leave Moodle's own buttons in the corner and the bar at the bottom of long forms free. */
+@media (min-width: 576px) {
+    .local-privateai-launcher {
+        right: 5rem;
+    }
+
+    .hasstickyfooter .local-privateai-launcher {
+        bottom: calc(1rem + var(--sticky-footer-total-height, 4rem));
+    }
+
+    .hasstickyfooter .local-privateai-panel {
+        bottom: calc(4.5rem + var(--sticky-footer-total-height, 4rem));
+        max-height: calc(100vh - 7rem - var(--sticky-footer-total-height, 4rem));
     }
 }
 
@@ -242,8 +263,7 @@
     white-space: pre-wrap;
 }
 
-.local-privateai-thinking::after {
-    content: "\2026";
+.local-privateai-thinking {
     animation: local-privateai-pulse 1.2s infinite;
 }
 
@@ -254,9 +274,19 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-    .local-privateai-thinking::after {
+    .local-privateai-thinking {
         animation: none;
     }
+}
+
+.local-privateai-slow {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    align-items: center;
+    margin-top: 0.35rem;
+    font-size: 0.875rem;
+    color: var(--lpai-muted);
 }
 
 .local-privateai-status {
@@ -269,6 +299,129 @@
     padding-left: 1.5rem;
     font-size: 0.8rem;
     color: var(--lpai-muted);
+}
+
+/* A source that opens its passage. It sits in a line of text. */
+.local-privateai .local-privateai-source,
+.local-privateai-source.btn {
+    min-height: 0;
+    padding: 0;
+    border: 0;
+    font-size: inherit;
+    text-align: start;
+    vertical-align: baseline;
+}
+
+.local-privateai-passage {
+    max-height: 60vh;
+    overflow-y: auto;
+    padding-left: 0.85rem;
+    border-left: 4px solid var(--bs-primary, #0f6cbf);
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* The desk. */
+.local-privateai-desk {
+    display: grid;
+    --local-privateai-column: min(100%, 19rem);
+    grid-template-columns: repeat(auto-fit, minmax(var(--local-privateai-column), 1fr));
+    gap: 1rem 1.5rem;
+    max-width: 960px;
+    margin: 0 auto 1rem;
+}
+
+.local-privateai-desk-next,
+.local-privateai-desk-wide,
+.local-privateai-desk > details {
+    grid-column: 1 / -1;
+}
+
+.local-privateai-desk-next {
+    padding: 0.85rem 1rem;
+    border: 1px solid var(--lpai-border);
+    border-left: 4px solid var(--lpai-primary);
+    border-radius: var(--lpai-radius);
+}
+
+.local-privateai-desk-item {
+    padding: 0.35rem 0;
+    overflow-wrap: anywhere;
+}
+
+.local-privateai-desk-kind {
+    padding: 0 0.4rem;
+    border: 1px solid var(--lpai-border);
+    border-radius: 0.5rem;
+    font-size: 0.8rem;
+}
+
+.local-privateai-desk-late {
+    font-weight: 600;
+}
+
+/* In the panel the desk leaves room for the conversation. */
+.local-privateai-deskarea {
+    flex: 0 0 auto;
+}
+
+.local-privateai-deskarea[open] {
+    flex: 1 1 60%;
+    min-height: 0;
+    overflow-y: auto;
+}
+
+.local-privateai-deskarea[open] + .local-privateai-messages {
+    flex: 0 1 auto;
+    min-height: 4rem;
+}
+
+/* Calculations made by Moodle, above the words of the model. */
+.local-privateai-calc {
+    max-width: 34rem;
+    padding: 0.75rem 0.85rem;
+    border: 1px solid var(--lpai-border);
+    border-left: 4px solid var(--lpai-primary);
+    border-radius: var(--lpai-radius);
+    background: var(--lpai-bg);
+    overflow-wrap: anywhere;
+}
+
+.local-privateai-calc-result {
+    font-size: 1.25rem;
+    font-weight: 600;
+}
+
+.local-privateai-calc-rows {
+    display: grid;
+    grid-template-columns: minmax(6rem, auto) minmax(50%, 1fr);
+    gap: 0.15rem 0.75rem;
+    margin: 0.35rem 0;
+}
+
+.local-privateai-calc-rows dt {
+    font-weight: 400;
+    color: var(--lpai-muted);
+}
+
+.local-privateai-calc-rows dd {
+    margin: 0;
+}
+
+.local-privateai-calc-rule {
+    margin: 0.35rem 0;
+    padding-left: 0.6rem;
+    border-left: 2px solid var(--lpai-border);
+}
+
+.local-privateai-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0 0.5rem;
+}
+
+.local-privateai-actions > :has(form) {
+    flex-basis: 100%;
 }
 
 .local-privateai-form {
@@ -332,6 +485,124 @@
     padding: 0.5rem 0.75rem;
     border-radius: 0.5rem;
     background: var(--lpai-soft);
+}
+
+/* Concept maps. */
+.local-privateai-map {
+    margin-bottom: 0.5rem;
+}
+
+.local-privateai-map-scroll {
+    max-height: 70vh;
+    overflow: auto;
+    border: 1px solid var(--lpai-border);
+    border-radius: var(--lpai-radius);
+    background: var(--lpai-bg);
+}
+
+.local-privateai-map svg {
+    display: block;
+    max-width: none;
+    margin: 0 auto;
+}
+
+.local-privateai-map-link path {
+    fill: none;
+    stroke: var(--lpai-muted);
+    stroke-width: 1.5;
+}
+
+.local-privateai-map-arrow {
+    fill: var(--lpai-muted);
+}
+
+.local-privateai-map-link text {
+    font-size: 11px;
+    text-anchor: middle;
+    fill: var(--bs-body-color, #1d2125);
+    stroke: var(--lpai-bg);
+    stroke-width: 4px;
+    paint-order: stroke;
+}
+
+.local-privateai-map-idea {
+    cursor: pointer;
+}
+
+.local-privateai-map-idea rect {
+    fill: var(--lpai-soft);
+    stroke: var(--lpai-primary);
+    stroke-width: 1.5;
+}
+
+.local-privateai-map-central rect,
+.local-privateai-map-idea[aria-pressed="true"] rect {
+    stroke-width: 3;
+}
+
+.local-privateai-map-idea:focus {
+    outline: none;
+}
+
+.local-privateai-map-idea:focus-visible rect {
+    stroke-width: 4;
+    stroke-dasharray: 6 3;
+}
+
+.local-privateai-map-idea text {
+    font-size: 13px;
+    text-anchor: middle;
+    fill: var(--bs-body-color, #1d2125);
+}
+
+.local-privateai-map-faded {
+    opacity: 0.3;
+}
+
+.local-privateai-map-about ul {
+    margin: 0.5rem 0;
+}
+
+/* Course builder. */
+.local-privateai-plan-card,
+.local-privateai-plan-head {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+}
+
+.local-privateai-plan-card,
+.local-privateai-plan-editor {
+    background-color: var(--lpai-bg);
+}
+
+.local-privateai-plan-section {
+    background-color: var(--lpai-soft);
+}
+
+.local-privateai-plan-cards {
+    min-height: 2.5rem; /* An empty section is still a place to drop an activity. */
+}
+
+.local-privateai-plan .local-privateai-plan-select {
+    flex: 1;
+    min-width: 0;
+    padding: 0;
+    color: inherit;
+    text-align: start;
+    text-decoration: none;
+    overflow-wrap: anywhere;
+}
+
+.local-privateai-plan-current {
+    outline: 2px solid var(--lpai-primary);
+}
+
+@media (min-width: 992px) {
+    .local-privateai-plan-editor {
+        position: sticky;
+        top: 5rem;
+    }
 }
 
 /* Admin and teacher pages. */
@@ -1110,4 +1381,28 @@
     .local-privateai-studio-body {
         grid-template-columns: minmax(0, 1fr);
     }
+}
+
+/* Research papers: a checkbox large enough to hit. */
+.local-privateai-librarysearch .form-check {
+    padding-inline-start: 2rem;
+}
+
+.local-privateai-librarysearch .form-check-input {
+    width: 1.5rem;
+    height: 1.5rem;
+    margin-inline-start: -2rem;
+    margin-top: 0;
+}
+
+.local-privateai-change-row {
+    border-top: 1px solid var(--bs-border-color);
+    padding: 0.75rem 0;
+}
+
+.local-privateai-change-pair {
+    display: grid;
+    gap: 1rem;
+    --local-privateai-column: min(18rem, 100%);
+    grid-template-columns: repeat(auto-fit, minmax(var(--local-privateai-column), 1fr));
 }

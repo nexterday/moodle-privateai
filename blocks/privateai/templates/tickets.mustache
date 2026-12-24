@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_privateai/tickets
+
+    Exit tickets of a course.
+
+    Context variables required for this template:
+    * newurl, canopen - For a new one.
+    * hastickets, tickets - List of url, title, group, time and isopen.
+
+    Example context (json):
+    {
+        "newurl": "#", "canopen": true, "hastickets": true,
+        "tickets": [{"url": "#", "title": "Exit ticket", "group": "", "time": "4/03/26, 10:15", "isopen": true}]
+    }
+}}
+<div class="block-privateai">
+    <h2>{{#str}}tickets, block_privateai{{/str}}</h2>
+    <p>{{#str}}tickets:about, block_privateai{{/str}}</p>
+    {{#canopen}}<p><a class="btn btn-primary" href="{{newurl}}">{{#str}}ticket:new, block_privateai{{/str}}</a></p>{{/canopen}}
+    {{^canopen}}<p>{{#str}}ticket:nogroup, block_privateai{{/str}}</p>{{/canopen}}
+    {{^hastickets}}<p>{{#str}}tickets:none, block_privateai{{/str}}</p>{{/hastickets}}
+    {{#hastickets}}
+    <ul class="list-group">
+        {{#tickets}}
+        <li class="list-group-item d-flex flex-wrap justify-content-between gap-2">
+            <span><a href="{{url}}">{{title}}</a>{{#group}} ({{group}}){{/group}}</span>
+            <span>{{time}} {{#isopen}}<span class="badge text-bg-success">{{#str}}ticket:isopen, block_privateai{{/str}}</span>{{/isopen}}{{^isopen}}<span class="badge text-bg-secondary">{{#str}}ticket:isclosed, block_privateai{{/str}}</span>{{/isopen}}</span>
+        </li>
+        {{/tickets}}
+    </ul>
+    {{/hastickets}}
+</div>

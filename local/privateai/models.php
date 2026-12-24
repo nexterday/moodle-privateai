@@ -57,6 +57,7 @@ echo $OUTPUT->render_from_template('local_privateai/models', [
     'connectionid' => $connectionid,
     'servers' => $tabs,
     'hasservers' => count($tabs) > 1,
+    'changeurl' => (new moodle_url('/local/privateai/modelchange.php'))->out(false),
     'list' => model_page::export($connectionid),
 ]);
 echo admin_nav::bottom('models');

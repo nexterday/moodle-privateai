@@ -33,4 +33,27 @@ $messageproviders = [
             'email' => MESSAGE_PERMITTED,
         ],
     ],
+    // Sent to teachers when a question waits and none did before.
+    'teacherasked' => [
+        'capability' => 'local/privateai:answerquestions',
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
+    // Sent to teachers when their course starts or stops trying a new AI model.
+    'modeltrial' => [
+        'capability' => 'local/privateai:configure',
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED,
+        ],
+    ],
+    // Sent to a learner when a teacher answered their question.
+    'teacheranswered' => [
+        'defaults' => [
+            'popup' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+            'email' => MESSAGE_PERMITTED + MESSAGE_DEFAULT_ENABLED,
+        ],
+    ],
 ];

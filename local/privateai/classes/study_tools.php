@@ -19,13 +19,15 @@ declare(strict_types=1);
 namespace local_privateai;
 
 use local_privateai\backend\factory;
+use local_privateai\local\concept_map;
 use local_privateai\local\context_settings;
+use local_privateai\local\passages;
 use local_privateai\local\policy;
 use local_privateai\local\request_limit;
 use local_privateai\local\tracer;
 
 /**
- * Study tools for students: summary, flashcards and practice questions from the material of an activity or course.
+ * Study tools for students: summary, flashcards, practice questions and concept maps from the material of an activity or course.
  *
  * Material is retrieved with the same access checks as the chat, so students only study what they may see.
  *
@@ -36,7 +38,7 @@ use local_privateai\local\tracer;
  */
 class study_tools {
     /** @var string[] Tools. */
-    public const TOOLS = ['summary', 'flashcards', 'practice'];
+    public const TOOLS = ['summary', 'explain', 'flashcards', 'practice', 'map'];
 
     /** @var int Longest topic in characters. */
     private const MAX_TOPIC = 300;
@@ -47,20 +49,29 @@ class study_tools {
     /**
      * Run a tool.
      *
-     * @param string $tool summary, flashcards or practice.
+     * @param string $tool summary, explain, flashcards, practice or map.
      * @param int $userid User id.
      * @param int $courseid Course id.
      * @param int $cmid Course module id, 0 for the whole course.
      * @param string $topic Optional focus.
      * @param int $count Number of cards or questions.
-     * @return array Keys: tool, text (summary), items (cards or questions), sources.
+     * @param string $component Plugin that asks.
+     * @return array Keys: tool, text (summary and explanation), items (cards, questions or links of the map), sources.
      */
-    public static function run(string $tool, int $userid, int $courseid, int $cmid, string $topic = '', int $count = 5): array {
+    public static function run(
+        string $tool,
+        int $userid,
+        int $courseid,
+        int $cmid,
+        string $topic = '',
+        int $count = 5,
+        string $component = 'local_privateai'
+    ): array {
         if (!in_array($tool, self::TOOLS, true)) {
             throw new \invalid_parameter_exception('Unknown study tool.');
         }
         $context = $cmid ? \context_module::instance($cmid) : \context_course::instance($courseid);
-        return tracer::run('local_privateai', $tool, $userid, $context, fn(tracer $trace) => self::create(
+        return tracer::run($component, $tool, $userid, $context, fn(tracer $trace) => self::create(
             $trace,
             $tool,
             $userid,
@@ -68,7 +79,8 @@ class study_tools {
             $courseid,
             $cmid,
             $topic,
-            $count
+            $count,
+            $component
         ));
     }
 
@@ -83,6 +95,7 @@ class study_tools {
      * @param int $cmid Course module id, 0 for the whole course.
      * @param string $topic Optional focus.
      * @param int $count Number of cards or questions.
+     * @param string $component Plugin that asks.
      * @return array See run().
      */
     private static function create(
@@ -93,7 +106,8 @@ class study_tools {
         int $courseid,
         int $cmid,
         string $topic,
-        int $count
+        int $count,
+        string $component
     ): array {
         $trace->span('breakers', fn() => policy::require_open($userid, $context));
         $settings = context_settings::resolve($context);
@@ -127,13 +141,19 @@ class study_tools {
             : 'Write in the language of the material.';
         $level = 'Reading level: ' . $settings['readinglevel'] . '.';
         $focus = $topic !== '' ? "Focus on: $topic." : '';
-        $options = ['component' => 'local_privateai', 'userid' => $userid, 'context' => $context];
-        $sources = assistant::sources($chunks);
+        $options = ['component' => $component, 'userid' => $userid, 'context' => $context];
+        $sources = passages::describe($chunks);
 
         if ($tool === 'summary') {
             $text = api::complete("Summarise the course material below for a student as a study sheet: a short overview, "
                 . "the key points as a bullet list, and important terms with one-line definitions. Cite sources like [1]. "
                 . "$language $level $focus " . self::RULE . "\n\n$material", $options);
+            $result = ['tool' => $tool, 'text' => $text, 'items' => [], 'sources' => $sources];
+        } else if ($tool === 'explain') {
+            $text = api::complete("Explain the course material below to a student who finds it difficult. Start with the main "
+                . "idea in one or two sentences, then go through it in small steps with everyday words, and explain every "
+                . "technical term when it first comes up. Add nothing that the material does not say. Do not solve tasks in "
+                . "it. Cite sources like [1]. $language $level $focus " . self::RULE . "\n\n$material", $options);
             $result = ['tool' => $tool, 'text' => $text, 'items' => [], 'sources' => $sources];
         } else if ($tool === 'flashcards') {
             $schema = ['type' => 'object', 'properties' => ['cards' => ['type' => 'array', 'minItems' => 1,
@@ -147,6 +167,10 @@ class study_tools {
             }
             $result = ['tool' => $tool, 'text' => '', 'items' => array_values(array_filter($items, fn($c) => $c['front'] !== '')),
                 'sources' => $sources];
+        } else if ($tool === 'map') {
+            $links = concept_map::create(['material' => $material, 'language' => (string)$settings['language'],
+                'level' => (string)$settings['readinglevel'], 'focus' => $topic], $options);
+            $result = ['tool' => $tool, 'text' => '', 'items' => $links, 'sources' => $sources];
         } else {
             $schema = quiz_tools::schema();
             $data = api::complete_structured(

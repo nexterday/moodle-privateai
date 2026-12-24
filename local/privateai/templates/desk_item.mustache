@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/desk_item
+
+    A deadline on the desk.
+
+    Context variables required for this template:
+    * name, url, course - Activity.
+    * when, left - Date, and how long until then or since then.
+    * state, isdone, islate - State of the work in words, and whether it is handed in or late.
+    * hasrows, rows - What the activity asks for: label, value.
+
+    Example context (json):
+    {
+        "name": "Lab report", "url": "#", "course": "Harbour Ecology 101", "when": "Friday, 14 March, 18:00", "left": "3 days left", "state": "Draft",
+        "isdone": false, "islate": false, "hasrows": true, "rows": [{"label": "Most files", "value": "1"}]
+    }
+}}
+<div class="local-privateai-desk-item">
+    <div class="fw-bold">{{#url}}<a href="{{url}}">{{name}}</a>{{/url}}{{^url}}{{name}}{{/url}}</div>
+    <div class="small text-body-secondary">{{course}}</div>
+    <div>{{when}}{{#left}} <span class="local-privateai-desk-left{{#islate}} local-privateai-desk-late{{/islate}}">({{left}})</span>{{/left}}</div>
+    {{#state}}<div class="small">{{#isdone}}{{#pix}}i/valid, core{{/pix}} {{/isdone}}{{state}}</div>{{/state}}
+    {{#hasrows}}
+    <details class="small">
+        <summary>{{#str}}desk:details, local_privateai{{/str}}<span class="visually-hidden">: {{name}}</span></summary>
+        <dl class="local-privateai-calc-rows">{{#rows}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/rows}}</dl>
+    </details>
+    {{/hasrows}}
+</div>

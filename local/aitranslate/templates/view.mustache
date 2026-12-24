@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aitranslate/view
+
+    A text in another language.
+
+    Context variables required for this template:
+    * title, html - Translation. The HTML went through the filters and rules of the original.
+    * language, tag, direction - Language.
+    * draft - Whether a teacher looks at a draft.
+    * mixed - Whether some passages are shown in the original.
+    * originalurl, previousurl, nexturl, editurl - Links.
+
+    Example context (json):
+    {
+        "title": "Korallenriffe", "html": "<p>Korallen sind Tiere.</p>", "language": "Deutsch", "tag": "de", "direction": "ltr",
+        "draft": false, "mixed": true, "originalurl": "#", "previousurl": "", "nexturl": "#", "editurl": ""
+    }
+}}
+<div class="alert {{#draft}}alert-warning{{/draft}}{{^draft}}alert-info{{/draft}}">
+    {{#draft}}{{#str}} view:draft, local_aitranslate {{/str}} <a class="alert-link" href="{{editurl}}">{{#str}} edit, local_aitranslate {{/str}}</a>{{/draft}}
+    {{^draft}}{{#str}} view:note, local_aitranslate {{/str}}{{/draft}}
+    {{#mixed}}{{#str}} view:mixed, local_aitranslate {{/str}}{{/mixed}}
+    <a class="alert-link" href="{{originalurl}}">{{#str}} view:original, local_aitranslate {{/str}}</a>
+</div>
+<article lang="{{tag}}" dir="{{direction}}">
+    <h2>{{title}}</h2>
+    {{{html}}}
+</article>
+<p class="d-flex justify-content-between mt-3">
+    <span>{{#previousurl}}<a href="{{previousurl}}">{{#str}} view:previous, local_aitranslate {{/str}}</a>{{/previousurl}}</span>
+    <span>{{#nexturl}}<a href="{{nexturl}}">{{#str}} view:next, local_aitranslate {{/str}}</a>{{/nexturl}}</span>
+</p>

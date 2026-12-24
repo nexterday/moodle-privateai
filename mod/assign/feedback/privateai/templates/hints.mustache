@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_privateai/hints
+
+    Hints for a learner on their draft.
+
+    Context variables required for this template:
+    * actionurl, cmid, sesskey, url, backurl - For buttons and links.
+    * canask, reason, waiting, left, closes - What the learner can do, and why not.
+    * shared - Whether teachers can read the hints.
+    * error - Why the last request failed.
+    * logurl - Page to say how AI was used, empty when the assignment does not ask.
+    * hasresults, results - The newest first, for assignfeedback_privateai/hints_result.
+
+    Example context (json):
+    {
+        "actionurl": "#", "cmid": 5, "sesskey": "abc", "url": "#", "backurl": "#", "canask": true, "reason": "", "waiting": false,
+        "left": 1, "closes": "11/06/26, 18:00", "shared": false, "error": "", "logurl": "#", "hasresults": true,
+        "results": [{"time": "9/06/26, 14:05", "incomplete": false, "outdated": true, "criteria": [
+            {"title": "Causes", "fine": false, "unsaid": false, "hints": [{"hint": "Is there a second cause?", "quote": ""}]}]}]
+    }
+}}
+<h2>{{#str}} hints, assignfeedback_privateai {{/str}}</h2>
+<p>{{#str}} hints:intro, assignfeedback_privateai {{/str}}</p>
+<div class="alert alert-warning">{{#str}} hints:warning, assignfeedback_privateai {{/str}}</div>
+<p>{{#shared}}{{#str}} hints:shared, assignfeedback_privateai {{/str}}{{/shared}}{{^shared}}{{#str}} hints:notshared, assignfeedback_privateai {{/str}}{{/shared}}</p>
+{{#error}}<div class="alert alert-danger">{{#str}} hints:failed, assignfeedback_privateai {{/str}} {{error}}</div>{{/error}}
+{{#canask}}
+    <form method="post" action="{{actionurl}}" class="mb-3">
+        <input type="hidden" name="id" value="{{cmid}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <button type="submit" name="ask" value="1" class="btn btn-primary">{{#str}} hints:ask, assignfeedback_privateai {{/str}}</button>
+        <span class="ms-2">{{#str}} hints:left, assignfeedback_privateai, {{left}} {{/str}}{{#closes}} {{#str}} hints:until, assignfeedback_privateai, {{closes}} {{/str}}{{/closes}}</span>
+    </form>
+{{/canask}}
+{{^canask}}
+    <div class="alert alert-info" role="status">{{reason}}{{#waiting}} <a href="{{url}}">{{#str}} hints:reload, assignfeedback_privateai {{/str}}</a>{{/waiting}}</div>
+{{/canask}}
+{{#hasresults}}
+    {{#results}}{{> assignfeedback_privateai/hints_result }}{{/results}}
+    {{#logurl}}<p>{{#str}} hints:log, assignfeedback_privateai {{/str}} <a href="{{logurl}}">{{#str}} log, assignfeedback_privateai {{/str}}</a></p>{{/logurl}}
+{{/hasresults}}
+<p><a href="{{backurl}}">{{#str}} log:back, assignfeedback_privateai {{/str}}</a></p>

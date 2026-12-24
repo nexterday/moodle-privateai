@@ -79,17 +79,20 @@ final class insights_test extends \advanced_testcase {
             for ($i = 0; $i < $size; $i++) {
                 $user = $gen->create_and_enrol($course, 'student');
                 $gen->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
-                $this->pai()->create_message(['userid' => $user->id, 'courseid' => $course->id, 'content' => "Frage$size"]);
+                $this->pai()->create_message(['userid' => $user->id, 'courseid' => $course->id, 'content' => "Frage$size",
+                    'reported' => 1]);
             }
             $groups[] = $group;
         }
         $this->setUser($teacher);
         $this->assertFalse(insights::for_course((int)$course->id, 30)['details']);
+        $this->assertFalse(insights::shows_questions((int)$course->id, 0));
 
         $gen->create_group_member(['groupid' => $groups[0]->id, 'userid' => $teacher->id]);
         $data = insights::for_course((int)$course->id, 30);
         $this->assertSame([3, 3], [$data['questions'], $data['learners']]);
         $this->assertSame(['frage3' => 3], $data['terms']);
+        $this->assertSame(['Frage3'], insights::reported((int)$course->id, 0));
 
         $this->setAdminUser();
         $this->assertSame(7, insights::for_course((int)$course->id, 30)['questions']);

@@ -24,6 +24,7 @@ use local_privateai\local\context_settings;
 use local_privateai\local\index_build;
 use local_privateai\local\policy;
 use local_privateai\node_guard;
+use local_privateai\server_exception;
 
 /**
  * Scheduled indexing of all courses, resumable across runs.
@@ -108,7 +109,7 @@ class index_content extends \core\task\scheduled_task {
             try {
                 $indexer->index_course($course, fn($line) => mtrace($line));
             } catch (\Throwable $e) {
-                mtrace('  failed: ' . $e->getMessage());
+                mtrace('  failed: ' . server_exception::detail_of($e));
             }
             set_config('indexcursor', (int)$course->id, 'local_privateai');
             $courses++;

@@ -37,7 +37,8 @@ final class tracer {
     public const TABLE = 'local_privateai_traces';
 
     /** @var string[] Pipeline stages. */
-    public const STAGES = ['access', 'breakers', 'retrieve', 'build', 'scrub', 'infer', 'tools', 'validate', 'restore', 'record'];
+    public const STAGES = ['access', 'breakers', 'retrieve', 'build', 'engine', 'scrub', 'infer', 'tools', 'validate', 'restore',
+        'record'];
 
     /** @var string[] Numbers a stage may note. */
     public const COUNTS = ['found', 'allowed', 'used', 'messages', 'toolcalls', 'prompttokens', 'completiontokens', 'scrubbed',
@@ -59,7 +60,7 @@ final class tracer {
     private const GUARDS = ['access', 'breakers'];
 
     /** @var string[] Error codes that mean a rule said no, wherever they are raised. */
-    private const REFUSALS = ['error:nocourseaccess', 'nopermissions'];
+    private const REFUSALS = ['error:nocourseaccess', 'nopermissions', 'error:answerstopped'];
 
     /** @var tracer|null Open trace. */
     private static ?tracer $current = null;

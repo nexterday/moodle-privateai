@@ -1,0 +1,11 @@
+/**
+ * Styles of the classroom block.
+ *
+ * @package    block_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+.block-privateai-text {
+    overflow-wrap: anywhere;
+}

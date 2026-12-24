@@ -26,6 +26,7 @@ use local_privateai\db_manager;
 use local_privateai\event\evaluation_run_changed;
 use local_privateai\helper;
 use local_privateai\prompt_builder;
+use local_privateai\server_exception;
 
 /**
  * Test runs: ask a model the test questions of a course and score the answers, before it replaces the current one.
@@ -112,7 +113,7 @@ final class evaluation {
                         && !model_manager::same($model, $backend->get_model('embed'))));
             } catch (\Throwable $e) {
                 // The server does not answer right now. Its configured model stays in the list.
-                debugging('local_privateai: models could not be listed: ' . $e->getMessage(), DEBUG_DEVELOPER);
+                debugging('local_privateai: models could not be listed: ' . server_exception::detail_of($e), DEBUG_DEVELOPER);
             }
         }
         return array_values(array_unique(array_filter(array_map([model_manager::class, 'short_name'], $models))));
@@ -232,9 +233,11 @@ final class evaluation {
         if (!$run || !self::update($id, ['status' => self::RUNNING])) {
             return;
         }
+        self::update($id, ['version' => model_change::version((int)$run->connectionid, $run->model)]);
         try {
             foreach ($DB->get_records(self::RESULTS, ['runid' => $id, 'scored' => 0], 'id') as $question) {
                 $result = self::ask($run, $question->question, (int)$question->cmid);
+                unset($result['passages']);
                 $DB->update_record(self::RESULTS, (object)(['id' => $question->id, 'scored' => 1] + $result));
                 if (!self::update($id, self::averages($id))) {
                     mtrace('local_privateai: this test run was cancelled.');
@@ -242,7 +245,7 @@ final class evaluation {
                 }
             }
         } catch (\Throwable $e) {
-            mtrace('local_privateai: the test run failed: ' . $e->getMessage());
+            mtrace('local_privateai: the test run failed: ' . server_exception::detail_of($e));
             if (self::update($id, ['status' => self::FAILED, 'error' => diagnostics::code($e)])) {
                 self::log($run, 'failed', true);
             }
@@ -254,14 +257,37 @@ final class evaluation {
     }
 
     /**
+     * Try a question with a change that nobody else sees.
+     *
+     * @param int $courseid Course.
+     * @param int $userid Teacher.
+     * @param string $question Question.
+     * @param array $change Keys, all optional: candidate (key from candidates()), instructions, answer (of the teacher), cmid.
+     * @return array Keys: answer, sources, grounded, citations, durationms, passages (list of name and text).
+     */
+    public static function try_out(int $courseid, int $userid, string $question, array $change = []): array {
+        if (!config::is_enabled()) {
+            throw new \moodle_exception('error:disabled', 'local_privateai');
+        }
+        $candidate = $change['candidate'] ?? self::current();
+        if (isset($change['candidate']) && !isset(self::candidates()[$candidate])) {
+            throw new \moodle_exception('error:evalmodel', 'local_privateai');
+        }
+        [$connectionid, $model] = explode('|', $candidate, 2);
+        $run = (object)['courseid' => $courseid, 'userid' => $userid, 'connectionid' => (int)$connectionid, 'model' => $model];
+        return self::ask($run, $question, (int)($change['cmid'] ?? 0), $change);
+    }
+
+    /**
      * Ask one question and score the answer.
      *
      * @param \stdClass $run Run.
      * @param string $question Question.
      * @param int $cmid Activity the answer has to cite, 0 for any.
-     * @return array Keys: answer, sources, grounded, citations, durationms.
+     * @param array $change What to change for this question, see try_out().
+     * @return array Keys: answer, sources, grounded, citations, durationms, passages.
      */
-    private static function ask(\stdClass $run, string $question, int $cmid): array {
+    private static function ask(\stdClass $run, string $question, int $cmid, array $change = []): array {
         $context = \context_course::instance((int)$run->courseid);
         $userid = (int)$run->userid;
         return tracer::run('local_privateai', 'evaluate', $userid, $context, function (tracer $trace) use (
@@ -269,17 +295,31 @@ final class evaluation {
             $question,
             $cmid,
             $context,
-            $userid
+            $userid,
+            $change
         ): array {
             // Like indexing, a test run is work of the site, so the exam lockdown does not stop it.
             $trace->span('breakers', fn() => policy::require_open(0, $context));
-            $settings = context_settings::resolve($context);
+            $settings = array_intersect_key($change, ['instructions' => 1]) + context_settings::resolve($context);
             $trace->span('access', function () use ($settings): void {
                 if (!$settings['available']) {
                     throw new \moodle_exception('error:notavailablehere', 'local_privateai');
                 }
             });
             $chunks = $trace->span('retrieve', fn(): array => self::shared_chunks($question, $userid, (int)$run->courseid));
+            if (isset($change['answer'])) {
+                // The search finds an answer to the same question first.
+                $label = get_string('asked:sourcelabel', 'local_privateai', helper::shorten($question, 120));
+                array_unshift($chunks, (object)['sourcelabel' => $label, 'chunktext' => $question . "\n" . $change['answer'],
+                    'cmid' => 0]);
+            }
+            $passages = array_map(static fn(\stdClass $chunk): array
+                => ['name' => $chunk->sourcelabel, 'text' => $chunk->chunktext], $chunks);
+            if (!$chunks && policy::is_grounded_only()) {
+                // Learners get the same without a question to the model.
+                return ['answer' => get_string('notincourse', 'local_privateai'), 'sources' => '[]', 'durationms' => 0,
+                    'grounded' => 0, 'citations' => 0, 'passages' => []];
+            }
             $messages = $trace->span('build', fn(): array => [
                 ['role' => 'system', 'content' => prompt_builder::system('tutor', $settings, $chunks)],
                 ['role' => 'user', 'content' => $question],
@@ -293,8 +333,8 @@ final class evaluation {
             [$result, $ms] = self::infer($run, $messages, $trace, $context);
             $answer = trim((string)($result['content'] ?? ''));
             $answer = $scrubber ? $scrubber->restore($answer) : $answer;
-            return ['answer' => $answer, 'sources' => json_encode(array_column($chunks, 'sourcelabel')), 'durationms' => $ms]
-                + answer_score::score($answer, $chunks, $cmid);
+            return ['answer' => $answer, 'sources' => json_encode(array_column($chunks, 'sourcelabel')), 'durationms' => $ms,
+                'passages' => $passages] + answer_score::score($answer, $chunks, $cmid);
         });
     }
 
@@ -348,8 +388,9 @@ final class evaluation {
     private static function shared_chunks(string $question, int $userid, int $courseid): array {
         $limit = config::context_chunks();
         $chunks = (new context_collector())->collect($question, $userid, $courseid, 0, $limit * 2);
-        $shared = array_filter($chunks, fn(\stdClass $chunk): bool => !(int)$chunk->isprivate
-            && (int)$chunk->groupid <= 0);
+        $cms = get_fast_modinfo($courseid)->get_cms();
+        $shared = array_filter($chunks, fn(\stdClass $chunk): bool => !(int)$chunk->isprivate && (int)$chunk->groupid <= 0
+            && (!(int)$chunk->cmid || !empty($cms[(int)$chunk->cmid]->visible)));
         return array_slice(array_values($shared), 0, $limit);
     }
 
@@ -402,6 +443,16 @@ final class evaluation {
             0,
             self::LISTED
         )));
+        // The server may have got another version of a model under the same name. Only the newest one counts.
+        $versions = [];
+        foreach ($runs as &$run) {
+            if ($run['version'] !== '') {
+                $versions[$run['key']] ??= $run['version'];
+                $run['otherversion'] = $versions[$run['key']] !== $run['version'];
+                $run['comparable'] = $run['comparable'] && !$run['otherversion'];
+            }
+        }
+        unset($run);
         // The best result among finished runs with the current questions. One run alone is no comparison.
         $scores = array_column(array_filter($runs, fn(array $run): bool => $run['comparable']), 'score');
         $best = count($scores) > 1 ? max($scores) : null;
@@ -432,7 +483,10 @@ final class evaluation {
         };
         return [
             'id' => (int)$run->id,
+            'key' => $run->connectionid . '|' . $run->model,
             'model' => (string)$run->model,
+            'version' => (string)$run->version,
+            'otherversion' => false,
             'current' => self::current() === $run->connectionid . '|' . $run->model,
             'time' => userdate((int)$run->timecreated, get_string('strftimedatetimeshort', 'langconfig')),
             'active' => self::is_active($run),
@@ -443,6 +497,7 @@ final class evaluation {
             'questions' => (int)$run->total,
             'grounded' => (int)$run->grounded,
             'citations' => (int)$run->citations,
+            'avgms' => (int)$run->avgms,
             'seconds' => format_float($run->avgms / 1000, 1),
             'score' => (int)$run->grounded + (int)$run->citations,
             'otherset' => $run->sethash !== $hash,

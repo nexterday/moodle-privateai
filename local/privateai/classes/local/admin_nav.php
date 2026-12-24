@@ -36,10 +36,18 @@ final class admin_nav {
         'xray' => ['/local/privateai/xray.php', 'local/privateai:missioncontrol', 'xray:title'],
         'models' => ['/local/privateai/models.php', 'local/privateai:manage', 'models:title'],
         'evaluation' => ['/local/privateai/evaluation.php', 'local/privateai:manage', 'eval:title'],
+        'modelchange' => ['/local/privateai/modelchange.php', 'local/privateai:manage', 'change:title'],
         'connections' => ['/local/privateai/connections.php', 'moodle/site:config', 'conn:title'],
         'clients' => ['/local/privateai/clients.php', 'moodle/site:config', 'clients:title'],
+        'usage' => ['/local/privateai/usage.php', 'local/privateai:manage', 'usage:title'],
         'jobs' => ['/local/privateai/jobs.php', 'local/privateai:manage', 'jobs:title'],
         'settings' => ['/local/privateai/settings_studio.php', 'moodle/site:config', 'studio:title'],
+    ];
+
+    /** @var array Pages of optional plugins, shown when these are installed: path, capability, component. */
+    public const ADDONS = [
+        'gateway' => ['/admin/tool/privateai_gateway/index.php', 'tool/privateai_gateway:manage', 'tool_privateai_gateway'],
+        'tune' => ['/admin/tool/privateai_tune/index.php', 'tool/privateai_tune:manage', 'tool_privateai_tune'],
     ];
 
     /** @var array Pages each page leads on to, in the order an administrator usually needs them. */
@@ -48,12 +56,16 @@ final class admin_nav {
         'setup' => ['evaluation', 'models', 'connections', 'settings', 'missioncontrol'],
         'breakers' => ['missioncontrol', 'xray'],
         'xray' => ['missioncontrol', 'models', 'breakers'],
-        'models' => ['evaluation', 'setup', 'connections', 'missioncontrol'],
-        'evaluation' => ['models', 'xray', 'missioncontrol'],
+        'models' => ['modelchange', 'evaluation', 'setup', 'connections', 'missioncontrol'],
+        'evaluation' => ['modelchange', 'models', 'xray', 'missioncontrol'],
+        'modelchange' => ['evaluation', 'models', 'missioncontrol'],
         'connections' => ['models', 'setup', 'missioncontrol'],
-        'clients' => ['connections', 'xray', 'missioncontrol'],
+        'clients' => ['usage', 'connections', 'xray', 'missioncontrol'],
+        'usage' => ['clients', 'models', 'missioncontrol'],
         'jobs' => ['xray', 'clients', 'missioncontrol'],
         'settings' => ['missioncontrol', 'models', 'breakers'],
+        'gateway' => ['clients', 'xray', 'missioncontrol'],
+        'tune' => ['evaluation', 'modelchange', 'models', 'missioncontrol'],
     ];
 
     /**
@@ -64,15 +76,21 @@ final class admin_nav {
      */
     public static function pages(string $current): array {
         $context = \context_system::instance();
+        $list = array_map(static fn(array $page): array => [...$page, 'local_privateai'], self::PAGES);
+        foreach (self::ADDONS as $key => [$path, $capability, $component]) {
+            if (\core_component::get_component_directory($component)) {
+                $list[$key] = [$path, $capability, 'pluginname', $component];
+            }
+        }
         $pages = [];
-        foreach (self::PAGES as $key => [$path, $capability, $title]) {
+        foreach ($list as $key => [$path, $capability, $title, $component]) {
             if (!has_capability($capability, $context)) {
                 continue;
             }
             $pages[$key] = [
                 'key' => $key,
                 'url' => (new \moodle_url($path))->out(false),
-                'label' => get_string($title, 'local_privateai'),
+                'label' => get_string($title, $component),
                 'current' => $key === $current,
             ];
         }

@@ -38,6 +38,9 @@ final class config {
     /** @var string[] Opt-in source toggles that index private data. */
     public const PRIVATE_SOURCES = ['hidden', 'grades'];
 
+    /** @var string Start of a value that is encrypted. */
+    private const ENCRYPTED = 'enc:';
+
     /** @var string Answers are not shown while they are written. */
     public const STREAM_OFF = 'off';
 
@@ -57,6 +60,35 @@ final class config {
     public static function get(string $name, mixed $default = null): mixed {
         $value = get_config(self::COMPONENT, $name);
         return ($value === false || $value === null) ? $default : $value;
+    }
+
+    /**
+     * Read a password that set_secret() stored.
+     *
+     * @param string $name Setting name.
+     * @return string Empty when there is none, or it was encrypted with a key that this server does not have.
+     */
+    public static function get_secret(string $name): string {
+        $value = (string)self::get($name, '');
+        if (!str_starts_with($value, self::ENCRYPTED)) {
+            // Set in config.php.
+            return $value;
+        }
+        try {
+            return \core\encryption::decrypt(substr($value, strlen(self::ENCRYPTED)));
+        } catch (\Throwable) {
+            return '';
+        }
+    }
+
+    /**
+     * Store a password so that it cannot be read in the database or its backups.
+     *
+     * @param string $name Setting name.
+     * @param string $value Password.
+     */
+    public static function set_secret(string $name, string $value): void {
+        set_config($name, $value === '' ? '' : self::ENCRYPTED . \core\encryption::encrypt($value), self::COMPONENT);
     }
 
     /**

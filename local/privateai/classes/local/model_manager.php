@@ -23,6 +23,7 @@ use local_privateai\config;
 use local_privateai\event\model_action_requested;
 use local_privateai\helper;
 use local_privateai\ollama_client;
+use local_privateai\server_exception;
 
 /**
  * Downloads, removes and chooses models on the Ollama servers this site uses.
@@ -186,24 +187,46 @@ final class model_manager {
         if (!in_array($purpose, factory::PURPOSES, true)) {
             throw new \invalid_parameter_exception('Unknown purpose.');
         }
-        $installed = self::client($connectionid)->list_models();
-        if (!array_filter($installed, fn(string $name): bool => self::same($name, $model))) {
-            throw new \moodle_exception('error:modelnotinstalled', 'local_privateai', '', $model);
-        }
+        self::require_installed(self::client($connectionid), $model);
         $building = false;
         if ($purpose === 'embed') {
             $building = index_build::change_model($model, $connectionid);
         } else {
-            if ($connectionid) {
-                connections::set_model($connectionid, $purpose, $model);
-            } else {
-                self::set_config($purpose . 'model', $model);
-            }
-            self::set_config('route_' . $purpose, (string)$connectionid);
-            factory::reset();
+            self::set_route($model, $connectionid, $purpose);
         }
         self::log($model, $connectionid, 'use', $purpose);
         return $building;
+    }
+
+    /**
+     * Refuse a model that is not on its server.
+     *
+     * @param ollama_client $client Server.
+     * @param string $model Model.
+     */
+    public static function require_installed(ollama_client $client, string $model): void {
+        if (!array_filter($client->list_models(), fn(string $name): bool => self::same($name, $model))) {
+            throw new \moodle_exception('error:modelnotinstalled', 'local_privateai', '', $model);
+        }
+    }
+
+    /**
+     * Send the calls for a purpose to a model.
+     *
+     * @param string $model Model, which the caller has checked.
+     * @param int $connectionid Server.
+     * @param string $purpose chat or vision.
+     */
+    public static function set_route(string $model, int $connectionid, string $purpose): void {
+        // Both or none: a setting that is fixed in config.php stops the change before it begins.
+        config::require_not_forced('route_' . $purpose);
+        if ($connectionid) {
+            connections::set_model($connectionid, $purpose, $model);
+        } else {
+            self::set_config($purpose . 'model', $model);
+        }
+        self::set_config('route_' . $purpose, (string)$connectionid);
+        factory::reset();
     }
 
     /**
@@ -233,7 +256,8 @@ final class model_manager {
         }
         // Connected plugins can choose a server themselves, so its chat and image models count even without a site route.
         $client = factory::get($connectionid);
-        return self::uses($model, $connectionid) || self::same($client->get_model('chat'), $model)
+        return self::uses($model, $connectionid) || model_change::keeps($model, $connectionid)
+            || self::same($client->get_model('chat'), $model)
             || self::same($client->get_model('vision'), $model);
     }
 
@@ -320,7 +344,7 @@ final class model_manager {
                 return;
             }
         } catch (\Throwable $e) {
-            mtrace('local_privateai: ' . $operation->model . ' could not be downloaded: ' . $e->getMessage());
+            mtrace('local_privateai: ' . $operation->model . ' could not be downloaded: ' . server_exception::detail_of($e));
             self::update($id, ['status' => self::FAILED, 'error' => diagnostics::code($e)], true);
             return;
         }
@@ -419,10 +443,10 @@ final class model_manager {
      *
      * @param string $model Model.
      * @param int $connectionid Server.
-     * @param string $action pull, delete, cancel or use.
+     * @param string $action pull, delete, cancel, use, or a step of model_change.
      * @param string $purpose Purpose, for use.
      */
-    private static function log(string $model, int $connectionid, string $action, string $purpose = ''): void {
+    public static function log(string $model, int $connectionid, string $action, string $purpose = ''): void {
         model_action_requested::create([
             'context' => \context_system::instance(),
             'userid' => helper::actor(),

@@ -21,7 +21,7 @@ namespace local_privateai\local;
 use local_privateai\helper;
 
 /**
- * Storage for additional AI backends, external knowledge sources and text recognition (OCR) services.
+ * Storage for additional AI backends, external knowledge sources, text recognition (OCR) services, media workers and the engine.
  *
  * Secrets (API keys, database passwords) are encrypted with \core\encryption before they are stored and are never
  * sent back to the browser: forms show an empty field and keep the stored value unless a new one is typed.
@@ -39,7 +39,12 @@ final class connections {
     public const SECRETS = ['apikey', 'password'];
 
     /** @var array Drivers per kind. */
-    public const DRIVERS = ['backend' => ['ollama', 'openai'], 'source' => ['rest', 'sql'], 'ocr' => ['tesseract_http', 'vision']];
+    public const DRIVERS = ['backend' => ['ollama', 'openai'], 'source' => ['rest', 'sql', 'oaipmh'],
+        'ocr' => ['tesseract_http', 'vision'], 'media' => ['openai_audio', 'video_worker', 'comfyui'],
+        engine::KIND => [engine::KIND]];
+
+    /** @var string Driver of a research library. Teachers approve its papers per course, so nothing is indexed on its own. */
+    public const LIBRARY = 'oaipmh';
 
     /**
      * Load a connection with decoded config and decrypted secrets.
@@ -56,7 +61,7 @@ final class connections {
     /**
      * All connections of a kind.
      *
-     * @param string $kind backend, source or ocr.
+     * @param string $kind backend, source, ocr, media or engine.
      * @param bool $enabledonly Only enabled ones.
      * @return \stdClass[] Keyed by id.
      */
@@ -151,6 +156,9 @@ final class connections {
             $id = (int)$DB->insert_record(self::TABLE, $record);
         }
         self::trigger_updated($id, $record, $existing ? 'update' : 'create');
+        if ($existing && $data->driver === self::LIBRARY && $existing->enabled !== $record->enabled) {
+            \local_privateai\library\papers::reindex($id);
+        }
         return $id;
     }
 
@@ -168,6 +176,7 @@ final class connections {
         if ($record->kind === 'source') {
             \local_privateai\db_manager::get_store()->delete_where(['sourcetype' => self::sourcetype($id)]);
         }
+        \local_privateai\library\papers::forget_connection($id);
         index_build::forget_connection($id);
         $DB->delete_records(self::TABLE, ['id' => $id]);
         foreach (['chat', 'vision'] as $purpose) {
@@ -229,6 +238,17 @@ final class connections {
     }
 
     /**
+     * Keep the progress of a library import, or what an engine offers.
+     *
+     * @param int $id Connection id.
+     * @param array $state Progress, see \local_privateai\library\harvester, or status of the engine.
+     */
+    public static function set_state(int $id, array $state): void {
+        global $DB;
+        $DB->set_field(self::TABLE, 'state', json_encode($state), ['id' => $id]);
+    }
+
+    /**
      * Log a change.
      *
      * @param int $id Connection id.
@@ -237,6 +257,8 @@ final class connections {
      */
     private static function trigger_updated(int $id, \stdClass $record, string $action): void {
         ocr::reset();
+        media::reset();
+        engine::reset();
         \local_privateai\event\connection_updated::create([
             'objectid' => $id,
             'context' => \context_system::instance(),
@@ -253,6 +275,20 @@ final class connections {
      */
     public static function sourcetype(int $id): string {
         return 'conn_' . $id;
+    }
+
+    /**
+     * Source types that only the sync of their connection refreshes: REST and SQL sources that are switched on.
+     *
+     * Indexing a course must not remove their passages. Papers of research libraries are indexed with the course.
+     *
+     * @return string[]
+     */
+    public static function synced_types(): array {
+        global $DB;
+        $select = 'kind = :kind AND enabled = 1 AND driver <> :library';
+        $ids = $DB->get_fieldset_select(self::TABLE, 'id', $select, ['kind' => 'source', 'library' => self::LIBRARY]);
+        return array_map(static fn($id): string => self::sourcetype((int)$id), $ids);
     }
 
     /**
@@ -278,6 +314,7 @@ final class connections {
         }
         $record->config = $config;
         $record->mapping = $record->mapping ? (json_decode((string)$record->mapping, true) ?: []) : [];
+        $record->state = json_decode((string)($record->state ?? ''), true) ?: [];
         return $record;
     }
 }

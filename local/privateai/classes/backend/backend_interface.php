@@ -84,7 +84,8 @@ interface backend_interface {
      * Chat completion.
      *
      * @param array $messages Messages.
-     * @param array $options Keys: model, tools, format (JSON schema array or "json"), temperature.
+     * @param array $options Keys: model, tools, format (JSON schema array or "json"), temperature,
+     *                       longtext (make room for a long prompt, where the server allows it per request).
      * @return array
      */
     public function chat(array $messages, array $options = []): array;

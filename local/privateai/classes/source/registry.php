@@ -44,7 +44,8 @@ final class registry {
         $providers = [];
         foreach (
             [new course_provider(), new intro_provider(), new page_provider(), new assign_provider(),
-                new forum_provider(), new file_provider(), new grades_provider()] as $provider
+                new forum_provider(), new file_provider(), new companion_provider(), new grades_provider(),
+                new paper_provider(), new answer_provider()] as $provider
         ) {
             $providers[$provider->get_sourcetype()] = $provider;
         }

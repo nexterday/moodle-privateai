@@ -89,6 +89,8 @@ class plugininfo extends plugin implements plugin_with_buttons, plugin_with_conf
         array $fpoptions,
         ?editor $editor = null
     ): array {
+        global $CFG;
+        require_once($CFG->libdir . '/filterlib.php');
         $languages = [];
         foreach (get_string_manager()->get_list_of_languages() as $code => $name) {
             $languages[] = ['code' => $code, 'name' => $name];
@@ -96,6 +98,9 @@ class plugininfo extends plugin implements plugin_with_buttons, plugin_with_conf
         return [
             'contextid' => (int)$context->id,
             'vision' => \local_privateai\config::vision_model() !== '',
+            // Without the filter, learners would see the code of a map instead of the map. The engine finds the links.
+            'conceptmap' => isset(filter_get_active_in_context($context)['privateai'])
+                && \local_privateai\api::get_engine_state(\local_privateai\local\concept_map::TASK)['ready'],
             'languages' => $languages,
         ];
     }

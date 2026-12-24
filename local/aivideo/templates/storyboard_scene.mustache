@@ -1,0 +1,42 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/storyboard_scene
+
+    One scene in the list of a storyboard.
+
+    Context variables required for this template:
+    * id - Id of the scene.
+    * name - Title of the scene.
+    * type - Kind of scene in words.
+    * duration - Length.
+
+    Example context (json):
+    {
+        "id": 1,
+        "name": "Why does it rain?",
+        "type": "Slide",
+        "duration": "0:32"
+    }
+}}
+<div class="d-flex align-items-center gap-2 border border-secondary-subtle rounded p-2 mb-2 bg-body" data-scene="{{id}}" data-name="{{name}}">
+    {{< core/drag_handle }}{{/ core/drag_handle }}
+    <button type="button" class="btn btn-link text-start text-body flex-grow-1 p-0" data-action="lav-select">
+        <span class="d-block fw-bold text-break" data-region="lav-name">{{name}}</span>
+        <span class="small text-body-secondary"><span data-region="lav-type">{{type}}</span>, <span data-region="lav-duration">{{duration}}</span></span>
+    </button>
+</div>

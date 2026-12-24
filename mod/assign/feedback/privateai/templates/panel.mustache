@@ -1,0 +1,65 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_privateai/panel
+
+    Drafts and the AI-use log in the grading panel of an assignment.
+
+    Context variables required for this template:
+    * cmid, userid, attempt - What is graded.
+    * candraft - Whether the user may see and make drafts.
+    * cards - Criteria for assignfeedback_privateai/card.
+    * hints - Hints the learner got before handing in: count, results for assignfeedback_privateai/hints_result. Missing when there were none.
+    * log - The AI-use log, missing when the assignment does not ask for it.
+
+    Example context (json):
+    {
+        "cmid": 5, "userid": 3, "attempt": 0, "candraft": true, "canask": true, "hasdrafts": false, "notice": "",
+        "overviewurl": "#",
+        "cards": [{"criterionid": 0, "title": "Overall feedback", "hasdraft": false}],
+        "hints": {"count": 1, "results": []},
+        "log": {"hasentries": false, "entries": []}
+    }
+}}
+<div data-region="apai-panel" data-cmid="{{cmid}}" data-userid="{{userid}}" data-attempt="{{attempt}}">
+    {{#candraft}}
+        <p class="small">{{#str}} panel:about, assignfeedback_privateai {{/str}}</p>
+        {{#notice}}<div class="alert alert-info p-2">{{notice}}</div>{{/notice}}
+        {{#canask}}
+            <button type="button" class="btn btn-secondary mb-2" data-action="apai-draft-all">
+                {{#hasdrafts}}{{#str}} panel:draftallagain, assignfeedback_privateai {{/str}}{{/hasdrafts}}
+                {{^hasdrafts}}{{#str}} panel:draftall, assignfeedback_privateai {{/str}}{{/hasdrafts}}
+            </button>
+        {{/canask}}
+        <div role="status" class="mb-2" data-region="apai-status"></div>
+        {{#cards}}{{> assignfeedback_privateai/card }}{{/cards}}
+        <p><a href="{{overviewurl}}">{{#str}} overview, assignfeedback_privateai {{/str}}</a></p>
+    {{/candraft}}
+    {{#hints}}
+        <div class="border rounded p-2 mb-2" data-region="apai-hints-used">
+            <div>{{#str}} panel:hints, assignfeedback_privateai, {{count}} {{/str}}</div>
+            {{#results}}{{> assignfeedback_privateai/hints_result }}{{/results}}
+        </div>
+    {{/hints}}
+    {{#log}}
+        <div class="border rounded p-2" data-region="apai-log">
+            <div class="fw-bold">{{#str}} panel:log, assignfeedback_privateai {{/str}}</div>
+            {{#hasentries}}{{> assignfeedback_privateai/log_entries }}{{/hasentries}}
+            {{^hasentries}}<p class="mb-0">{{#str}} panel:nolog, assignfeedback_privateai {{/str}}</p>{{/hasentries}}
+        </div>
+    {{/log}}
+</div>

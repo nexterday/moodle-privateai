@@ -29,6 +29,18 @@ use local_privateai\backend\base;
  * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
  */
 class ollama_client extends base {
+    /** @var int Context window Ollama uses unless told otherwise, in tokens. */
+    private const USUAL_CONTEXT = 4096;
+
+    /** @var int Largest context window asked for, in tokens. */
+    private const MAX_CONTEXT = 16384;
+
+    /** @var int Tokens kept free for the answer. */
+    private const ANSWER_TOKENS = 1024;
+
+    /** @var int Longest structured answer in tokens. Small models sometimes repeat themselves without end. */
+    private const STRUCTURED_TOKENS = 4096;
+
     /** @var int Seconds a download may take. */
     private const PULL_TIMEOUT = 12 * HOURSECS;
 
@@ -97,14 +109,14 @@ class ollama_client extends base {
     /**
      * Installed models with their size.
      *
-     * @return array[] Keys: name, size (bytes), family.
+     * @return array[] Keys: name, size (bytes), family, digest (exact version).
      */
     public function installed_models(): array {
         $models = [];
         foreach ($this->request('GET', '/api/tags', null, 10)['models'] ?? [] as $model) {
             if (!empty($model['name'])) {
                 $models[] = ['name' => (string)$model['name'], 'size' => (int)($model['size'] ?? 0),
-                    'family' => (string)($model['details']['family'] ?? '')];
+                    'family' => (string)($model['details']['family'] ?? ''), 'digest' => (string)($model['digest'] ?? '')];
             }
         }
         \core_collator::asort_array_of_arrays_by_key($models, 'name');
@@ -129,7 +141,7 @@ class ollama_client extends base {
                 continue;
             }
             if (!empty($chunk['error'])) {
-                throw new \moodle_exception('error:ollama', 'local_privateai', '', s((string)$chunk['error']));
+                throw new server_exception('ollama', (string)$chunk['error']);
             }
             $status = (string)($chunk['status'] ?? '');
             if (!empty($chunk['digest'])) {
@@ -143,7 +155,7 @@ class ollama_client extends base {
             }
         }
         if ($status !== 'success') {
-            throw new \moodle_exception('error:ollamaresponse', 'local_privateai', '', 'pull');
+            throw new server_exception('ollamaresponse', 'pull');
         }
         return true;
     }
@@ -169,7 +181,7 @@ class ollama_client extends base {
         ], $this->timeout());
         $vectors = $data['embeddings'] ?? null;
         if (!is_array($vectors) || count($vectors) !== count($texts)) {
-            throw new \moodle_exception('error:ollamaresponse', 'local_privateai', '', 'embed');
+            throw new server_exception('ollamaresponse', 'embed');
         }
         return array_map(fn($v) => array_map('floatval', (array)$v), $vectors);
     }
@@ -191,7 +203,7 @@ class ollama_client extends base {
                 continue;
             }
             if (!empty($chunk['error'])) {
-                throw new \moodle_exception('error:ollama', 'local_privateai', '', s((string)$chunk['error']));
+                throw new server_exception('ollama', (string)$chunk['error']);
             }
             $fragment = (string)($chunk['message']['content'] ?? '');
             if ($fragment !== '') {
@@ -242,8 +254,32 @@ class ollama_client extends base {
         }
         if (!empty($options['format'])) {
             $body['format'] = $options['format'];
+            $body['options']['num_predict'] = self::STRUCTURED_TOKENS;
+        }
+        if (!empty($options['longtext'])) {
+            $room = self::context_window($wire);
+            if ($room > self::USUAL_CONTEXT) {
+                $body['options']['num_ctx'] = $room;
+            }
         }
         return $body;
+    }
+
+    /**
+     * Context window that holds the messages and an answer. Ollama drops the beginning of longer prompts without a word.
+     *
+     * @param array $messages Messages.
+     * @return int Tokens, in steps so that the model is not loaded again for every length.
+     */
+    private static function context_window(array $messages): int {
+        // Three characters per token is a careful guess that also fits languages other than English.
+        $characters = array_sum(array_map(static fn(array $m): int => \core_text::strlen($m['content']), $messages));
+        $tokens = intdiv($characters, 3) + self::ANSWER_TOKENS;
+        $window = self::USUAL_CONTEXT;
+        while ($window < $tokens && $window < self::MAX_CONTEXT) {
+            $window *= 2;
+        }
+        return $window;
     }
 
     /**

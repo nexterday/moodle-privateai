@@ -21,6 +21,7 @@ namespace local_privateai;
 use local_privateai\local\context_settings;
 use local_privateai\local\release;
 use local_privateai\local\scrubber;
+use local_privateai\local\teacher_questions;
 use local_privateai\local\tracer;
 use local_privateai\store\store_interface;
 
@@ -163,6 +164,7 @@ class context_collector {
     public function filter_visible(array $chunks, int $userid): array {
         $result = [];
         $modinfos = [];
+        $answers = [];
         foreach ($chunks as $chunk) {
             $courseid = (int)$chunk->courseid;
             try {
@@ -178,6 +180,13 @@ class context_collector {
             }
             if ((int)$chunk->isprivate === 1 && !self::may_read_private($chunk, $context, $userid)) {
                 continue;
+            }
+            if ($chunk->sourcetype === teacher_questions::SOURCE) {
+                // An answer can be withdrawn, end or belong to a group. The index may not know yet.
+                $answers[$courseid] ??= teacher_questions::visible($courseid, $userid);
+                if (!isset($answers[$courseid][(int)$chunk->sourceid])) {
+                    continue;
+                }
             }
             if ((int)$chunk->cmid > 0) {
                 $cm = $modinfo->get_cms()[(int)$chunk->cmid] ?? null;
@@ -244,6 +253,6 @@ class context_collector {
         return get_course($courseid)->showgrades
             && has_capability('moodle/grade:view', $context, $userid)
             && (has_capability('moodle/grade:viewhidden', $context, $userid)
-                || !tool\my_grades::has_hidden_part($courseid, $userid));
+                || !local\grade_breakdown::has_hidden_part($courseid, $userid));
     }
 }

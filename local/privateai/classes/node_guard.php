@@ -88,7 +88,7 @@ final class node_guard {
     }
 
     /**
-     * Queue a copy of a running ad hoc task for later, keeping its user. Night-Shift and the breakers use it too.
+     * Queue a copy of a running ad hoc task for later, keeping its user and component. Night-Shift and the breakers use it too.
      *
      * @param \core\task\adhoc_task $task Running task.
      * @param int $runtime When the copy may run.
@@ -98,7 +98,7 @@ final class node_guard {
         $class = get_class($task);
         $copy = new $class();
         $copy->set_custom_data($data ?? ($task->get_custom_data() ?? []));
-        $copy->set_component('local_privateai');
+        $copy->set_component($task->get_component());
         $copy->set_next_run_time($runtime);
         if ($task->get_userid()) {
             $copy->set_userid($task->get_userid());

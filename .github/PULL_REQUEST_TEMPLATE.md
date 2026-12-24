@@ -11,7 +11,7 @@ Closes #
 - [ ] CI is green
 - [ ] `version.php` of every plugin bumped if this goes into a release
 - [ ] `CHANGELOG.md` updated
-- [ ] `docs/OPERATIONS.md` updated if administrators set something up differently
+- [ ] Page in `docs/` updated if people notice the change
 - [ ] `UPGRADING.md` updated for API or schema changes
 - [ ] New language strings added in alphabetical order
 - [ ] `amd/build` rebuilt if `amd/src` changed

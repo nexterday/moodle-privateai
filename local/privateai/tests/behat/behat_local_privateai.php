@@ -36,9 +36,11 @@ class behat_local_privateai extends behat_base {
      * | Mission Control   | Home of the admin pages                          |
      * | Setup             | First step of the setup assistant                |
      * | Safety controls   | Pause, exam lockdown and grounded answers        |
+     * | Connections       | AI servers, knowledge sources and workers        |
      * | Model Manager     | Models on the AI server                          |
      * | X-ray             | Recent requests                                  |
      * | Model tests       | Demo course and test runs                        |
+     * | Model change      | Steps of a model change                          |
      *
      * @param string $page Page name.
      * @return moodle_url
@@ -50,8 +52,10 @@ class behat_local_privateai extends behat_base {
             'mission control' => new moodle_url('/local/privateai/missioncontrol.php'),
             'setup' => new moodle_url('/local/privateai/setup.php'),
             'safety controls' => new moodle_url('/local/privateai/breakers.php'),
+            'connections' => new moodle_url('/local/privateai/connections.php'),
             'model manager' => new moodle_url('/local/privateai/models.php'),
             'x-ray' => new moodle_url('/local/privateai/xray.php'),
+            'model change' => new moodle_url('/local/privateai/modelchange.php'),
             'model tests' => new moodle_url('/local/privateai/evaluation.php'),
             default => throw new Exception('Unknown page "' . $page . '"'),
         };
@@ -63,6 +67,9 @@ class behat_local_privateai extends behat_base {
      * | Page           | Identifier        | Description              |
      * | AI settings    | Course short name | AI settings of a course  |
      * | Test questions | Course short name | Test questions for AI    |
+     * | Questions to the teacher | Course short name | Questions and answers |
+     * | Improve answers | Course short name | Weak answers and changes |
+     * | Research papers | Course short name | Papers from libraries   |
      *
      * @param string $type Page name.
      * @param string $identifier Course short name.
@@ -76,6 +83,10 @@ class behat_local_privateai extends behat_base {
                 ['contextid' => context_course::instance($courseid)->id]
             ),
             'test questions' => new moodle_url('/local/privateai/golden_questions.php', ['courseid' => $courseid]),
+            'course builder' => new moodle_url('/local/privateai/coursebuilder.php', ['courseid' => $courseid]),
+            'questions to the teacher' => new moodle_url('/local/privateai/questions.php', ['courseid' => $courseid]),
+            'improve answers' => new moodle_url('/local/privateai/improve.php', ['courseid' => $courseid]),
+            'research papers' => new moodle_url('/local/privateai/library.php', ['courseid' => $courseid]),
             default => throw new Exception('Unknown page "' . $type . '"'),
         };
     }
@@ -90,6 +101,41 @@ class behat_local_privateai extends behat_base {
     }
 
     /**
+     * Let the stand-in AI server think before each answer.
+     *
+     * @Given the AI server needs :seconds seconds to answer
+     * @param string $seconds Seconds.
+     */
+    public function the_ai_server_needs_seconds(string $seconds): void {
+        set_config('behatdelay', (int)$seconds, 'local_privateai');
+    }
+
+    /**
+     * Let the stand-in AI server have one more model.
+     *
+     * @Given the AI server also has the model :model
+     * @param string $model Model.
+     */
+    public function the_ai_server_also_has_the_model(string $model): void {
+        set_config('behatmodels', 'mock-chat,' . $model, 'local_privateai');
+    }
+
+    /**
+     * Choose "Stop" as soon as it is offered. Behat itself waits for running requests, so it cannot do that without streaming.
+     *
+     * @Given I will stop the answer as soon as I can
+     */
+    public function i_will_stop_the_answer(): void {
+        $this->execute_script("new MutationObserver((changes, observer) => {
+            const button = document.querySelector('.local-privateai-slow [data-action=stop]');
+            if (button) {
+                observer.disconnect();
+                button.click();
+            }
+        }).observe(document.body, {childList: true, subtree: true});");
+    }
+
+    /**
      * Switch Private AI on with the stand-in AI server.
      *
      * @Given Private AI is ready to use
@@ -101,6 +147,44 @@ class behat_local_privateai extends behat_base {
         foreach ($settings as $name => $value) {
             set_config($name, $value, 'local_privateai');
         }
+    }
+
+    /**
+     * Connect the stand-in for the Private AI Engine.
+     *
+     * @Given a Private AI Engine is connected
+     */
+    public function a_private_ai_engine_is_connected(): void {
+        $this->a_stand_in_ai_server_is_running();
+        testing_util::get_data_generator()->get_plugin_generator('local_privateai')->create_engine_connection();
+    }
+
+    /**
+     * Take all engines away.
+     *
+     * @Given the Private AI Engine is not connected
+     */
+    public function the_engine_is_not_connected(): void {
+        foreach (\local_privateai\local\connections::get_all(\local_privateai\local\engine::KIND) as $connection) {
+            \local_privateai\local\connections::delete($connection->id);
+        }
+        \local_privateai\local\engine::reset();
+    }
+
+    /**
+     * Connect a stand-in engine with a task that ends with a fixed result.
+     *
+     * @Given /^the Private AI Engine answers the task "(?P<task>[^"]*)" with:$/
+     * @param string $task Name of the task.
+     * @param \Behat\Gherkin\Node\PyStringNode $result Result as JSON.
+     */
+    public function the_engine_answers_the_task_with(string $task, \Behat\Gherkin\Node\PyStringNode $result): void {
+        $results = json_decode((string)get_config('local_privateai', 'behatengine'), true) ?: [];
+        $results[$task] = json_decode($result->getRaw(), true, 512, JSON_THROW_ON_ERROR);
+        set_config('behatengine', json_encode($results), 'local_privateai');
+        // One engine that knows all tasks, not one for each of them.
+        $this->the_engine_is_not_connected();
+        $this->a_private_ai_engine_is_connected();
     }
 
     /**

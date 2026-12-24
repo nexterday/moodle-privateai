@@ -87,9 +87,10 @@ final class clients {
      *
      * @param string $component Component.
      * @param int $userid User id, 0 for automatic calls (no quota).
-     * @throws \moodle_exception When the component is switched off or over quota.
+     * @param \context|null $context Where it is asked.
+     * @throws \moodle_exception When the component is switched off or over quota, or another plugin refuses.
      */
-    public static function require_allowed(string $component, int $userid): void {
+    public static function require_allowed(string $component, int $userid, ?\context $context = null): void {
         global $DB;
         $policy = self::get_policy($component);
         if (!$policy['enabled']) {
@@ -104,6 +105,11 @@ final class clients {
             if ($used >= $policy['dailyquota']) {
                 throw new \moodle_exception('error:clientquota', 'local_privateai', '', s($component));
             }
+        }
+        $hook = new \local_privateai\hook\check_usage($component, $userid, $context);
+        \core\di::get(\core\hook\manager::class)->dispatch($hook);
+        if ($hook->get_reason() !== '') {
+            throw new \moodle_exception('error:refused', 'local_privateai', '', s($hook->get_reason()));
         }
     }
 

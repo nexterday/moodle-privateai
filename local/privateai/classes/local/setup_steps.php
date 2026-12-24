@@ -71,6 +71,8 @@ final class setup_steps {
      * @param \stdClass $data Form data.
      */
     private static function save_profile(\stdClass $data): void {
+        // From now on the choice of the administrator counts, not the recommendation.
+        set_config('setupprofile', 1, 'local_privateai');
         if ($data->profile !== config::get('profile')) {
             diagnostics::apply_profile($data->profile);
         }
@@ -99,7 +101,7 @@ final class setup_steps {
         $sources = array_map(fn(string $s): string => 'source_' . $s, array_merge(config::PUBLIC_SOURCES, config::PRIVATE_SOURCES));
         self::save_values($data, array_merge($sources, ['backend', 'ext_host', 'ext_port', 'ext_dbname', 'ext_user']));
         if (($data->ext_pass ?? '') !== '') {
-            set_config('ext_pass', $data->ext_pass, 'local_privateai');
+            config::set_secret('ext_pass', (string)$data->ext_pass);
         }
         set_config('ext_provisioned', '', 'local_privateai');
     }

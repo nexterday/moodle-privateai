@@ -30,7 +30,7 @@ use local_privateai\hook\register_extensions;
  */
 final class registry {
     /** @var string[] Built-in job types. */
-    public const BUILTIN = ['complete', 'complete_structured', 'vision_analyze', 'reindex_course'];
+    public const BUILTIN = ['complete', 'complete_structured', 'vision_analyze', 'reindex_course', 'plan_course'];
 
     /**
      * Handler for a job type.

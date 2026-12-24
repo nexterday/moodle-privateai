@@ -56,7 +56,7 @@ final class setting_toggle_test extends \advanced_testcase {
      */
     public function test_every_switch_explains_itself(): void {
         $toggles = $this->toggles();
-        $this->assertCount(19, $toggles);
+        $this->assertCount(28, $toggles);
         foreach (array_keys($toggles) as $key) {
             foreach (['', '_what', '_why', '_impact'] as $suffix) {
                 $this->assertTrue(get_string_manager()->string_exists($key . $suffix, 'local_privateai'), $key . $suffix);

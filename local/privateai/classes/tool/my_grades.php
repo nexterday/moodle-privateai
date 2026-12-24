@@ -20,6 +20,7 @@ namespace local_privateai\tool;
 
 use local_privateai\config;
 use local_privateai\context_collector;
+use local_privateai\local\grade_breakdown;
 
 /**
  * Returns the current user's own course totals, as shown in their grades overview.
@@ -68,7 +69,7 @@ class my_grades implements tool_interface {
             }
             // A total with a hidden part would give that part away.
             if (
-                (!empty($grade->hidden) || self::has_hidden_part($id, $userid))
+                (!empty($grade->hidden) || grade_breakdown::has_hidden_part($id, $userid))
                     && !has_capability('moodle/grade:viewhidden', $context, $userid)
             ) {
                 continue;
@@ -80,24 +81,5 @@ class my_grades implements tool_interface {
             ];
         }
         return ['count' => count($items), 'grades' => $items];
-    }
-
-    /**
-     * Whether a learner has a grade in a course that is hidden from them.
-     *
-     * @param int $courseid Course.
-     * @param int $userid Learner.
-     * @return bool
-     */
-    public static function has_hidden_part(int $courseid, int $userid): bool {
-        global $DB;
-        return $DB->record_exists_sql(
-            "SELECT 1
-               FROM {grade_grades} gg
-               JOIN {grade_items} gi ON gi.id = gg.itemid
-              WHERE gi.courseid = :courseid AND gg.userid = :userid AND gg.finalgrade IS NOT NULL
-                    AND (gi.hidden = 1 OR gi.hidden > :now1 OR gg.hidden = 1 OR gg.hidden > :now2)",
-            ['courseid' => $courseid, 'userid' => $userid, 'now1' => time(), 'now2' => time()]
-        );
     }
 }

@@ -148,7 +148,8 @@ final class scrubber_test extends \advanced_testcase {
             ['role' => 'user', 'content' => 'Grades of James Carter?'],
             ['role' => 'assistant', 'content' => '', 'tool_calls' => [['name' => 'x', 'arguments' => ['who' => 'Carter']]]],
         ]);
-        $this->assertSame(scrubber::NOTE, $messages[0]['content']);
+        $this->assertStringContainsString('placeholders: [PERSON_1], [PERSON_2].', $messages[0]['content']);
+        $this->assertStringNotContainsString('EMAIL', $messages[0]['content']);
         $this->assertSame('Grades of [PERSON_1]?', $messages[1]['content']);
         $this->assertSame('[PERSON_2]', $messages[2]['tool_calls'][0]['arguments']['who']);
     }
@@ -202,6 +203,28 @@ final class scrubber_test extends \advanced_testcase {
         }, ['courseid' => $course->id]);
         $this->assertSame('Ask Lena Müller about it.', $tokens);
         $this->assertSame('Ask Lena Müller about it.', $result['answer']);
+    }
+
+    /**
+     * A caller of the API that reads along gets the real names back, also when a placeholder arrives in two pieces.
+     */
+    public function test_api_chat_in_pieces(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        [$course, , , $student] = $this->course_with_page();
+        $name = fullname($student);
+        $mock->answer = 'Ask [PERSON_1] about it.';
+        $text = '';
+        $result = api::chat([['role' => 'user', 'content' => 'Who is ' . $name . '?']], [
+            'component' => 'mod_example', 'userid' => (int)$student->id,
+            'context' => \context_course::instance((int)$course->id),
+            'ontoken' => static function (string $piece) use (&$text): void {
+                $text .= $piece;
+            },
+        ]);
+        $this->assertStringNotContainsString($name, json_encode($mock->requests));
+        $this->assertSame('Ask ' . $name . ' about it.', $text);
+        $this->assertSame($text, $result['content']);
     }
 
     /**
@@ -352,5 +375,23 @@ final class scrubber_test extends \advanced_testcase {
     private function embedded(local\mock_backend $mock): string {
         $requests = array_filter($mock->requests, fn(array $request): bool => $request['path'] === '/embeddings');
         return json_encode(array_column(array_column($requests, 'body'), 'input'), JSON_UNESCAPED_UNICODE);
+    }
+
+    /**
+     * Descriptions and given values of tools are filtered, names of tools and fields stay.
+     */
+    public function test_definitions(): void {
+        $scrubber = new scrubber([], [['James', 'Carter']]);
+        $given = [['type' => 'function', 'function' => ['name' => 'write_mail', 'description' => 'Write to James Carter',
+            'parameters' => ['type' => 'object', 'required' => ['to'], 'properties' => ['to' => ['type' => 'string',
+                'enum' => ['james@example.com']], 'none' => new \stdClass()]]]]];
+        $changed = $scrubber->scrub_definition($given);
+        $text = json_encode($changed);
+        $this->assertStringNotContainsString('Carter', $text);
+        $this->assertStringNotContainsString('james@', $text);
+        $this->assertStringContainsString('"name":"write_mail"', $text);
+        $this->assertStringContainsString('"none":{}', $text);
+        $address = $changed[0]['function']['parameters']['properties']['to']['enum'][0];
+        $this->assertSame('james@example.com', $scrubber->restore($address));
     }
 }

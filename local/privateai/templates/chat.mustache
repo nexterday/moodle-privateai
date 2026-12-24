@@ -28,11 +28,14 @@
     * assistantname - Assistant name.
     * welcome - Welcome text (HTML, already formatted).
     * suggestions - List of {text}.
-    * socratic, defaultsocratic, studytools, local, fullpage - Flags.
+    * socratic, defaultsocratic, studytools, maps, local, fullpage - Flags.
+    * askteacher - Whether a question can be sent to the teacher.
+    * reportable - Whether a wrong answer can be reported.
     * streammode - How answers arrive: live, poll or off.
     * courses - List of {id, name, selected} (full page only).
     * history - List of {isuser, html, sources}.
     * resting - Why AI rests right now, empty when it answers. Hides the controls.
+    * desk, systemcontextid - Whether to load the desk above the messages, and where from.
     * fullpageurl, configureurl, canconfigure - Links.
 
     Example context (json):
@@ -40,14 +43,14 @@
         "uniqid": "lpai1", "courseid": 2, "cmid": 0, "contextid": 20, "attemptid": 0,
         "assistantname": "Study Buddy", "welcome": "Hi Lena, ask me anything about Grundlagen der Statistik.",
         "suggestions": [{"text": "What is due this week?"}, {"text": "Explain standard deviation"}],
-        "socratic": true, "defaultsocratic": false, "studytools": true, "streammode": "live", "local": true,
+        "socratic": true, "defaultsocratic": false, "studytools": true, "maps": true, "askteacher": true, "reportable": true, "streammode": "live", "local": true,
         "fullpage": true, "courses": [{"id": 2, "name": "Grundlagen der Statistik", "selected": true}],
         "history": [], "hashistory": false, "resting": "", "fullpageurl": "#", "configureurl": "#", "canconfigure": true
     }
 }}
 <section class="local-privateai local-privateai-chat {{#fullpage}}local-privateai-chat-fullpage{{/fullpage}}" id="{{uniqid}}"
     data-region="local-privateai-chat" data-courseid="{{courseid}}" data-cmid="{{cmid}}" data-contextid="{{contextid}}"
-    data-attemptid="{{attemptid}}" data-streaming="{{streammode}}"
+    data-attemptid="{{attemptid}}" data-streaming="{{streammode}}"{{#askteacher}} data-askteacher="1"{{/askteacher}}{{#reportable}} data-reportable="1"{{/reportable}}
     data-mode="{{#defaultsocratic}}socratic{{/defaultsocratic}}{{^defaultsocratic}}tutor{{/defaultsocratic}}"
     aria-label="{{assistantname}}">
     <header class="local-privateai-chat-header">
@@ -81,18 +84,19 @@
         </div>
         {{/socratic}}
     </div>
-    <div class="local-privateai-messages" data-region="messages" role="log" aria-live="polite" aria-relevant="additions" tabindex="0">
+    {{#desk}}<details class="local-privateai-deskarea" data-region="desk-area" data-contextid="{{systemcontextid}}" open>
+        <summary>{{#str}}desk:title, local_privateai{{/str}}</summary>
+        <div data-region="desk-content"></div>
+    </details>{{/desk}}
+    <div class="local-privateai-messages" data-region="messages" role="log" aria-live="off" tabindex="0" aria-label="{{#str}}conversation, local_privateai{{/str}}">
         <div class="local-privateai-msg local-privateai-msg-assistant local-privateai-welcome">
             <div class="local-privateai-bubble">{{{welcome}}}</div>
         </div>
         {{#history}}
         <div class="local-privateai-msg {{#isuser}}local-privateai-msg-user{{/isuser}}{{^isuser}}local-privateai-msg-assistant{{/isuser}}">
+            {{#cards.0}}<div class="local-privateai-calcs">{{#cards}}{{> local_privateai/calculation }}{{/cards}}</div>{{/cards.0}}
             <div class="local-privateai-bubble">{{{html}}}</div>
-            {{#sources.0}}
-            <ol class="local-privateai-sources">
-                {{#sources}}<li value="{{index}}">{{#url}}<a href="{{url}}">{{label}}</a>{{/url}}{{^url}}{{label}}{{/url}}</li>{{/sources}}
-            </ol>
-            {{/sources.0}}
+            {{^isuser}}<div data-region="sources" data-sources="{{sources}}" data-nosource="{{#nosource}}1{{/nosource}}"></div>{{/isuser}}
         </div>
         {{/history}}
     </div>
@@ -108,6 +112,7 @@
         <button type="button" class="btn btn-light btn-sm" data-action="study" data-tool="summary">{{#str}}study:summary, local_privateai{{/str}}</button>
         <button type="button" class="btn btn-light btn-sm" data-action="study" data-tool="flashcards">{{#str}}study:flashcards, local_privateai{{/str}}</button>
         <button type="button" class="btn btn-light btn-sm" data-action="study" data-tool="practice">{{#str}}study:practice, local_privateai{{/str}}</button>
+        {{#maps}}<button type="button" class="btn btn-light btn-sm" data-action="study" data-tool="map">{{#str}}map:title, local_privateai{{/str}}</button>{{/maps}}
     </div>
     {{/studytools}}
     <form class="local-privateai-form" data-region="form">
@@ -119,5 +124,6 @@
         </button>
     </form>
     </div>
-    <p class="local-privateai-disclaimer">{{#str}}disclaimer, local_privateai{{/str}}</p>
+    <div class="visually-hidden" role="status" data-region="announce"></div>
+    <p class="local-privateai-disclaimer">{{#str}}disclaimer, local_privateai{{/str}}{{^local}} {{#str}}disclaimer:outside, local_privateai{{/str}}{{/local}}</p>
 </section>

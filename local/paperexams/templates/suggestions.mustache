@@ -1,0 +1,86 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_paperexams/suggestions
+
+    Points a model suggests, next to the form where a teacher gives them.
+
+    Example context (json):
+    {
+        "checkurl": "#",
+        "problem": "",
+        "outdated": false,
+        "waiting": false,
+        "failed": false,
+        "none": false,
+        "hidden": false,
+        "compareurl": "#",
+        "hasitems": true,
+        "model": "qwen2.5:32b",
+        "warning": "",
+        "text": "I = 0.3 A",
+        "items": [
+            {
+                "id": 3,
+                "name": "Current with unit",
+                "has": true,
+                "leveltext": "",
+                "points": "1 of 1",
+                "value": "1",
+                "level": 0,
+                "quote": "I = 0.3 A",
+                "reason": "The current is right.",
+                "doubtful": false
+            }
+        ]
+    }
+}}
+<section class="border rounded p-3 mb-3" data-region="local-paperexams-suggestions" aria-labelledby="local-paperexams-suggested">
+    <h3 class="h5" id="local-paperexams-suggested">{{#str}} suggest, local_paperexams {{/str}}</h3>
+    {{#problem}}<p>{{problem}}</p>{{/problem}}
+    {{#none}}<p>{{#str}} suggest:none, local_paperexams {{/str}}</p>{{/none}}
+    {{#outdated}}<div class="alert alert-info">{{#str}} suggest:outdated, local_paperexams {{/str}}</div>{{/outdated}}
+    {{#waiting}}<div class="alert alert-info">{{#str}} suggest:waiting, local_paperexams {{/str}}</div>{{/waiting}}
+    {{#failed}}<div class="alert alert-warning">{{#str}} suggest:failed, local_paperexams {{/str}}</div>{{/failed}}
+    {{#hidden}}<div class="alert alert-info">{{#str}} suggest:hidden, local_paperexams {{/str}} <a href="{{compareurl}}">{{#str}} compare, local_paperexams {{/str}}</a></div>{{/hidden}}
+    {{#hasitems}}
+        <div class="alert alert-warning">{{#str}} suggest:about, local_paperexams, {{model}} {{/str}}</div>
+        {{#warning}}<div class="alert alert-danger">{{warning}}</div>{{/warning}}
+        <details class="mb-2">
+            <summary>{{#str}} suggest:text, local_paperexams {{/str}}</summary>
+            <div class="local-paperexams-text border rounded p-2 mt-1">{{text}}</div>
+        </details>
+        {{#items}}
+            <div class="border-top py-2">
+                <h4 class="h6 local-paperexams-text">{{name}}</h4>
+                {{^has}}<p>{{#str}} suggest:nopoints, local_paperexams {{/str}}</p>{{/has}}
+                {{#has}}<p class="mb-1"><strong>{{points}}</strong>{{#leveltext}} ({{leveltext}}){{/leveltext}}</p>{{/has}}
+                {{#quote}}<p class="mb-1">{{#str}} suggest:quote, local_paperexams {{/str}} <q class="local-paperexams-text">{{quote}}</q></p>{{/quote}}
+                {{#reason}}<p class="mb-1">{{#str}} suggest:reason, local_paperexams {{/str}} {{reason}}</p>{{/reason}}
+                {{#doubtful}}<div class="alert alert-danger mb-2">{{#str}} suggest:doubtful, local_paperexams {{/str}}</div>{{/doubtful}}
+                {{#has}}<button type="button" class="btn btn-sm btn-secondary" data-action="local-paperexams-use" data-criterion="{{id}}" data-level="{{level}}" data-points="{{value}}" data-name="{{name}}" aria-label="{{#str}} suggest:useof, local_paperexams, {{name}} {{/str}}">{{#str}} suggest:use, local_paperexams {{/str}}</button>{{/has}}
+            </div>
+        {{/items}}
+        <p class="small mb-0" role="status" data-region="local-paperexams-status"></p>
+    {{/hasitems}}
+    {{#checkurl}}<p class="mb-0 mt-2"><a class="btn btn-secondary" href="{{checkurl}}">{{#str}} suggest:check, local_paperexams {{/str}}</a></p>{{/checkurl}}
+</section>
+{{#hasitems}}{{#js}}
+require(['local_paperexams/suggestions'], function(Suggestions) {
+    Suggestions.init();
+});
+{{/js}}{{/hasitems}}

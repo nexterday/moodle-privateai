@@ -59,9 +59,8 @@ final class scrubber {
     /** @var string Placeholder pattern. */
     private const PLACEHOLDER = '/\[(EMAIL|ID|PHONE|PERSON)_(\d{1,4})\]/';
 
-    /** @var string Note for the model when something was replaced. */
-    public const NOTE = 'Some personal details in this conversation were replaced by placeholders such as [PERSON_1] or '
-        . '[EMAIL_1]. Write a placeholder exactly as it is when you refer to it, and do not guess what it stands for.';
+    /** @var int Most placeholders that are listed for the model. */
+    private const LISTED = 20;
 
     /** @var string[] Regular expressions for ids. */
     private array $idpatterns;
@@ -256,9 +255,39 @@ final class scrubber {
             }
         }
         if ($this->replaced) {
-            array_unshift($messages, ['role' => 'system', 'content' => self::NOTE]);
+            array_unshift($messages, ['role' => 'system', 'content' => $this->note()]);
         }
         return $messages;
+    }
+
+    /**
+     * Replace the personal details in the definition of tools or in the schema of an answer: descriptions and given values. Names
+     * of tools and fields stay as they are, because programs look for them.
+     *
+     * @param array $definition Definition.
+     * @return array
+     */
+    public function scrub_definition(array $definition): array {
+        foreach ($definition as $name => $value) {
+            if (in_array($name, ['description', 'title', 'enum', 'const', 'default', 'examples'], true)) {
+                $definition[$name] = is_string($value) ? $this->scrub($value)
+                    : (is_array($value) ? $this->map_strings($value, [$this, 'scrub']) : $value);
+            } else if (is_array($value)) {
+                $definition[$name] = $this->scrub_definition($value);
+            }
+        }
+        return $definition;
+    }
+
+    /**
+     * Note for the model. It names only placeholders that are there, because small models repeat every example they see.
+     *
+     * @return string
+     */
+    private function note(): string {
+        return 'Some personal details in this conversation were replaced by placeholders: '
+            . implode(', ', array_slice(array_keys($this->originals), 0, self::LISTED))
+            . '. Write a placeholder exactly as it is when you refer to it, and do not guess what it stands for.';
     }
 
     /**

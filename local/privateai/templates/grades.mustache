@@ -1,0 +1,46 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/grades
+
+    How the total of a learner comes about, for teachers.
+
+    Context variables required for this template:
+    * select - Choice of the learner (HTML).
+    * chosen - Whether a learner was chosen. Then also the variables of local_privateai/calculation.
+    * learnersees - Whether the learner can open this explanation too.
+    * hasnotes, notes - Settings of the gradebook that are worth a look, in words.
+
+    Example context (json):
+    {
+        "select": "", "chosen": true, "learnersees": true, "title": "James Carter", "result": "64 / 100", "possible": true,
+        "rows": [{"label": "Lab report", "value": "78 / 100. Counts 40 %, adds 31.2."}], "wording": "", "source": "Grade report", "url": "#",
+        "hasnotes": true, "notes": ["The weights in the course add up to 90, not 100."]
+    }
+}}
+<div class="local-privateai">
+    <h2>{{#str}}why:title, local_privateai{{/str}}</h2>
+    <p>{{#str}}why:about, local_privateai{{/str}}</p>
+    <div class="mb-3">{{{select}}}</div>
+    {{#chosen}}
+        {{> local_privateai/calculation }}
+        <p class="small">{{#learnersees}}{{#str}}why:learnersees, local_privateai{{/str}}{{/learnersees}}{{^learnersees}}{{#str}}why:learnerblind, local_privateai{{/str}}{{/learnersees}}</p>
+    {{/chosen}}
+    <h3 class="h5 mt-4">{{#str}}review:title, local_privateai{{/str}}</h3>
+    {{#hasnotes}}<p>{{#str}}review:about, local_privateai{{/str}}</p><ul>{{#notes}}<li>{{.}}</li>{{/notes}}</ul>{{/hasnotes}}
+    {{^hasnotes}}<p>{{#str}}review:none, local_privateai{{/str}}</p>{{/hasnotes}}
+</div>

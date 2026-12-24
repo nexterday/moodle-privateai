@@ -121,7 +121,7 @@ final class answer_score {
      * @param string $sentence Sentence.
      * @return int[]
      */
-    private static function cited(string $sentence): array {
+    public static function cited(string $sentence): array {
         preg_match_all(self::CITATION, $sentence, $matches);
         $numbers = [];
         foreach ($matches[1] as $list) {

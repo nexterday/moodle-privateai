@@ -1,0 +1,54 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_privateai/hints_result
+
+    The hints of one request.
+
+    Context variables required for this template:
+    * time - When the learner asked.
+    * incomplete - Whether a part of the draft was not read.
+    * outdated - Whether the draft changed afterwards.
+    * criteria - title, fine (nothing found), unsaid (a gap without a hint), hints (hint, quote).
+
+    Example context (json):
+    {
+        "time": "9/06/26, 14:05", "incomplete": false, "outdated": true, "criteria": [
+            {"title": "Causes", "fine": false, "unsaid": false, "hints": [{"hint": "Is there a second cause?", "quote": "It is warm."}]},
+            {"title": "Language", "fine": true, "unsaid": false, "hints": []}]
+    }
+}}
+<section class="card mb-3" data-region="apai-hints">
+    <div class="card-body">
+        <h3 class="h5">{{#str}} hints:of, assignfeedback_privateai, {{time}} {{/str}}</h3>
+        {{#outdated}}<p class="small">{{#str}} hints:outdated, assignfeedback_privateai {{/str}}</p>{{/outdated}}
+        {{#incomplete}}<p class="small">{{#str}} hints:incomplete, assignfeedback_privateai {{/str}}</p>{{/incomplete}}
+        {{#criteria}}
+            <h4 class="h6 mt-3">{{title}}</h4>
+            {{#fine}}<p class="mb-0">{{#str}} hints:fine, assignfeedback_privateai {{/str}}</p>{{/fine}}
+            {{#unsaid}}<p class="mb-0">{{#str}} hints:unsaid, assignfeedback_privateai {{/str}}</p>{{/unsaid}}
+            <ul class="mb-0">
+                {{#hints}}
+                    <li>
+                        <span class="apai-text">{{hint}}{{^hint}}{{#str}} hints:look, assignfeedback_privateai {{/str}}{{/hint}}</span>
+                        {{#quote}}<blockquote class="border-start ps-2 mb-1 small apai-text">{{quote}}</blockquote>{{/quote}}
+                    </li>
+                {{/hints}}
+            </ul>
+        {{/criteria}}
+    </div>
+</section>

@@ -332,7 +332,7 @@ final class ocr {
     }
 
     /**
-     * Files of File and Folder activities with some content.
+     * Files of File and Folder activities, and companion files, with some content.
      *
      * @param string $contenthash Content.
      * @return \stdClass[] Rows with id, cmid and course.
@@ -345,9 +345,11 @@ final class ocr {
                FROM {files} f
                JOIN {context} ctx ON ctx.id = f.contextid AND ctx.contextlevel = :level
                JOIN {course_modules} cm ON cm.id = ctx.instanceid AND cm.deletioninprogress = 0
-              WHERE f.contenthash = :hash AND f.component $insql AND f.filearea = 'content' AND f.filename <> '.'
+              WHERE f.contenthash = :hash AND f.filename <> '.'
+                    AND (f.component $insql AND f.filearea = 'content' OR f.component = :companion AND f.filearea = :area)
            ORDER BY f.id",
-            $params + ['level' => CONTEXT_MODULE, 'hash' => $contenthash]
+            $params + ['level' => CONTEXT_MODULE, 'hash' => $contenthash, 'companion' => companion::COMPONENT,
+                'area' => companion::AREA]
         ));
     }
 

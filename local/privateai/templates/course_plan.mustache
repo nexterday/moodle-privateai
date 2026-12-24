@@ -1,0 +1,154 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/course_plan
+
+    A course plan: how far it is, why it failed, or the board with its sections and activities.
+
+    Context variables required for this template:
+    * planid, courseid, name, actionurl, backurl, sesskey - The plan and where its forms go.
+    * failure - Why the plan could not be drafted, empty when it could.
+    * progress - How far the plan is, empty when nothing is being done.
+    * board - The board, null when the plan is not ready: version, items, sections, types, unread, hasunread, iscut, canbuild and
+      the limits.
+
+    Example context (json):
+    {
+        "planid": 3,
+        "courseid": 2,
+        "name": "Weather",
+        "actionurl": "#",
+        "backurl": "#",
+        "sesskey": "abc",
+        "failure": "",
+        "progress": "",
+        "board": {
+            "version": 1,
+            "items": "{}",
+            "sections": [{"key": "section1", "name": "The water cycle", "cards": [
+                {"key": "card1", "name": "Why does it rain?", "type": "Page"}
+            ]}],
+            "types": [{"type": "page", "name": "Page"}],
+            "unread": [{"name": "Scan.pdf"}],
+            "hasunread": true,
+            "iscut": false,
+            "canbuild": true,
+            "maxsections": 20,
+            "maxcards": 60,
+            "maxname": 200,
+            "maxtitle": 120,
+            "maxsummary": 1000,
+            "maxdescription": 2000
+        }
+    }
+}}
+<div class="local-privateai local-privateai-plan">
+    <p><a href="{{backurl}}">{{#str}}builder:back, local_privateai{{/str}}</a></p>
+    {{#progress}}
+    <h3 class="h5">{{name}}</h3>
+    <div class="alert alert-info" role="status">
+        <p class="mb-1"><strong>{{progress}}</strong></p>
+        <p class="mb-0">{{#str}}builder:wait, local_privateai{{/str}}</p>
+    </div>
+    {{/progress}}
+    {{#failure}}
+    <h3 class="h5">{{name}}</h3>
+    <div class="alert alert-danger" role="alert">{{failure}}</div>
+    <form method="post" action="{{actionurl}}" class="mb-3">
+        <input type="hidden" name="id" value="{{planid}}">
+        <input type="hidden" name="action" value="retry">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <button type="submit" class="btn btn-primary">{{#str}}builder:retry, local_privateai{{/str}}</button>
+    </form>
+    {{/failure}}
+    {{#board}}
+    <p>{{#str}}builder:boardintro, local_privateai{{/str}}</p>
+    {{#hasunread}}
+    <div class="alert alert-warning">
+        <p class="mb-1">{{#str}}builder:unread, local_privateai{{/str}}</p>
+        <ul class="mb-0">{{#unread}}<li>{{name}}</li>{{/unread}}</ul>
+    </div>
+    {{/hasunread}}
+    {{#iscut}}<div class="alert alert-warning">{{#str}}builder:cut, local_privateai{{/str}}</div>{{/iscut}}
+    <div data-region="lpai-plan" data-planid="{{planid}}" data-version="{{version}}" data-items="{{items}}"
+        data-maxsections="{{maxsections}}" data-maxcards="{{maxcards}}">
+        <div class="mb-3">
+            <label class="form-label" for="lpai-plan-name">{{#str}}builder:name, local_privateai{{/str}}</label>
+            <input type="text" class="form-control" id="lpai-plan-name" maxlength="{{maxname}}" value="{{name}}">
+        </div>
+        {{#canbuild}}
+        <form method="post" action="{{actionurl}}" class="mb-3" data-region="lpai-make">
+            <input type="hidden" name="id" value="{{planid}}">
+            <input type="hidden" name="action" value="build">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-primary">{{#str}}builder:build, local_privateai{{/str}}</button>
+            <span class="small local-privateai-muted ms-2" data-region="lpai-state" role="status"></span>
+            <p class="small local-privateai-muted mt-1">{{#str}}builder:buildabout, local_privateai{{/str}}</p>
+        </form>
+        {{/canbuild}}
+        {{^canbuild}}
+        <div class="alert alert-info">{{#str}}builder:nosections, local_privateai{{/str}}</div>
+        <p class="small local-privateai-muted" data-region="lpai-state" role="status"></p>
+        {{/canbuild}}
+        <div class="row">
+            <div class="col-lg-6 mb-3">
+                <h3 class="h5">{{#str}}builder:sections, local_privateai{{/str}}</h3>
+                <div data-region="lpai-sections">{{#sections}}{{> local_privateai/course_plan_section }}{{/sections}}</div>
+                <button type="button" class="btn btn-outline-secondary" data-action="lpai-addsection">{{#str}}builder:addsection, local_privateai{{/str}}</button>
+            </div>
+            <div class="col-lg-6 mb-3">
+                <div class="local-privateai-plan-editor border rounded p-3" data-region="lpai-editor">
+                    <h3 class="h5" data-for="section">{{#str}}builder:section, local_privateai{{/str}}</h3>
+                    <h3 class="h5" data-for="card" hidden>{{#str}}builder:activity, local_privateai{{/str}}</h3>
+                    <div class="mb-3" data-for="card" hidden>
+                        <label class="form-label" for="lpai-item-type">{{#str}}builder:type, local_privateai{{/str}}</label>
+                        <select class="form-select" id="lpai-item-type" data-field="type">
+                            {{#types}}<option value="{{type}}">{{name}}</option>{{/types}}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label" for="lpai-item-title">{{#str}}builder:itemtitle, local_privateai{{/str}}</label>
+                        <input type="text" class="form-control" id="lpai-item-title" data-field="title" maxlength="{{maxtitle}}">
+                    </div>
+                    <div class="mb-3" data-for="section">
+                        <label class="form-label" for="lpai-item-summary">{{#str}}builder:summary, local_privateai{{/str}}</label>
+                        <textarea class="form-control" id="lpai-item-summary" data-field="summary" rows="3" maxlength="{{maxsummary}}"></textarea>
+                    </div>
+                    <div class="mb-3" data-for="card" hidden>
+                        <label class="form-label" for="lpai-item-description">{{#str}}builder:description, local_privateai{{/str}}</label>
+                        <textarea class="form-control" id="lpai-item-description" data-field="description" rows="3" maxlength="{{maxdescription}}"></textarea>
+                    </div>
+                    <div class="mb-3" data-for="card" hidden>
+                        <label class="form-label" for="lpai-item-points">{{#str}}builder:points, local_privateai{{/str}}</label>
+                        <textarea class="form-control" id="lpai-item-points" data-field="points" rows="6" aria-describedby="lpai-item-points-help"></textarea>
+                        <div class="small local-privateai-muted" id="lpai-item-points-help">{{#str}}builder:points_about, local_privateai{{/str}}</div>
+                    </div>
+                    <button type="button" class="btn btn-outline-danger" data-action="lpai-remove">{{#str}}builder:remove, local_privateai{{/str}}</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {{/board}}
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="id" value="{{planid}}">
+        <input type="hidden" name="action" value="delete">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <button type="submit" class="btn btn-link text-danger" data-confirmation="modal" data-confirmation-type="delete"
+            data-confirmation-title-str='["delete", "core"]' data-confirmation-content-str='["builder:deletesure", "local_privateai"]'
+            data-confirmation-yes-button-str='["delete", "core"]'>{{#str}}builder:delete, local_privateai{{/str}}</button>
+    </form>
+</div>

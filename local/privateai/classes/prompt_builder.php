@@ -114,6 +114,9 @@ final class prompt_builder {
             foreach (array_values($chunks) as $i => $chunk) {
                 $lines[] = '[' . ($i + 1) . '] ' . $chunk->sourcelabel . "\n" . $chunk->chunktext;
             }
+            // Small models forget what stands before a long text.
+            $lines[] = "\nEnd of the course material. In your answer, put the number of the text behind every fact you took "
+                . 'from it, like this: The library opens at nine [' . min(2, count($chunks)) . '].';
         }
         return trim(implode("\n", array_filter($lines, fn($l) => $l !== '')));
     }

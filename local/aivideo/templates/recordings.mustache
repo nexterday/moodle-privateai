@@ -1,0 +1,107 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/recordings
+
+    The recordings of a course with the state of their transcripts.
+
+    Context variables required for this template:
+    * actionurl, sesskey - Where the form goes.
+    * jobsurl - Page with all jobs.
+    * hasrows, rows - Recordings: input, value, name, detail, place, placeurl, canselect, selectlabel,
+      job (see job_status).
+    * canstart - Whether at least one transcript can be started.
+    * languages - List of {code, name}.
+    * paging - Rendered links to the other pages.
+
+    Example context (json):
+    {
+        "actionurl": "#",
+        "jobsurl": "#",
+        "sesskey": "abc",
+        "hasrows": true,
+        "canstart": true,
+        "rows": [{"input": "fileids", "value": 3, "name": "lecture3.mp4", "detail": "120 MB", "place": "Lecture 3", "placeurl": "#",
+            "canselect": true, "selectlabel": "Choose lecture3.mp4", "job": null}],
+        "languages": [{"code": "en", "name": "English"}],
+        "paging": ""
+    }
+}}
+<div data-region="lav-recordings">
+    <p>{{#str}}recordings:intro, local_aivideo{{/str}}</p>
+    {{^hasrows}}
+    <div class="alert alert-info">{{#str}}recordings:none, local_aivideo{{/str}}</div>
+    {{/hasrows}}
+    {{#hasrows}}
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="start">
+        <div class="table-responsive">
+            <table class="table align-middle">
+                <caption class="visually-hidden">{{#str}}recordings:title, local_aivideo{{/str}}</caption>
+                <thead>
+                    <tr>
+                        {{#canstart}}<th scope="col"><span class="visually-hidden">{{#str}}select{{/str}}</span></th>{{/canstart}}
+                        <th scope="col">{{#str}}recordings:file, local_aivideo{{/str}}</th>
+                        <th scope="col">{{#str}}recordings:place, local_aivideo{{/str}}</th>
+                        <th scope="col">{{#str}}recordings:state, local_aivideo{{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#rows}}
+                    <tr>
+                        {{#canstart}}
+                        <td>
+                            {{#canselect}}
+                            <input class="form-check-input" type="checkbox" name="{{input}}[]" value="{{value}}"
+                                id="lav-{{input}}-{{value}}">
+                            <label class="visually-hidden" for="lav-{{input}}-{{value}}">{{selectlabel}}</label>
+                            {{/canselect}}
+                        </td>
+                        {{/canstart}}
+                        <th scope="row" class="fw-normal text-break">
+                            {{name}} <span class="small text-body-secondary">{{detail}}</span>
+                        </th>
+                        <td>{{#placeurl}}<a href="{{placeurl}}">{{{place}}}</a>{{/placeurl}}{{^placeurl}}{{{place}}}{{/placeurl}}</td>
+                        <td>
+                            <div aria-live="polite">
+                                {{#job}}{{> local_aivideo/job_status }}{{/job}}
+                                {{^job}}<span class="text-body-secondary">{{#str}}recordings:notyet, local_aivideo{{/str}}</span>{{/job}}
+                            </div>
+                        </td>
+                    </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+        {{#canstart}}
+        <div class="d-flex flex-wrap align-items-end gap-3 mb-3">
+            <div>
+                <label class="form-label" for="lav-language">{{#str}}recordings:language, local_aivideo{{/str}}</label>
+                <select class="form-select" name="language" id="lav-language">
+                    <option value="">{{#str}}recordings:detect, local_aivideo{{/str}}</option>
+                    {{#languages}}<option value="{{code}}">{{name}}</option>{{/languages}}
+                </select>
+            </div>
+            <button type="submit" class="btn btn-primary">{{#str}}recordings:start, local_aivideo{{/str}}</button>
+        </div>
+        {{/canstart}}
+    </form>
+    {{{paging}}}
+    {{/hasrows}}
+    <p><a href="{{jobsurl}}">{{#str}}recordings:alljobs, local_aivideo{{/str}}</a></p>
+</div>

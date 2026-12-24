@@ -221,6 +221,7 @@ const ACTIONS = {
             return;
         }
         region('httpfix').replaceChildren();
+        region('servers')?.replaceChildren();
         const answer = await check('ping', button.dataset.url);
         show(answer.ok, result.message + ' ' + answer.message);
     },
@@ -297,7 +298,13 @@ export const enterStep = (step) => {
     if (step === 'profile') {
         run('hardware', showHardware);
     } else if (step === 'server' && region('httpfix')?.dataset.blocked) {
-        run('planserver', () => planServer(field('endpoint').value));
+        run('planserver', async() => {
+            // The saved address is only a guess on a new site. Servers that were found are the better offer.
+            await findServers();
+            if (!region('servers').querySelector('li')) {
+                await planServer(field('endpoint').value);
+            }
+        });
     } else if (step === 'finish') {
         run('streamtest', testStreaming);
     }

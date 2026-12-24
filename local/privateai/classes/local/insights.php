@@ -99,7 +99,7 @@ final class insights {
         // Answers without any course source point at gaps in the material.
         $unsourced = (int)$DB->count_records_select(
             self::TABLE,
-            "courseid = :courseid AND timecreated >= :since AND role = :role AND (sources IS NULL OR "
+            "courseid = :courseid AND timecreated >= :since AND role = :role AND cards IS NULL AND (sources IS NULL OR "
             . $DB->sql_compare_text('sources', 10) . " = :empty)" . $own,
             ['courseid' => $courseid, 'since' => $since, 'role' => 'assistant', 'empty' => '[]'] + $ownparams
         );
@@ -196,7 +196,7 @@ final class insights {
         [$own, $ownparams] = self::own_learners($courseid);
         $answers = $DB->get_records_select(
             self::TABLE,
-            "courseid = :courseid AND timecreated >= :since AND role = :role AND (sources IS NULL OR "
+            "courseid = :courseid AND timecreated >= :since AND role = :role AND cards IS NULL AND (sources IS NULL OR "
             . $DB->sql_compare_text('sources', 10) . " = :empty)" . $own,
             ['courseid' => $courseid, 'since' => $since, 'role' => 'assistant', 'empty' => '[]'] + $ownparams,
             'timecreated DESC',
@@ -225,6 +225,74 @@ final class insights {
             }
         }
         return array_values($questions);
+    }
+
+    /**
+     * Whether learners are told that a report can reach their teachers.
+     *
+     * @param array $settings Settings of the course.
+     * @return bool
+     */
+    public static function takes_reports(array $settings): bool {
+        return !empty($settings['feature_insights']) && config::get('insightsquestiontext', 1) && config::get('storehistory', 1);
+    }
+
+    /**
+     * Remember that a learner found the answer to their question wrong.
+     *
+     * @param int $courseid Course.
+     * @param int $userid Learner.
+     * @param string $question Question.
+     * @return bool False when the question is not stored any more.
+     */
+    public static function report(int $courseid, int $userid, string $question): bool {
+        global $DB;
+        $key = ['courseid' => $courseid, 'userid' => $userid, 'role' => 'user'];
+        foreach ($DB->get_records(self::TABLE, $key, 'id DESC', 'id, content', 0, 50) as $message) {
+            if (trim((string)$message->content) === trim($question)) {
+                return $DB->set_field(self::TABLE, 'reported', 1, ['id' => $message->id]);
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Questions learners reported a wrong answer to, without any reference to the learner. None when too few learners used the
+     * assistant, or when the site does not show questions.
+     *
+     * @param int $courseid Course.
+     * @param int $since Start time.
+     * @return string[]
+     */
+    public static function reported(int $courseid, int $since): array {
+        global $DB;
+        [$own, $params] = self::own_learners($courseid);
+        $select = 'courseid = :courseid AND timecreated >= :since AND role = :role AND reported = 1' . $own;
+        $params += ['courseid' => $courseid, 'since' => $since, 'role' => 'user'];
+        $questions = [];
+        foreach ($DB->get_records_select(self::TABLE, $select, $params, 'timecreated DESC', 'id, content', 0, 30) as $message) {
+            $text = \local_privateai\helper::shorten(strip_tags((string)$message->content), 160);
+            $questions[\core_text::strtolower($text)] = $text;
+        }
+        return array_values(array_slice($questions, 0, 10));
+    }
+
+    /**
+     * Whether enough learners used the assistant to show their questions.
+     *
+     * @param int $courseid Course.
+     * @param int $since Start time.
+     * @return bool
+     */
+    public static function shows_questions(int $courseid, int $since): bool {
+        global $DB;
+        [$own, $ownparams] = self::own_learners($courseid);
+        return config::get('insightsquestiontext', 1) && $DB->count_records_select(
+            self::TABLE,
+            'courseid = :courseid AND timecreated >= :since AND role = :role' . $own,
+            ['courseid' => $courseid, 'since' => $since, 'role' => 'user'] + $ownparams,
+            'COUNT(DISTINCT userid)'
+        ) >= self::MIN_LEARNERS;
     }
 
     /**
