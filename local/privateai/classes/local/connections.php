@@ -74,6 +74,33 @@ final class connections {
     }
 
     /**
+     * Whether a changed connection leads to another server.
+     *
+     * @param \stdClass $existing Stored connection.
+     * @param array $config New configuration.
+     * @return bool
+     */
+    public static function moves(\stdClass $existing, array $config): bool {
+        return self::server_of($existing->config) !== self::server_of($config);
+    }
+
+    /**
+     * Server of a configuration.
+     *
+     * @param array $config Configuration.
+     * @return string
+     */
+    private static function server_of(array $config): string {
+        $url = trim((string)(($config['endpoint'] ?? '') ?: ($config['url'] ?? '')));
+        if ($url === '') {
+            return \core_text::strtolower(trim((string)($config['host'] ?? ''))) . ':' . (int)($config['port'] ?? 0);
+        }
+        $parts = parse_url($url) ?: [];
+        $scheme = strtolower($parts['scheme'] ?? '');
+        return $scheme . '://' . strtolower($parts['host'] ?? '') . ':' . ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
+    }
+
+    /**
      * Create or update a connection.
      *
      * @param \stdClass $data Fields: id (optional), name, kind, driver, enabled, allowremote, config (array),
@@ -88,13 +115,20 @@ final class connections {
         $existing = !empty($data->id) ? self::get((int)$data->id) : null;
         $config = (array)$data->config;
         foreach (self::SECRETS as $secret) {
-            // An empty secret in a form submission keeps the stored one.
-            if (($config[$secret] ?? '') === '' && $existing) {
+            // An empty secret in a form submission keeps the stored one, but only for the server it was entered for.
+            if (($config[$secret] ?? '') === '' && $existing && !self::moves($existing, $config)) {
                 $config[$secret] = $existing->config[$secret] ?? '';
             }
             if (($config[$secret] ?? '') !== '') {
                 $config[$secret] = 'enc:' . \core\encryption::encrypt((string)$config[$secret]);
             }
+        }
+        if (
+            $existing && ($config['headers'] ?? '') !== '' && $config['headers'] === ($existing->config['headers'] ?? '')
+                && self::moves($existing, $config)
+        ) {
+            // Headers can hold a key as well, so they do not follow to another server either.
+            $config['headers'] = '';
         }
         $record = (object)[
             'name' => trim((string)$data->name),

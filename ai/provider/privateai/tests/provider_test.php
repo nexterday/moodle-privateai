@@ -57,6 +57,16 @@ final class provider_test extends \advanced_testcase {
             $this->assertNotEmpty($response->get_response_data()['generatedcontent'], $name);
         }
         $this->assertSame(3, $DB->count_records('local_privateai_usage', ['component' => 'aiprovider_privateai']));
+        // So does a quiz attempt in progress.
+        $quiz = $this->getDataGenerator()->create_module('quiz', ['course' => $this->getDataGenerator()->create_course()->id]);
+        $DB->insert_record('quiz_attempts', (object)['quiz' => $quiz->id, 'userid' => $user->id, 'attempt' => 1,
+            'uniqueid' => 1, 'layout' => '', 'currentpage' => 0, 'preview' => 0, 'state' => 'inprogress',
+            'timestart' => time() - 60, 'timefinish' => 0, 'timemodified' => time(), 'timemodifiedoffline' => 0]);
+        $action = new \core_ai\aiactions\generate_text(contextid: $context->id, userid: (int)$user->id, prompttext: 'Median?');
+        $response = (new process_generate_text($instance, $action))->process();
+        $this->assertFalse($response->get_success());
+        $this->assertSame(get_string('error:assessmentactive', 'local_privateai'), $response->get_errormessage());
+        $DB->delete_records('quiz_attempts');
         // A breaker stops core AI actions with the message for learners.
         \local_privateai\local\policy::set('pause', true);
         $action = new \core_ai\aiactions\explain_text(contextid: $context->id, userid: (int)$user->id, prompttext: 'Median?');

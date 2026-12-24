@@ -60,9 +60,9 @@ class course_provider implements provider_interface {
             null
         ));
         $modinfo = get_fast_modinfo($course, -1);
-        $includehidden = config::source_enabled('hidden');
         foreach ($modinfo->get_section_info_all() as $section) {
-            if (!$section->visible && !$includehidden) {
+            // This text is for everybody in the course.
+            if (!$section->visible || !(new \core_availability\info_section($section))->is_available_for_all()) {
                 continue;
             }
             if (!empty($section->component)) {

@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace local_privateai\store;
 
 use local_privateai\config;
+use local_privateai\source\document;
 
 /**
  * Store in a standalone PostgreSQL database with the pgvector extension.
@@ -195,10 +196,12 @@ class pgvector_store implements store_interface {
     }
 
     #[\Override]
-    public function touch_source(string $sourcetype, int $sourceid, int $time): void {
+    public function touch_source(document $document, int $time): void {
         $this->db->execute(
-            'UPDATE ' . $this->table . ' SET timemodified = ? WHERE sourcetype = ? AND sourceid = ?',
-            [$time, $sourcetype, $sourceid]
+            'UPDATE ' . $this->table . ' SET timemodified = ?, cmid = ?, userid = ?, groupid = ?, isprivate = ?
+              WHERE sourcetype = ? AND sourceid = ?',
+            [$time, $document->cmid, $document->userid, $document->groupid, $document->isprivate ? 1 : 0,
+                $document->sourcetype, $document->sourceid]
         );
     }
 
@@ -320,6 +323,12 @@ class pgvector_store implements store_interface {
             array_merge([$sourcetype], $sourceids)
         );
         return array_map('intval', $ids);
+    }
+
+    #[\Override]
+    public function get_linked_users(int $courseid): array {
+        return array_map('intval', $this->db->get_fieldset_sql("SELECT DISTINCT c.userid FROM {$this->table} c
+            WHERE c.courseid = ? AND c.userid > 0", [$courseid]));
     }
 
     #[\Override]

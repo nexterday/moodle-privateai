@@ -386,7 +386,8 @@ final class api {
     private static function call(string $purpose, array $options, callable $call, array $messages = []): array {
         self::require_available();
         [$component, $userid, $context] = self::caller($options);
-        $logpurpose = (string)($options['purpose'] ?? $purpose);
+        // A question to the assistant is a chat too, and only questions count towards the limits of a person.
+        $logpurpose = (string)($options['purpose'] ?? ($purpose === 'chat' ? 'text' : $purpose));
         return tracer::run($component, $logpurpose, $userid, $context, function (tracer $trace) use (
             $purpose,
             $logpurpose,

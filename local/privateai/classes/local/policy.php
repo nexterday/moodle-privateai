@@ -366,19 +366,14 @@ final class policy {
      */
     private static function has_exam_attempt(int $userid, array $categories): bool {
         global $DB;
-        $now = time();
-        [$catsql, $params] = self::category_sql($categories);
-        $params += ['userid' => $userid, 'state' => 'inprogress', 'now1' => $now, 'now2' => $now, 'recent' => $now - 4 * HOURSECS];
+        [$catsql, $catparams] = self::category_sql($categories);
+        [$opensql, $params] = \local_privateai\assistant::open_attempt_sql($userid);
         return $DB->record_exists_sql("SELECT 1
                                          FROM {quiz_attempts} qa
                                          JOIN {quiz} q ON q.id = qa.quiz
                                          JOIN {course} c ON c.id = q.course
                                          JOIN {course_categories} cc ON cc.id = c.category
-                                        WHERE qa.userid = :userid AND qa.state = :state AND qa.preview = 0
-                                              AND (q.timeclose = 0 OR q.timeclose > :now1)
-                                              AND (qa.timestart > :recent
-                                                   OR (q.timelimit > 0 AND qa.timestart + q.timelimit > :now2))
-                                              AND $catsql", $params);
+                                        WHERE $opensql AND $catsql", $params + $catparams);
     }
 
     /**

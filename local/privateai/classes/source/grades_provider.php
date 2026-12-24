@@ -56,44 +56,63 @@ class grades_provider implements provider_interface {
         require_once($CFG->libdir . '/gradelib.php');
 
         $courseitem = $DB->get_record('grade_items', ['courseid' => $course->id, 'itemtype' => 'course'], 'id');
-        if (!$courseitem) {
+        if (!$courseitem || !$course->showgrades) {
             return;
         }
         $context = \context_course::instance((int)$course->id);
-        // One query for every visible grade of the course; summaries are built per user in PHP.
-        $sql = "SELECT gg.id, gg.userid, gg.itemid, gg.finalgrade, gi.itemname, gi.itemtype, gi.grademax
+        // One query for every grade of the course; summaries are built per user in PHP.
+        $sql = "SELECT gg.id, gg.userid, gg.itemid, gg.finalgrade, gi.itemname, gi.itemtype, gi.grademax,
+                       CASE WHEN gi.hidden = 0 AND gg.hidden = 0 THEN 0 ELSE 1 END AS concealed
                   FROM {grade_grades} gg
                   JOIN {grade_items} gi ON gi.id = gg.itemid
-                 WHERE gi.courseid = :courseid AND gi.hidden = 0 AND gg.hidden = 0 AND gg.finalgrade IS NOT NULL
+                 WHERE gi.courseid = :courseid AND gg.finalgrade IS NOT NULL
               ORDER BY gg.userid, gi.sortorder";
         $rs = $DB->get_recordset_sql($sql, ['courseid' => $course->id]);
         $current = null;
         $lines = [];
         $totalid = 0;
+        $total = '';
+        $conceals = false;
         $users = 0;
         $coursename = format_string($course->fullname, true, ['context' => $context]);
         foreach ($rs as $row) {
             if ($current !== null && (int)$row->userid !== $current) {
                 if ($totalid) {
-                    yield $this->summary($course, $coursename, $current, $totalid, $lines);
+                    yield $this->summary($course, $coursename, $current, $totalid, $conceals ? $lines : [...$lines, $total]);
                 }
                 $lines = [];
                 $totalid = 0;
+                $total = '';
+                $conceals = false;
                 if (++$users >= self::MAX_USERS) {
                     break;
                 }
             }
             $current = (int)$row->userid;
-            $name = $row->itemtype === 'course' ? get_string('coursetotal', 'grades')
-                : format_string((string)$row->itemname, true, ['context' => $context]);
-            $lines[] = $name . ': ' . format_float((float)$row->finalgrade, 2) . ' / ' . format_float((float)$row->grademax, 2);
             if ($row->itemtype === 'course') {
                 $totalid = (int)$row->id;
+            }
+            if ((int)$row->concealed) {
+                // The total would give the hidden part away.
+                $conceals = true;
+                continue;
+            }
+            if ($row->itemtype === 'category') {
+                // Subtotals have no name, and they would give a hidden grade away as the total does.
+                continue;
+            }
+            $line = ($row->itemtype === 'course' ? get_string('coursetotal', 'grades')
+                : format_string((string)$row->itemname, true, ['context' => $context]))
+                . ': ' . format_float((float)$row->finalgrade, 2) . ' / ' . format_float((float)$row->grademax, 2);
+            if ($row->itemtype === 'course') {
+                $total = $line;
+            } else {
+                $lines[] = $line;
             }
         }
         $rs->close();
         if ($current !== null && $totalid && $users < self::MAX_USERS) {
-            yield $this->summary($course, $coursename, $current, $totalid, $lines);
+            yield $this->summary($course, $coursename, $current, $totalid, $conceals ? $lines : [...$lines, $total]);
         }
     }
 

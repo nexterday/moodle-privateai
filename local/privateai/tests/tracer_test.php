@@ -126,7 +126,7 @@ final class tracer_test extends \advanced_testcase {
         api::search('median', ['userid' => $student->id, 'courseid' => $course->id]);
         api::complete('Hello', ['component' => 'mod_example', 'userid' => 0]);
         $traces = $this->traces();
-        $this->assertSame(['flashcards', 'questions', 'search', 'chat'], array_column($traces, 'purpose'));
+        $this->assertSame(['flashcards', 'questions', 'search', 'text'], array_column($traces, 'purpose'));
         $this->assertSame(['breakers', 'access', 'retrieve', 'scrub', 'infer', 'validate'], $this->stages($traces[0]));
         $this->assertSame(['breakers', 'access', 'retrieve', 'scrub', 'infer', 'validate'], $this->stages($traces[1]));
         $this->assertSame(['breakers', 'retrieve'], $this->stages($traces[2]));
@@ -156,7 +156,7 @@ final class tracer_test extends \advanced_testcase {
                 }
             },
             'refused error:toolong access' => fn() => api::query(str_repeat('a', 5000), $scope),
-            'refused error:nocourseaccess retrieve' => fn() => api::query('Hello', ['userid' => $outsider->id] + $scope),
+            'refused error:nocourseaccess access' => fn() => api::query('Hello', ['userid' => $outsider->id] + $scope),
             'failed error:nomaterial retrieve' => fn() => study_tools::run('summary', (int)$student->id, (int)$course->id, 0),
         ];
         foreach ($calls as $expected => $call) {

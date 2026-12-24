@@ -51,7 +51,7 @@ $data = insights::for_course((int)$course->id, $days);
 \local_privateai\event\insights_viewed::create(['context' => $context, 'userid' => (int)$USER->id,
     'other' => ['days' => $days]])->trigger();
 
-$max = max(1, max($data['perday']));
+$max = max([1, ...array_values($data['perday'])]);
 $perday = [];
 foreach ($data['perday'] as $day => $count) {
     $perday[] = ['day' => userdate(strtotime($day), get_string('strftimedateshort', 'langconfig')), 'count' => $count,
@@ -63,7 +63,7 @@ foreach ($data['modes'] as $mode => $count) {
     $modes[] = ['label' => get_string_manager()->string_exists($key, $c) ? get_string($key, $c) : s($mode), 'count' => $count];
 }
 $terms = [];
-$maxterm = max(1, ...array_values($data['terms'] ?: [1]));
+$maxterm = max([1, ...array_values($data['terms'])]);
 foreach ($data['terms'] as $term => $count) {
     $terms[] = ['term' => $term, 'count' => $count, 'percent' => (int)round($count / $maxterm * 100)];
 }

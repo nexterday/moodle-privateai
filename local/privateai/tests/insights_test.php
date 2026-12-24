@@ -46,7 +46,7 @@ final class insights_test extends \advanced_testcase {
                 'content' => 'Standardabweichung berechnen?']);
         }
         $data = insights::for_course((int)$course->id, 30);
-        $this->assertSame(3, $data['questions']);
+        $this->assertSame(0, $data['questions']);
         $this->assertFalse($data['details']);
         $this->assertSame([], $data['terms']);
 
@@ -63,5 +63,35 @@ final class insights_test extends \advanced_testcase {
         $this->assertSame(2, $data['unsourced']);
         $this->assertNotEmpty($data['gaps']);
         $this->assertSame(['standardabweichung', 'berechnen'], insights::terms('Standardabweichung berechnen? Wie'));
+    }
+
+    /**
+     * With separate groups, a teacher sees figures of the own groups only, and nothing without a group.
+     */
+    public function test_separate_groups(): void {
+        $this->resetAfterTest();
+        $gen = $this->getDataGenerator();
+        $course = $gen->create_course(['groupmode' => SEPARATEGROUPS, 'groupmodeforce' => 1]);
+        $teacher = $gen->create_and_enrol($course, 'teacher');
+        $groups = [];
+        foreach ([3, 4] as $size) {
+            $group = $gen->create_group(['courseid' => $course->id]);
+            for ($i = 0; $i < $size; $i++) {
+                $user = $gen->create_and_enrol($course, 'student');
+                $gen->create_group_member(['groupid' => $group->id, 'userid' => $user->id]);
+                $this->pai()->create_message(['userid' => $user->id, 'courseid' => $course->id, 'content' => "Frage$size"]);
+            }
+            $groups[] = $group;
+        }
+        $this->setUser($teacher);
+        $this->assertFalse(insights::for_course((int)$course->id, 30)['details']);
+
+        $gen->create_group_member(['groupid' => $groups[0]->id, 'userid' => $teacher->id]);
+        $data = insights::for_course((int)$course->id, 30);
+        $this->assertSame([3, 3], [$data['questions'], $data['learners']]);
+        $this->assertSame(['frage3' => 3], $data['terms']);
+
+        $this->setAdminUser();
+        $this->assertSame(7, insights::for_course((int)$course->id, 30)['questions']);
     }
 }

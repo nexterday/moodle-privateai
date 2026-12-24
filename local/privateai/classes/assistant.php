@@ -23,6 +23,7 @@ use local_privateai\backend\factory;
 use local_privateai\local\clients;
 use local_privateai\local\context_settings;
 use local_privateai\local\policy;
+use local_privateai\local\request_limit;
 use local_privateai\local\scrubber;
 use local_privateai\local\tracer;
 
@@ -174,7 +175,8 @@ class assistant {
         });
         $trace->span('access', fn() => $this->check_allowed($r, $context, $settings));
 
-        if (prompt_builder::is_blocked($r['question'], $settings)) {
+        $checkpoint = $r['mode'] === 'checkpoint' ? $r['prompt'] : '';
+        if (prompt_builder::is_blocked($r['question'] . "\n" . $checkpoint, $settings)) {
             $answer = get_string('blockedtopic', 'local_privateai');
             if ($onevent) {
                 $onevent('sources', []);
@@ -190,14 +192,15 @@ class assistant {
             $onevent('sources', $sources);
         }
 
-        $extra = $r['mode'] === 'checkpoint' && $r['prompt'] !== ''
-            ? "Checkpoint question from the teacher:\n" . $r['prompt'] : '';
-        $messages = $trace->span('build', function () use ($r, $settings, $chunks, $extra, $courseid): array {
-            $messages = [['role' => 'system', 'content' => prompt_builder::system($r['mode'], $settings, $chunks, $extra)]];
+        // The browser sends the checkpoint question along, so it is no more than what a learner can write.
+        $asked = $checkpoint === '' ? $r['question']
+            : "Checkpoint question:\n$checkpoint\n\nAnswer of the learner:\n" . $r['question'];
+        $messages = $trace->span('build', function () use ($r, $settings, $chunks, $asked, $courseid): array {
+            $messages = [['role' => 'system', 'content' => prompt_builder::system($r['mode'], $settings, $chunks)]];
             if ($r['remember'] && in_array($r['mode'], ['tutor', 'socratic'], true)) {
                 $messages = array_merge($messages, $this->history($r['userid'], $courseid));
             }
-            $messages[] = ['role' => 'user', 'content' => $r['question']];
+            $messages[] = ['role' => 'user', 'content' => $asked];
             tracer::note(['messages' => count($messages)]);
             return $messages;
         });
@@ -391,13 +394,15 @@ class assistant {
      * @param array $settings Effective settings.
      */
     private function check_allowed(array $r, \context $context, array $settings): void {
-        global $DB;
         clients::require_allowed($r['component'], $r['userid']);
         if ($r['question'] === '') {
             throw new \invalid_parameter_exception('Empty question.');
         }
         if (\core_text::strlen($r['question']) > config::max_question_length()) {
             throw new \moodle_exception('error:toolong', 'local_privateai', '', config::max_question_length());
+        }
+        if ($r['userid'] && !self::may_ask($r['userid'], $context)) {
+            throw new \moodle_exception('error:nocourseaccess', 'local_privateai');
         }
         if ($context->contextlevel != CONTEXT_SYSTEM && !$settings['available']) {
             throw new \moodle_exception('error:notavailablehere', 'local_privateai');
@@ -421,27 +426,24 @@ class assistant {
         if (self::has_open_quiz_attempt($r['userid'], $attemptcourse)) {
             throw new \moodle_exception('error:assessmentactive', 'local_privateai');
         }
-        // Hourly site limit and daily course limit.
-        $limit = config::rate_limit();
-        if (
-            $limit && $DB->count_records_select(
-                self::TABLE,
-                "userid = :u AND role = 'user' AND timecreated > :t",
-                ['u' => $r['userid'], 't' => time() - HOURSECS]
-            ) >= $limit
-        ) {
-            throw new \moodle_exception('error:ratelimit', 'local_privateai');
+        if ($r['userid'] && $this->replayedby === null) {
+            request_limit::require_left($r['userid'], $context, $settings);
         }
-        $daily = (int)($settings['dailylimit'] ?? 0);
-        if (
-            $daily && $r['courseid'] && $DB->count_records_select(
-                self::TABLE,
-                "userid = :u AND courseid = :c AND role = 'user' AND timecreated > :t",
-                ['u' => $r['userid'], 'c' => $r['courseid'], 't' => time() - DAYSECS]
-            ) >= $daily
-        ) {
-            throw new \moodle_exception('error:dailylimit', 'local_privateai');
+    }
+
+    /**
+     * Whether a person may use the assistant. Guests share one account, so they would share a conversation as well.
+     *
+     * @param int $userid User.
+     * @param \context $context Course or activity, or the site for a question about all courses.
+     * @return bool
+     */
+    private static function may_ask(int $userid, \context $context): bool {
+        if (isguestuser($userid)) {
+            return false;
         }
+        return has_capability('local/privateai:use', $context, $userid)
+            || ($context->contextlevel == CONTEXT_SYSTEM && context_collector::get_accessible_course_ids($userid));
     }
 
     /**
@@ -453,8 +455,7 @@ class assistant {
      */
     public static function has_open_quiz_attempt(int $userid, int $courseid): bool {
         global $DB;
-        $now = time();
-        $params = ['userid' => $userid, 'state' => 'inprogress', 'now1' => $now, 'now2' => $now, 'recent' => $now - 4 * HOURSECS];
+        [$opensql, $params] = self::open_attempt_sql($userid);
         $coursesql = '';
         if ($courseid && $courseid !== (int)SITEID) {
             $coursesql = ' AND q.course = :courseid';
@@ -463,11 +464,31 @@ class assistant {
         return $DB->record_exists_sql("SELECT 1
                                          FROM {quiz_attempts} qa
                                          JOIN {quiz} q ON q.id = qa.quiz
-                                        WHERE qa.userid = :userid AND qa.state = :state AND qa.preview = 0
-                                              AND (q.timeclose = 0 OR q.timeclose > :now1)
-                                              AND (qa.timestart > :recent
-                                                   OR (q.timelimit > 0 AND qa.timestart + q.timelimit > :now2))
-                                              $coursesql", $params);
+                                        WHERE $opensql $coursesql", $params);
+    }
+
+    /**
+     * SQL condition for the running attempts of a user, with the tables quiz_attempts as qa and quiz as q.
+     *
+     * Moodle keeps the end of an attempt in timecheckstate and includes the extra time of a person or group there.
+     *
+     * @param int $userid User.
+     * @return array SQL and parameters.
+     */
+    public static function open_attempt_sql(int $userid): array {
+        $now = time();
+        $sql = "qa.userid = :userid AND qa.state = :state AND qa.preview = 0
+                AND (qa.timecheckstate IS NULL OR qa.timecheckstate = 0 OR qa.timecheckstate > :now1)
+                AND (qa.timestart > :recent
+                     OR (q.timelimit > 0 AND qa.timestart + q.timelimit > :now2)
+                     OR (qa.timecheckstate > :now3 AND EXISTS (
+                         SELECT 1
+                           FROM {quiz_overrides} qo
+                          WHERE qo.quiz = q.id AND qo.timelimit > 0
+                                AND (qo.userid = qa.userid OR qo.groupid IN (
+                                    SELECT gm.groupid FROM {groups_members} gm WHERE gm.userid = qa.userid)))))";
+        return [$sql, ['userid' => $userid, 'state' => 'inprogress', 'now1' => $now, 'now2' => $now, 'now3' => $now,
+            'recent' => $now - 4 * HOURSECS]];
     }
 
     /**

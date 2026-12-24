@@ -40,6 +40,16 @@ final class upgrade_test extends \advanced_testcase {
 
         $generator = $this->getDataGenerator()->get_plugin_generator('local_privateai');
         $chunk = $generator->create_chunk(['courseid' => SITEID, 'chunktext' => 'Kept']);
+        $course = $this->getDataGenerator()->create_course();
+        $texts = ['assign' => []];
+        foreach ([0, HOURSECS] as $limit) {
+            $assign = $this->getDataGenerator()->create_module('assign', ['course' => $course->id, 'timelimit' => $limit]);
+            $texts['assign'][$limit] = $generator->create_chunk(['courseid' => $course->id, 'cmid' => $assign->cmid,
+                'sourcetype' => 'assign', 'sourceid' => $assign->cmid, 'chunktext' => 'Task']);
+        }
+        foreach (['course', 'grades'] as $type) {
+            $texts[$type] = $generator->create_chunk(['courseid' => $course->id, 'sourcetype' => $type, 'chunktext' => 'Text']);
+        }
 
         // Back to the tables of 1.0.0.
         $chunks = new \xmldb_table('local_privateai_chunks');
@@ -52,10 +62,14 @@ final class upgrade_test extends \advanced_testcase {
 
         $this->assertTrue(xmldb_local_privateai_upgrade(2026121400));
 
-        $this->assertEquals(2026122201, get_config('local_privateai', 'version'));
+        $this->assertEquals(2026122203, get_config('local_privateai', 'version'));
         $record = $DB->get_record('local_privateai_chunks', ['id' => $chunk->id], '*', MUST_EXIST);
         $this->assertSame('Kept', $record->chunktext);
         $this->assertEquals(0, $record->generation);
+
+        // Passages that can hold more than learners may read are gone.
+        $left = $DB->get_fieldset_select('local_privateai_chunks', 'id', 'courseid = ?', [$course->id]);
+        $this->assertEquals([$texts['assign'][0]->id], $left);
 
         // The upgraded tables equal a fresh installation, including types, defaults and indexes.
         $file = new \xmldb_file(__DIR__ . '/../db/install.xml');

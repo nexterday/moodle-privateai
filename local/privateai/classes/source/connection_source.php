@@ -18,12 +18,12 @@ declare(strict_types=1);
 
 namespace local_privateai\source;
 
-use core\http_client;
-use GuzzleHttp\RequestOptions;
 use local_privateai\backend\base;
 use local_privateai\indexer;
 use local_privateai\local\connections;
 use local_privateai\local\mapper;
+use local_privateai\local\transport;
+use Psr\Http\Message\ResponseInterface;
 
 /**
  * External knowledge source: a REST/JSON API or a SQL database, mapped to documents.
@@ -137,8 +137,6 @@ class connection_source {
         $c = $this->connection->config;
         $m = $this->connection->mapping;
         $url = trim((string)($c['url'] ?? ''));
-        $address = !empty($this->connection->allowremote) ? base::host_of($url) : base::validate_local_endpoint($url);
-        unset($address);
         $headers = ['Accept' => 'application/json'];
         foreach (preg_split('/\R/', (string)($c['headers'] ?? '')) ?: [] as $line) {
             if (str_contains($line, ':')) {
@@ -157,7 +155,6 @@ class connection_source {
         $maxpages = max(1, min(1000, (int)($c['maxpages'] ?? 50)));
         $records = [];
         $next = $url;
-        $client = new http_client();
         for ($page = 0; $page < $maxpages && $next !== '' && count($records) < $limit; $page++) {
             $requesturl = $next;
             if ($paging === 'page' || $paging === 'offset') {
@@ -166,21 +163,9 @@ class connection_source {
                     : [])))
                     ->out(false);
             }
-            $options = [
-                RequestOptions::TIMEOUT => 60,
-                RequestOptions::HEADERS => $headers,
-                RequestOptions::HTTP_ERRORS => false,
-                RequestOptions::ALLOW_REDIRECTS => false,
-            ];
-            if (empty($this->connection->allowremote)) {
-                $options[RequestOptions::PROXY] = '';
-            }
             $method = strtoupper((string)($c['method'] ?? 'GET')) === 'POST' ? 'POST' : 'GET';
-            if ($method === 'POST' && !empty($c['body'])) {
-                $options[RequestOptions::BODY] = (string)$c['body'];
-                $options[RequestOptions::HEADERS]['Content-Type'] = 'application/json';
-            }
-            $response = $client->request($method, $requesturl, $options);
+            $body = $method === 'POST' && !empty($c['body']) ? (string)$c['body'] : null;
+            $response = $this->send($method, $requesturl, $headers, $body);
             if ($response->getStatusCode() !== 200) {
                 throw new \moodle_exception('error:sourcehttp', 'local_privateai', '', $response->getStatusCode());
             }
@@ -202,12 +187,45 @@ class connection_source {
             } else if ($paging === 'next') {
                 $candidate = mapper::text($data, (string)($c['nextpath'] ?? 'next'));
                 $next = preg_match('~^https?://~i', $candidate) ? $candidate : '';
-                if ($next !== '' && empty($this->connection->allowremote)) {
-                    base::validate_local_endpoint($next);
+                if ($next !== '' && self::origin($next) !== self::origin($url)) {
+                    // The key for this server must not reach another one.
+                    throw new \moodle_exception('error:sourcenext', 'local_privateai');
                 }
             }
         }
         return array_slice($records, 0, $limit);
+    }
+
+    /**
+     * Send a request to the source. The checked address is the one that is used, and redirects are not followed.
+     *
+     * @param string $method HTTP method.
+     * @param string $url Address.
+     * @param string[] $headers Headers.
+     * @param string|null $body JSON to send.
+     * @return ResponseInterface
+     */
+    private function send(string $method, string $url, array $headers, ?string $body): ResponseInterface {
+        $remote = !empty($this->connection->allowremote);
+        $mock = transport::get_mock();
+        if ($mock) {
+            $remote ? base::host_of($url) : base::validate_local_endpoint($url);
+            return $mock->handle($method, '/webpage', ['url' => $url]);
+        }
+        $headers += $body === null ? [] : ['Content-Type' => 'application/json'];
+        return base::guarded_send($method, $url, $headers, $body, 60, $remote);
+    }
+
+    /**
+     * Scheme, host and port of an address.
+     *
+     * @param string $url Address.
+     * @return string
+     */
+    private static function origin(string $url): string {
+        $parts = parse_url($url) ?: [];
+        $scheme = strtolower($parts['scheme'] ?? '');
+        return $scheme . '://' . strtolower($parts['host'] ?? '') . ':' . ($parts['port'] ?? ($scheme === 'https' ? 443 : 80));
     }
 
     /**

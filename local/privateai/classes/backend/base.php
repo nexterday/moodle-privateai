@@ -236,7 +236,44 @@ abstract class base implements backend_interface {
         bool $allowremote,
         bool $stream = false
     ): ResponseInterface {
-        $address = $allowremote ? self::host_of($url) : self::validate_local_endpoint($url);
+        $response = self::guarded_send($method, $url, $headers, $body, $timeout, $allowremote, $stream);
+        $status = $response->getStatusCode();
+        if ($status !== 200) {
+            $detail = json_decode((string)$response->getBody()->read(4096), true);
+            $message = 'HTTP ' . $status;
+            if (is_array($detail) && !empty($detail['error'])) {
+                $message = is_array($detail['error']) ? (string)($detail['error']['message'] ?? $message)
+                    : (string)$detail['error'];
+            }
+            throw new \moodle_exception('error:ollama', 'local_privateai', '', s($message));
+        }
+        return $response;
+    }
+
+    /**
+     * The same as guarded_request(), for callers that act on the status themselves. Redirects are not followed.
+     *
+     * @param string $method HTTP method.
+     * @param string $url Full URL.
+     * @param array $headers Request headers.
+     * @param string|null $body Request body.
+     * @param int $timeout Timeout in seconds.
+     * @param bool $allowremote Whether a non-private host is allowed (explicit administrator opt-in).
+     * @param bool $stream Whether to stream the response body.
+     * @return ResponseInterface
+     * @throws \moodle_exception When the host is not allowed or unreachable.
+     */
+    public static function guarded_send(
+        string $method,
+        string $url,
+        array $headers,
+        ?string $body,
+        int $timeout,
+        bool $allowremote,
+        bool $stream = false
+    ): ResponseInterface {
+        $host = self::host_of($url);
+        $address = $allowremote ? '' : self::validate_local_endpoint($url);
         $parts = parse_url($url);
         $port = (int)($parts['port'] ?? (($parts['scheme'] ?? 'http') === 'https' ? 443 : 80));
         $options = [
@@ -250,10 +287,10 @@ abstract class base implements backend_interface {
         if (!$allowremote) {
             // Local inference traffic never goes through the site's outbound proxy.
             $options[RequestOptions::PROXY] = '';
-            // Pin the checked private address so DNS cannot change between the check and the connection.
-            if (filter_var($address, FILTER_VALIDATE_IP) && $address !== trim((string)$parts['host'], '[]')) {
-                $options['curl'] = [CURLOPT_RESOLVE => [$parts['host'] . ':' . $port . ':' . $address]];
-            }
+        }
+        // Pin the checked address so DNS cannot change between the check and the connection.
+        if (filter_var($address, FILTER_VALIDATE_IP) && $address !== trim((string)$parts['host'], '[]')) {
+            $options['curl'] = [CURLOPT_RESOLVE => [$parts['host'] . ':' . $port . ':' . $address]];
         }
         if ($body !== null) {
             $options[RequestOptions::BODY] = $body;
@@ -262,24 +299,13 @@ abstract class base implements backend_interface {
         // Check Moodle's HTTP security list first: the client would refuse the request anyway, but with a debugging
         // trace on every call. The diagnostics explain how to allow only this server.
         if ((new \core\files\curl_security_helper())->url_is_blocked($url)) {
-            throw new \moodle_exception('error:blocked', 'local_privateai', '', s(self::host_of($url)));
+            throw new \moodle_exception('error:blocked', 'local_privateai', '', s($host));
         }
         try {
-            $response = (new http_client())->request($method, $url, $options);
+            return (new http_client())->request($method, $url, $options);
         } catch (GuzzleException $e) {
             throw new \moodle_exception('error:ollamaunreachable', 'local_privateai', '', s($e->getMessage()));
         }
-        $status = $response->getStatusCode();
-        if ($status !== 200) {
-            $detail = json_decode((string)$response->getBody()->read(4096), true);
-            $message = 'HTTP ' . $status;
-            if (is_array($detail) && !empty($detail['error'])) {
-                $message = is_array($detail['error']) ? (string)($detail['error']['message'] ?? $message)
-                    : (string)$detail['error'];
-            }
-            throw new \moodle_exception('error:ollama', 'local_privateai', '', s($message));
-        }
-        return $response;
     }
 
     /**

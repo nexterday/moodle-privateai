@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace local_privateai\store;
 
+use local_privateai\source\document;
+
 /**
  * Contract for chunk storage backends.
  *
@@ -67,13 +69,13 @@ interface store_interface {
     public function replace_source(string $sourcetype, int $sourceid, array $chunks): void;
 
     /**
-     * Update the time stamp of an unchanged source so stale-entry cleanup keeps it.
+     * Update the time stamp of an unchanged source so stale-entry cleanup keeps it, and who may read it: that can change
+     * while the text stays the same.
      *
-     * @param string $sourcetype Source type.
-     * @param int $sourceid Source id.
+     * @param document $document Document.
      * @param int $time Time stamp.
      */
-    public function touch_source(string $sourcetype, int $sourceid, int $time): void;
+    public function touch_source(document $document, int $time): void;
 
     /**
      * Delete chunks matching all given conditions, in every generation.
@@ -136,6 +138,14 @@ interface store_interface {
      * @return \stdClass[]
      */
     public function get_user_chunks(int $userid): array;
+
+    /**
+     * People with chunks linked to them in a course, for privacy requests.
+     *
+     * @param int $courseid Course.
+     * @return int[] User ids.
+     */
+    public function get_linked_users(int $courseid): array;
 
     /**
      * Newest change of the indexed content of each course that has any.

@@ -80,7 +80,8 @@ class missing_submissions implements tool_interface {
             if ($filter !== '' && !str_contains(\core_text::strtolower($name), $filter)) {
                 continue;
             }
-            $assign = $DB->get_record('assign', ['id' => $cm->instance], 'id, duedate, teamsubmission');
+            $fields = 'id, duedate, teamsubmission, blindmarking, revealidentities';
+            $assign = $DB->get_record('assign', ['id' => $cm->instance], $fields);
             if ($pastdue && (empty($assign->duedate) || $assign->duedate > time())) {
                 continue;
             }
@@ -109,12 +110,15 @@ class missing_submissions implements tool_interface {
                 ['a' => $assign->id, 's' => 'submitted']
             );
             $missing = array_diff_key($students, array_flip($submitted));
-            $names = array_map(fn($u) => fullname($u), array_slice(array_values($missing), 0, self::MAX_NAMES));
+            // Who has not handed in tells who wrote the anonymous ones, and in a team somebody else may have handed in.
+            $anonymous = ($assign->blindmarking && !$assign->revealidentities) || $assign->teamsubmission;
+            $names = $anonymous ? [] : array_map(fn($u) => fullname($u), array_slice(array_values($missing), 0, self::MAX_NAMES));
             $result[] = [
                 'assignment' => $name,
                 'due' => $assign->duedate ? userdate((int)$assign->duedate, get_string('strftimedatetime', 'langconfig')) : '',
                 'students' => count($students),
-                'missing' => count($missing),
+                // A team hands in together, so counting people would be wrong.
+                'missing' => $assign->teamsubmission ? 'unknown (team submission)' : count($missing),
                 'missing_names' => $names,
                 'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $cm->id, 'action' => 'grading']))->out(false),
             ];
