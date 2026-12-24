@@ -23,6 +23,8 @@ A test release that fixes what the first real use of 3.0.0-beta1 showed. For the
   It now also finds a date in a sentence such as "It is due on 12 June".
 - The button of the assistant shows a speech bubble instead of a loudspeaker.
 - The tools that build the guides are up to date.
+- **All plugins in one step.** `privateai-install.php` in the release installs or updates all or some plugins from the command line, and there is a package list for
+  Composer, see [Install the plugins](docs/start/install.md). Added on the day of the release, the plugins themselves did not change.
 
 ## 3.0.0-beta1 (2026122412)
 

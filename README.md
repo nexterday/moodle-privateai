@@ -81,7 +81,7 @@ The full list with the details of each test: [Known limitations](docs/reference/
 You need a Moodle test site, a server that can run a language model, and somebody who can install Moodle plugins.
 
 1. Install [Ollama](https://ollama.com) on the Moodle server and start it.
-2. Copy the plugin folders into your Moodle directory, or upload the zip files of a release, and open **Site administration > Notifications**. On Moodle 5.1 and later, plugin folders are under `public/`.
+2. Install all plugins at once with the [install script](docs/start/install.md#install-all-plugins-at-once) or [Composer](docs/start/install.md#install-with-composer). By hand: copy the plugin folders into your Moodle directory, or upload the zip files of a release, and open **Site administration > Notifications**. On Moodle 5.1 and later, plugin folders are under `public/`.
 3. Open **Site administration > Plugins > Local plugins > Private AI > Setup assistant** and follow the steps.
 
 Requirements, other AI servers and uninstalling: [Install the plugins](docs/start/install.md). Updating: [UPGRADING.md](UPGRADING.md).

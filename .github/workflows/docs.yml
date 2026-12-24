@@ -8,7 +8,13 @@ on:
       - '*.md'
       - local/privateai/*.md
       - .github/workflows/docs.yml
+      - bin/composer-packages.php
   workflow_dispatch:
+  # A new release also changes the package list for Composer.
+  workflow_run:
+    workflows: [Release]
+    types: [completed]
+    branches: [main]
 
 permissions:
   contents: read
@@ -44,6 +50,15 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm run build
+
+      - name: Write the package list for Composer
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          for tag in $(gh release list --limit 20 --json tagName --jq '.[].tagName' | grep -E '^v([3-9]|[1-9][0-9])\.'); do
+            gh release download "$tag" --pattern '*.zip' --dir "releases/$tag"
+          done
+          php bin/composer-packages.php releases docs/.vitepress/dist/packages.json
 
       - name: Upload the site
         uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
