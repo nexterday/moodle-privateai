@@ -211,7 +211,10 @@ final class desk_test extends \advanced_testcase {
         ksort($found);
         $this->assertSame(['Report' => 'Grade or feedback', 'Room changed' => 'Announcement', 'Week 2' => 'Changed',
             'Week 3' => 'New'], array_diff_key($found, [$forum->name => 0]));
-        $this->assertStringNotContainsString('77', json_encode($data['news']));
+        // Ids in the addresses may contain any number.
+        foreach (['name', 'course', 'kind', 'when'] as $field) {
+            $this->assertStringNotContainsString('77', implode(' ', array_column($data['news'], $field)));
+        }
 
         set_user_preference(desk::NEWS, 0);
         $this->assertFalse(desk::export()['shownews']);

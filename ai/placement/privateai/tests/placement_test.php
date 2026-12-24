@@ -152,14 +152,16 @@ final class placement_test extends \advanced_testcase {
         manager::user_policy_accepted($userid, $context->id);
         $this->setUser($this->student);
 
-        $manager->set_action_state(gate::COMPONENT, 'summarise_text', 0);
+        // Moodle 6.0 wants the class, earlier versions its short name.
+        $action = $GLOBALS['CFG']->branch >= 600 ? \core_ai\aiactions\summarise_text::class : 'summarise_text';
+        $manager->set_action_state(gate::COMPONENT, $action, 0);
         set_config('practice', 0, gate::COMPONENT);
         $this->assertSame(['explain', 'flashcards'], gate::tools($context, $userid));
         foreach (['summary', 'practice', 'map'] as $tool) {
             $this->assertSame('error:notavailable', $this->study($tool)['exception']->errorcode, $tool);
         }
         $this->assertFalse($this->study('explain')['error']);
-        $manager->set_action_state(gate::COMPONENT, 'summarise_text', 1);
+        $manager->set_action_state(gate::COMPONENT, $action, 1);
         set_config('practice', 1, gate::COMPONENT);
 
         if (method_exists($manager, 'is_action_enabled_in_context')) {

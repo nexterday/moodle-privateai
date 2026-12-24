@@ -62,18 +62,23 @@
     cursor: pointer;
 }
 
-/* Launcher and panel. The launcher stays below the menus of Moodle (1000), so that it never covers an open one. */
+/* Launcher and panel. */
 .local-privateai-launcher {
     position: fixed;
     right: 1.25rem;
     bottom: 1.25rem;
-    z-index: 999;
+    z-index: 1030;
     display: flex;
     align-items: center;
     gap: 0.5rem;
     border-radius: 2rem;
     padding: 0.6rem 1rem;
     box-shadow: 0 0.5rem 1.5rem rgba(0, 0, 0, 0.18);
+}
+
+/* The launcher lies above the drawers of Moodle, but never above an open menu (1000). */
+body:has(.dropdown-menu.show) .local-privateai-launcher {
+    z-index: 999;
 }
 
 .local-privateai-launcher .icon {
