@@ -215,6 +215,10 @@ class ollama_client extends base {
             }
             $last = $chunk;
         }
+        if (empty($last['done'])) {
+            // The connection broke. Half a text must not pass for a whole one.
+            throw new server_exception('ollamaresponse', '/api/chat');
+        }
         $last['message'] = ['content' => $content, 'tool_calls' => $calls];
         return self::normalise($last);
     }

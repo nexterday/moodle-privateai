@@ -76,7 +76,7 @@ class openai_compatible extends base {
         $usage = [];
         $content = '';
         $calls = [];
-        $finish = 'stop';
+        $finish = '';
         $model = '';
         foreach (self::lines($response) as $line) {
             if (!str_starts_with($line, 'data:')) {
@@ -84,6 +84,7 @@ class openai_compatible extends base {
             }
             $payload = trim(substr($line, 5));
             if ($payload === '[DONE]') {
+                $finish = $finish ?: 'stop';
                 break;
             }
             $chunk = json_decode($payload, true);
@@ -108,6 +109,10 @@ class openai_compatible extends base {
                     . ($call['function']['arguments'] ?? '');
             }
             $finish = (string)($chunk['choices'][0]['finish_reason'] ?? $finish);
+        }
+        if ($finish === '') {
+            // The connection broke. Half a text must not pass for a whole one.
+            throw new server_exception('ollamaresponse', '/chat/completions');
         }
         return self::result(
             ['content' => $content, 'tool_calls' => array_values($calls)],

@@ -29,9 +29,11 @@ use local_privateai\local\media;
 use local_privateai\local\model_change;
 use local_privateai\local\ocr;
 use local_privateai\local\policy;
+use local_privateai\local\right_of_way;
 use local_privateai\local\schedule_guard;
 use local_privateai\local\scrubber;
 use local_privateai\local\tracer;
+use local_privateai\local\waiting_line;
 use local_privateai\local\web_page;
 use local_privateai\task\reindex_item;
 
@@ -400,7 +402,7 @@ final class api {
                 }
             }
             if (!is_callable($ontoken)) {
-                return $backend->chat($scrubbed, $chatoptions);
+                return (new right_of_way())->chat($backend, $scrubbed, $chatoptions);
             }
             // Placeholders are replaced by the real details before the caller sees a word.
             $write = $scrubber ? static fn(string $piece) => $scrubber->stream($piece, $ontoken) : $ontoken;
@@ -521,7 +523,8 @@ final class api {
         if ($backend->get_model('vision') === '') {
             throw new \moodle_exception('error:novision', 'local_privateai');
         }
-        $describe = fn($b, array $scrubbed): array => $b->chat($scrubbed, ['model' => $b->get_model('vision')] + $chatoptions);
+        $describe = fn($b, array $scrubbed): array
+            => (new right_of_way())->chat($b, $scrubbed, ['model' => $b->get_model('vision')] + $chatoptions);
         return self::call('vision', $options, $describe, $messages);
     }
 
@@ -860,6 +863,12 @@ final class api {
             $course = $context ? $context->get_course_context(false) : false;
             $backend = isset(media::PURPOSES[$purpose]) ? media::current($purpose)
                 : factory::for_purpose($purpose, $component, $course ? (int)$course->instanceid : 0);
+            $waits = false;
+            if ($purpose === 'chat' || $purpose === 'vision') {
+                // Programs behind the gateway have no user, and nobody knows whether a person waits for them.
+                $waits = $userid && waiting_line::enter($userid);
+                (new right_of_way())->wait();
+            }
             $start = microtime(true);
             $result = [];
             $success = false;
@@ -874,6 +883,9 @@ final class api {
                     $result = $trace->span('restore', fn(): array => self::restore($scrubber, $result));
                 }
             } finally {
+                if ($waits) {
+                    waiting_line::leave($userid);
+                }
                 clients::log(
                     $component,
                     $logpurpose,

@@ -9,6 +9,21 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## 3.0.0-beta2 (2026122413)
+
+A test release that fixes what the first real use of 3.0.0-beta1 showed. For the better questions and hints, update the
+[Private AI Engine](https://github.com/nexterday/privateai-engine) to 0.1.1 as well.
+
+- **People go before background work.** While somebody waits for an answer, background work such as writing questions or drafting feedback starts no new request to the
+  model, and gives up one that is running. Before, a learner could wait for minutes on a server with one model. New setting, on by default, see
+  [Night-Shift and background work](docs/admin/server/night-shift.md).
+- **Fewer wrong questions (engine 0.1.1).** The model answers its multiple choice and true or false questions without the key, and those it answers differently are taken
+  out. Questions that hold their own answer are refused, and true and false statements are mixed.
+- **Fewer false contradictions in the course check-up (engine 0.1.1).** Ranges and limits are understood, and two passages with the same values are no longer reported.
+  It now also finds a date in a sentence such as "It is due on 12 June".
+- The button of the assistant shows a speech bubble instead of a loudspeaker.
+- The tools that build the guides are up to date.
+
 ## 3.0.0-beta1 (2026122412)
 
 A test release with everything since 1.5.2. **Use it on a test site first, and back up the database:** Moodle cannot go back to an older version. The versions 2.0.0 to 2.6.1-beta1

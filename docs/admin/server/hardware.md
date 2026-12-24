@@ -34,7 +34,7 @@ Measured on 24 December 2026 with 2,000 tokens to read, about as much as a quest
 One run each, directly at the AI server and without Moodle. People had to wait for each other. A server without a GPU is much slower, and we have not measured one. It suits a trial with a small model, not a class that starts at the same time.
 
 - What counts is **how many people ask in the same minute**, not how many accounts you have. A class that starts an exercise together is the hardest case.
-- Heavy work such as writing questions or reading the index uses the same server. Move it to the [night](night-shift.md).
+- Heavy work such as writing questions or reading the index uses the same server. Most of it [lets people go first](night-shift.md). Move the rest to the night.
 - Mission Control shows typical and slowest response times and warns when answers are slow.
 
 The setup wizard offers four profiles. Each sets the chat, embedding and vision models and sensible

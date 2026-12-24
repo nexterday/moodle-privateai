@@ -51,7 +51,7 @@ function local_privateai_extend_navigation_course(navigation_node $parentnode, s
             navigation_node::TYPE_SETTING,
             null,
             'local_privateai_assistant',
-            new pix_icon('i/messagecontentaudio', '')
+            new pix_icon('t/message', '')
         );
     }
     if (has_capability('local/privateai:configure', $context)) {

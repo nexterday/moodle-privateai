@@ -17,18 +17,21 @@
 namespace local_privateai;
 
 use local_privateai\local\partial_answer;
+use local_privateai\local\right_of_way;
 use local_privateai\local\waiting_line;
 
 defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\local\waiting_line::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\local\right_of_way::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\external\waiting::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\external\stop_answer::class)]
 /**
  * People who wait for an answer, and people who stop waiting.
  *
  * @covers     \local_privateai\local\waiting_line
+ * @covers     \local_privateai\local\right_of_way
  * @covers     \local_privateai\external\waiting
  * @covers     \local_privateai\external\stop_answer
  * @package    local_privateai
@@ -85,6 +88,111 @@ final class waiting_line_test extends \advanced_testcase {
             $this->fail('The error was lost.');
         } catch (server_exception $e) {
             $this->assertFalse($place());
+        }
+    }
+
+    #[\Override]
+    protected function tearDown(): void {
+        right_of_way::set_background(null);
+        parent::tearDown();
+    }
+
+    /**
+     * Background work waits for people, gives up what it has started, and still comes to an end.
+     */
+    public function test_people_first(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        $mock->answer = 'One two three';
+        $backend = \local_privateai\backend\factory::for_purpose('chat');
+        $messages = [['role' => 'user', 'content' => 'Write.']];
+        $slept = 0;
+        $pause = function () use (&$slept): void {
+            $slept++;
+            if ($slept === 3) {
+                waiting_line::leave(5);
+            }
+        };
+        $this->assertTrue(waiting_line::enter(5));
+        $this->assertFalse(waiting_line::enter(5));
+
+        // A person never waits for others here.
+        (new right_of_way($pause))->wait();
+        $this->assertSame(0, $slept);
+
+        // The request is given up with the first word, and asked again once nobody waits.
+        right_of_way::set_background(true);
+        $this->assertSame('One two three', (new right_of_way($pause))->chat($backend, $messages, [])['content']);
+        $this->assertSame(3, $slept);
+        $this->assertCount(2, $mock->requests);
+        $this->assertTrue($mock->requests[1]['body']['stream']);
+        // A task leaves no mark, even when it works for a person.
+        $this->assertFalse(waiting_line::enter(7));
+        $this->assertFalse(waiting_line::is_anybody());
+
+        // Somebody always waits: the time is limited, and then the request goes through.
+        right_of_way::set_background(null);
+        waiting_line::enter(6);
+        right_of_way::set_background(true);
+        $slept = 10;
+        $mock->requests = [];
+        $this->assertSame('One two three', (new right_of_way($pause))->chat($backend, $messages, [])['content']);
+        $this->assertSame(10 + right_of_way::LONGEST_WAIT, $slept);
+        $this->assertCount(2, $mock->requests);
+        $this->assertFalse($mock->requests[1]['body']['stream']);
+
+        set_config('peoplefirst', 0, 'local_privateai');
+        (new right_of_way($pause))->wait();
+        $this->assertSame(10 + right_of_way::LONGEST_WAIT, $slept);
+    }
+
+    /**
+     * When the connection breaks, half a text does not pass for a whole one.
+     */
+    public function test_broken_stream(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        $half = json_encode(['message' => ['content' => 'Half'], 'done' => false]);
+        $piece = 'data: ' . json_encode(['choices' => [['delta' => ['content' => 'Half']]]]);
+        $servers = ['/api/chat' => [new \local_privateai\ollama_client('http://localhost:1', ['chat' => 'x']), $half],
+            '/chat/completions' => [new \local_privateai\backend\openai_compatible('http://localhost:1', ['chat' => 'x']), $piece]];
+        foreach ($servers as $path => [$backend, $body]) {
+            $mock->answers[$path] = new \GuzzleHttp\Psr7\Response(200, [], $body . "\n");
+            $text = '';
+            try {
+                $backend->chat_stream([['role' => 'user', 'content' => 'Write.']], function (string $part) use (&$text): void {
+                    $text .= $part;
+                });
+                $this->fail('Half a text was taken.');
+            } catch (server_exception $e) {
+                $this->assertSame('Half', $text);
+            }
+        }
+        $mock->answers['/chat/completions'] = new \GuzzleHttp\Psr7\Response(200, [], $piece . "\n\ndata: [DONE]\n");
+        $result = $servers['/chat/completions'][0]->chat_stream([['role' => 'user', 'content' => 'Write.']], fn() => null);
+        $this->assertSame(['Half', 'stop'], [$result['content'], $result['finishreason']]);
+    }
+
+    /**
+     * Somebody who uses another function than the assistant waits as well, and the mark goes when the answer is there.
+     */
+    public function test_other_functions(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        $user = $this->getDataGenerator()->create_user();
+        $this->setUser($user);
+        $seen = null;
+        api::chat([['role' => 'user', 'content' => 'Hello']], ['ontoken' => function () use (&$seen): void {
+            $seen ??= waiting_line::is_anybody();
+        }]);
+        $this->assertTrue($seen);
+        $this->assertFalse(waiting_line::is_anybody());
+        $mock->errors['/api/chat'] = 'Out of memory';
+        try {
+            api::chat([['role' => 'user', 'content' => 'Hello']]);
+            $this->fail('The error was lost.');
+        } catch (server_exception $e) {
+            $this->assertFalse(waiting_line::is_anybody());
         }
     }
 

@@ -282,6 +282,7 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
             new lang_string('nightshiftheading', $c),
             new lang_string('nightshiftheading_desc', $c)
         ));
+        $page->add(new \local_privateai\admin\setting_toggle('peoplefirst', 1));
         $page->add(new \local_privateai\admin\setting_toggle('nightshift', 0));
         $hours = [];
         for ($hour = 0; $hour < 24; $hour++) {

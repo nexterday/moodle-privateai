@@ -119,6 +119,7 @@ final class settings_catalogue {
         'default_useglobalknowledge' => ['teachers', self::LOW],
 
         'ratelimit' => ['operations', self::REVIEW],
+        'peoplefirst' => ['operations', self::LOW],
         'nightshift' => ['operations', self::LOW],
         'nightshiftstart' => ['operations', self::LOW],
         'nightshiftend' => ['operations', self::LOW],

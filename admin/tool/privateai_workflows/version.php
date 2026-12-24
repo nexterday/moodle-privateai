@@ -26,9 +26,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'tool_privateai_workflows';
-$plugin->version   = 2026122412;
+$plugin->version   = 2026122413;
 $plugin->requires  = 2024100700; // Moodle 4.5 LTS.
 $plugin->supported = [405, 503];
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '3.0.0-beta1';
+$plugin->release   = '3.0.0-beta2';
 $plugin->dependencies = ['local_privateai' => 2026122309];
