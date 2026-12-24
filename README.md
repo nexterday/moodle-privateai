@@ -11,7 +11,7 @@ This file is part of Moodle - https://moodle.org/
 
 Private AI explores how far openly available language models, run on an institution's own server, can support learning and teaching in Moodle. An assistant answers questions from the course material that a learner may see, and names its sources. Further plugins connect the models with Moodle's own AI tools, the text editor and texts in a course. By default, course material and questions stay in the local network.
 
-This is a personal, non-commercial hobby project. It is experimental, this release has not been tried with a real AI model, and it comes without any warranty.
+This is a personal, non-commercial hobby project. It is experimental, is tested with small language models on local hardware, and comes without any warranty.
 
 - **Moodle versions:** 4.5 LTS to 5.3
 - **Current release:** 1.5.2 (2026122203)
@@ -40,15 +40,24 @@ The idea is older than the code. It goes back to the Covid years, when teaching 
 
 On Moodle 5.1 and later, plugin folders are under `public/`. Only `local_privateai` is required.
 
+## Testing
+
+Private AI is tested in two ways:
+
+- **With real language models.** I run it with `qwen2.5:3b`, `qwen2.5:7b`, the image model `qwen2.5vl:7b` and the search model `nomic-embed-text` on one computer, with invented course material. I read the results, compare them with the material and change the instructions for the models where they fall short. The recorded runs were made with the development version that follows 1.5.2.
+- **With automated tests.** PHPUnit and Behat check access rights, settings and every page on Moodle 4.5 to 5.3. They use a stand-in for the AI server, so that each run gives the same result.
+
+Larger models, ordinary server hardware, many users at once and real courses are the next steps. Results from other sites are very welcome.
+
 ## Limitations
 
-- **This release has not been tried with a real AI model.** The automated tests (PHPUnit and Behat) use a stand-in for the AI server. There are no measured figures for the quality of answers, speed or the number of users.
+- Tests with real models used small models and invented material. Speed on ordinary servers and the possible number of users have not been measured.
 - Language models make mistakes that look convincing. Do not use their output for grades, exams or decisions about people without checking it yourself.
 - Answer quality depends on the model. Small models that run without a graphics card are expected to be weaker, above all at long reasoning.
 - The privacy filter misses some details, for example first names on their own and anything in pictures.
 - Scanned PDFs without a text layer need a text recognition connection (a Tesseract worker or a vision model) before they are indexed.
 - Model tests compare the words of an answer with the course material. They do not understand meaning, so read some answers yourself.
-- Try real models, text recognition workers and pgvector on a test site before you rely on them.
+- Text recognition workers and pgvector have not been tested outside the automated tests. Try them, and the model you choose, on a test site first.
 
 ## Installation
 
