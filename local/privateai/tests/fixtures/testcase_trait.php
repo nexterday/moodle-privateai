@@ -60,4 +60,18 @@ trait testcase_trait {
         $student = $gen->create_and_enrol($course, 'student', ['firstname' => 'James', 'lastname' => 'Carter']);
         return [$course, get_fast_modinfo($course)->get_cm($page->cmid), $teacher, $student];
     }
+
+    /**
+     * Insert an attempt in progress without running the question engine.
+     *
+     * @param int $quizid Quiz.
+     * @param int $userid User.
+     */
+    protected function insert_open_attempt(int $quizid, int $userid): void {
+        global $DB;
+        $DB->insert_record('quiz_attempts', (object)['quiz' => $quizid, 'userid' => $userid, 'attempt' => 1,
+            'uniqueid' => random_int(100000, 999999), 'layout' => '', 'currentpage' => 0, 'preview' => 0,
+            'state' => 'inprogress', 'timestart' => time() - 60, 'timefinish' => 0, 'timemodified' => time(),
+            'timemodifiedoffline' => 0, 'timecheckstate' => null, 'sumgrades' => null]);
+    }
 }

@@ -58,22 +58,46 @@ class my_grades implements tool_interface {
         $items = [];
         foreach (context_collector::resolve_scope($userid, $courseid) as $id) {
             $context = \context_course::instance($id);
-            if (!has_capability('moodle/grade:view', $context, $userid)) {
+            $course = get_course($id);
+            if (!$course->showgrades || !has_capability('moodle/grade:view', $context, $userid)) {
                 continue;
             }
             $grade = grade_get_course_grade($userid, $id);
             if (!$grade || $grade->grade === null) {
                 continue;
             }
-            if (!empty($grade->hidden) && !has_capability('moodle/grade:viewhidden', $context, $userid)) {
+            // A total with a hidden part would give that part away.
+            if (
+                (!empty($grade->hidden) || self::has_hidden_part($id, $userid))
+                    && !has_capability('moodle/grade:viewhidden', $context, $userid)
+            ) {
                 continue;
             }
             $items[] = [
-                'course' => format_string(get_course($id)->fullname, true, ['context' => $context]),
+                'course' => format_string($course->fullname, true, ['context' => $context]),
                 'grade' => (string)$grade->str_grade,
                 'url' => (new \moodle_url('/grade/report/user/index.php', ['id' => $id]))->out(false),
             ];
         }
         return ['count' => count($items), 'grades' => $items];
+    }
+
+    /**
+     * Whether a learner has a grade in a course that is hidden from them.
+     *
+     * @param int $courseid Course.
+     * @param int $userid Learner.
+     * @return bool
+     */
+    public static function has_hidden_part(int $courseid, int $userid): bool {
+        global $DB;
+        return $DB->record_exists_sql(
+            "SELECT 1
+               FROM {grade_grades} gg
+               JOIN {grade_items} gi ON gi.id = gg.itemid
+              WHERE gi.courseid = :courseid AND gg.userid = :userid AND gg.finalgrade IS NOT NULL
+                    AND (gi.hidden = 1 OR gi.hidden > :now1 OR gg.hidden = 1 OR gg.hidden > :now2)",
+            ['courseid' => $courseid, 'userid' => $userid, 'now1' => time(), 'now2' => time()]
+        );
     }
 }

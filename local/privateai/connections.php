@@ -91,7 +91,15 @@ if ($action === 'edit') {
             // The index in use belongs to the old search model until a new index is ready.
             $connection->config['embedmodel'] = $existing->config['embedmodel'] ?? '';
         }
+        $forgets = $existing && connections::moves($existing, $connection->config) && array_filter(
+            [...connections::SECRETS, 'headers'],
+            fn($key) => ($existing->config[$key] ?? '') !== ''
+                && in_array($connection->config[$key] ?? '', $key === 'headers' ? [$existing->config[$key]] : [''], true)
+        );
         $newid = connections::save($connection);
+        if ($forgets) {
+            \core\notification::warning(get_string('conn:keyremoved', $c));
+        }
         if ($kind === 'backend') {
             foreach (['chat', 'vision'] as $purpose) {
                 $current = (int)get_config($c, 'route_' . $purpose);

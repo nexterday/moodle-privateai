@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace local_privateai;
 
+use local_privateai\local\context_settings;
+use local_privateai\local\release;
 use local_privateai\local\scrubber;
 use local_privateai\local\tracer;
 use local_privateai\store\store_interface;
@@ -101,7 +103,9 @@ class context_collector {
             require_capability('local/privateai:use', $context, $userid);
             return [$courseid];
         }
-        return self::get_accessible_course_ids($userid);
+        // A course that switched the assistant off, or is outside its time window, is no part of "all my courses".
+        return array_values(array_filter(self::get_accessible_course_ids($userid), static fn(int $id): bool
+            => context_settings::is_available(\context_course::instance($id), 'chat')));
     }
 
     /**
@@ -159,7 +163,6 @@ class context_collector {
     public function filter_visible(array $chunks, int $userid): array {
         $result = [];
         $modinfos = [];
-        $readprivate = [];
         foreach ($chunks as $chunk) {
             $courseid = (int)$chunk->courseid;
             try {
@@ -173,22 +176,15 @@ class context_collector {
             if (!$context) {
                 continue;
             }
-            if ((int)$chunk->isprivate === 1) {
-                if ((int)$chunk->userid > 0 && (int)$chunk->userid !== $userid) {
-                    $readprivate[$courseid] ??= has_capability('local/privateai:readprivate', $context, $userid);
-                    if (!$readprivate[$courseid]) {
-                        continue;
-                    }
-                } else if ((int)$chunk->userid === 0) {
-                    $readprivate[$courseid] ??= has_capability('local/privateai:readprivate', $context, $userid);
-                    if (!$readprivate[$courseid]) {
-                        continue;
-                    }
-                }
+            if ((int)$chunk->isprivate === 1 && !self::may_read_private($chunk, $context, $userid)) {
+                continue;
             }
             if ((int)$chunk->cmid > 0) {
                 $cm = $modinfo->get_cms()[(int)$chunk->cmid] ?? null;
-                if (!$cm || !$cm->uservisible) {
+                if (!$cm || !$cm->uservisible || !context_settings::is_available($cm->context)) {
+                    continue;
+                }
+                if (!release::is_open($chunk, $cm, $userid)) {
                     continue;
                 }
                 if (
@@ -203,5 +199,51 @@ class context_collector {
             $result[] = $chunk;
         }
         return $result;
+    }
+
+    /**
+     * Whether a person may read a passage that is not for everybody in the course.
+     *
+     * @param \stdClass $chunk Chunk.
+     * @param \context_course $context Course.
+     * @param int $userid User.
+     * @return bool
+     */
+    private static function may_read_private(\stdClass $chunk, \context_course $context, int $userid): bool {
+        $owner = (int)$chunk->userid;
+        if ($owner === $userid) {
+            return $chunk->sourcetype !== 'grades' || self::may_read_own_grades($context, $userid);
+        }
+        if (!has_capability('local/privateai:readprivate', $context, $userid)) {
+            return false;
+        }
+        if ($chunk->sourcetype !== 'grades') {
+            return true;
+        }
+        $course = get_course((int)$context->instanceid);
+        if (!has_capability('moodle/grade:viewall', $context, $userid)) {
+            return false;
+        }
+        return groups_get_course_groupmode($course) != SEPARATEGROUPS
+            || has_capability('moodle/site:accessallgroups', $context, $userid)
+            || array_intersect_key(
+                groups_get_all_groups($course->id, $userid, 0, 'g.id', false, true),
+                groups_get_all_groups($course->id, $owner, 0, 'g.id', false, true)
+            );
+    }
+
+    /**
+     * Whether learners may read the summary of their own grades now. A grade can be hidden after the summary was written.
+     *
+     * @param \context_course $context Course.
+     * @param int $userid Learner.
+     * @return bool
+     */
+    private static function may_read_own_grades(\context_course $context, int $userid): bool {
+        $courseid = (int)$context->instanceid;
+        return get_course($courseid)->showgrades
+            && has_capability('moodle/grade:view', $context, $userid)
+            && (has_capability('moodle/grade:viewhidden', $context, $userid)
+                || !tool\my_grades::has_hidden_part($courseid, $userid));
     }
 }

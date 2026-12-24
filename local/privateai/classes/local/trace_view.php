@@ -29,7 +29,7 @@ namespace local_privateai\local;
 final class trace_view {
     /** @var string[] Purposes with their own name; anything else is shown as stored. */
     public const PURPOSES = ['chat', 'embed', 'evaluate', 'flashcards', 'practice', 'questions', 'replay', 'search', 'structured',
-        'summary', 'vision'];
+        'summary', 'text', 'vision'];
 
     /**
      * Context for the local_privateai/xray_timeline template and the web services.

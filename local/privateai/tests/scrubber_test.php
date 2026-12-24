@@ -94,6 +94,32 @@ final class scrubber_test extends \advanced_testcase {
     }
 
     /**
+     * Names and phone numbers as they are written in Europe.
+     */
+    public function test_european_details(): void {
+        $people = [['Siobhán', "O'Connor"], ['Jan', 'van der Berg'], ['María José', 'García López'], ['Łukasz', 'Wójcik'],
+            ['Jörg', 'Strauß'], ['Anne-Laure', 'Dupont-Müller'], ['Ελένη', 'Παπαδοπούλου'], ['Åsa', 'Öberg']];
+        $scrubber = new scrubber([], $people);
+        foreach ($people as [$first, $last]) {
+            $text = "Hat $first $last abgegeben? $last fehlt.";
+            $this->assertMatchesRegularExpression(
+                '/^Hat \[PERSON_\d+\] abgegeben\? \[PERSON_\d+\] fehlt\.$/',
+                $scrubber->scrub($text)
+            );
+            $this->assertSame($text, $scrubber->restore($scrubber->scrub($text)));
+        }
+        $phones = ['030/1234567', '0171-2345678', '+49 (0)30 1234567', '01 23 45 67 89', '01.23.45.67.89', '+33 1 23 45 67 89',
+            '044 123 45 67', '+41 44 123 45 67', '06-12345678', '612 345 678', '+48 123 456 789', '+39 06 1234 5678'];
+        foreach ($phones as $phone) {
+            $this->assertSame('Tel. [PHONE_1], danke.', (new scrubber())->scrub("Tel. $phone, danke."), $phone);
+        }
+        $ids = ['756.1234.5678.97' => '756.9217.0769.85', 'M12345678' => 'M87654321', '12-345-678' => '87-654-321'];
+        foreach ($ids as $example => $id) {
+            $this->assertSame('Nr. [ID_1].', (new scrubber([(string)$example]))->scrub("Nr. $id."), $id);
+        }
+    }
+
+    /**
      * A streamed placeholder split across pieces is put back as a whole.
      */
     public function test_stream(): void {

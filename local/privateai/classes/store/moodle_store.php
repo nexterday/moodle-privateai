@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace local_privateai\store;
 
 use local_privateai\config;
+use local_privateai\source\document;
 
 /**
  * Portable store in the Moodle database. Works on every database Moodle supports.
@@ -117,9 +118,18 @@ class moodle_store implements store_interface {
     }
 
     #[\Override]
-    public function touch_source(string $sourcetype, int $sourceid, int $time): void {
+    public function touch_source(document $document, int $time): void {
         global $DB;
-        $DB->set_field(self::TABLE, 'timemodified', $time, $this->source($sourcetype, $sourceid));
+        $source = $this->source($document->sourcetype, $document->sourceid);
+        $access = ['cmid' => $document->cmid, 'userid' => $document->userid, 'groupid' => $document->groupid,
+            'isprivate' => $document->isprivate ? 1 : 0];
+        $first = $DB->get_record(self::TABLE, $source, 'id, ' . implode(', ', array_keys($access)), IGNORE_MULTIPLE);
+        foreach ($access as $field => $value) {
+            if ($first && (int)$first->$field !== $value) {
+                $DB->set_field(self::TABLE, $field, $value, $source);
+            }
+        }
+        $DB->set_field(self::TABLE, 'timemodified', $time, $source);
     }
 
     #[\Override]
@@ -300,6 +310,17 @@ class moodle_store implements store_interface {
                  WHERE generation = ? AND sourcetype = ? AND sourceid ' . $insql;
         $ids = $DB->get_fieldset_sql($sql, array_merge([$this->generation, $sourcetype], $params));
         return array_map('intval', $ids);
+    }
+
+    #[\Override]
+    public function get_linked_users(int $courseid): array {
+        global $DB;
+        return array_map('intval', $DB->get_fieldset_select(
+            self::TABLE,
+            'DISTINCT userid',
+            'courseid = :courseid AND userid > 0',
+            ['courseid' => $courseid]
+        ));
     }
 
     #[\Override]

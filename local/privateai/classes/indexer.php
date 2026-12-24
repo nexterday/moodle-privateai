@@ -309,7 +309,7 @@ class indexer {
             . ($input === $document->label . "\n" . $t ? '' : "\n" . $input)), $texts, $inputs);
 
         if ($hashes === $this->store->get_source_hashes($document->sourcetype, $document->sourceid)) {
-            $this->store->touch_source($document->sourcetype, $document->sourceid, $time);
+            $this->store->touch_source($document, $time);
             $this->stats['unchanged']++;
             return false;
         }

@@ -110,7 +110,8 @@ final class scrubber {
                 $full[\core_text::strtolower($first . ' ' . $last)] = preg_replace('/\s+/u', '\s+', preg_quote($first . ' '
                     . $last, '/'));
             }
-            if (\core_text::strlen($last) >= self::MIN_FAMILY_NAME && preg_match('/^\p{Lu}/u', $last)) {
+            // One capital letter is enough, as in "van der Berg". Without any, the name could be an ordinary word.
+            if (\core_text::strlen($last) >= self::MIN_FAMILY_NAME && preg_match('/(?<!\p{L})\p{Lu}/u', $last)) {
                 $family[$last] = preg_quote($last, '/');
             }
         }

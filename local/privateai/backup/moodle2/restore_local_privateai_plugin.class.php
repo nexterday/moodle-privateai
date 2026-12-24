@@ -84,6 +84,18 @@ class restore_local_privateai_plugin extends restore_local_plugin {
         if (!is_array($settings)) {
             return;
         }
+        // An existing course keeps its settings unless the person may change them. A copied activity keeps what it had.
+        $context = \context::instance_by_id($contextid);
+        if (
+            $context->contextlevel == CONTEXT_COURSE && $this->task->get_target() != backup::TARGET_NEW_COURSE
+                && !has_capability('local/privateai:configure', $context, $this->task->get_userid())
+        ) {
+            return;
+        }
+        $settings = \local_privateai\local\context_settings::from_backup($context, $settings);
+        if (!$settings) {
+            return;
+        }
         if ($existing) {
             $current = json_decode((string)$existing->settings, true) ?: [];
             $DB->update_record('local_privateai_ctxcfg', (object)['id' => $existing->id,

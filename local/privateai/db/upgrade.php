@@ -199,5 +199,24 @@ function xmldb_local_privateai_upgrade($oldversion): bool {
         upgrade_plugin_savepoint(true, 2026122201, 'local', 'privateai');
     }
 
+    if ($oldversion < 2026122203) {
+        // Stored passages can hold more than learners may read: summaries of restricted sections, course totals with a hidden
+        // part and instructions that appear when an assignment starts. The next index run writes them again without that.
+        $DB->delete_records_list('local_privateai_chunks', 'sourcetype', ['course', 'grades']);
+        if ($dbman->table_exists('assign')) {
+            $DB->delete_records_select(
+                'local_privateai_chunks',
+                "sourcetype = :type AND cmid IN (SELECT cm.id
+                                                   FROM {course_modules} cm
+                                                   JOIN {modules} m ON m.id = cm.module AND m.name = :module
+                                                   JOIN {assign} a ON a.id = cm.instance
+                                                  WHERE a.timelimit > 0)",
+                ['type' => 'assign', 'module' => 'assign']
+            );
+        }
+
+        upgrade_plugin_savepoint(true, 2026122203, 'local', 'privateai');
+    }
+
     return true;
 }

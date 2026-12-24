@@ -118,6 +118,7 @@ class provider implements
 
     #[\Override]
     public static function get_contexts_for_userid(int $userid): contextlist {
+        global $DB;
         $list = new contextlist();
         $params = ['u1' => $userid, 'u2' => $userid, 'u3' => $userid, 'u4' => $userid, 'u5' => $userid, 'u6' => $userid,
             'u7' => $userid, 'u8' => $userid, 'system' => CONTEXT_SYSTEM,
@@ -134,6 +135,21 @@ class provider implements
         $list->add_from_sql("SELECT ctx.id FROM {context} ctx
             JOIN {local_privateai_chunks} c ON c.courseid = ctx.instanceid AND ctx.contextlevel = :course2
             WHERE c.userid = :u5", $params);
+        // The index can be in a database of its own, where a join is not possible.
+        $courseids = array_unique(array_column(db_manager::get_store()->get_user_chunks($userid), 'courseid'));
+        if ($courseids) {
+            [$insql, $inparams] = $DB->get_in_or_equal($courseids, SQL_PARAMS_NAMED);
+            $list->add_from_sql(
+                "SELECT id FROM {context} WHERE contextlevel = :level AND instanceid $insql",
+                $inparams + ['level' => CONTEXT_COURSE]
+            );
+        }
+        foreach (['local_privateai_usage', 'local_privateai_traces'] as $table) {
+            // Requests outside every page are kept with the person.
+            $list->add_from_sql("SELECT id FROM {context} WHERE contextlevel = :level AND instanceid = :instanceid
+                AND EXISTS (SELECT 1 FROM {{$table}} WHERE userid = :userid AND contextid = 0)", ['level' => CONTEXT_USER,
+                'instanceid' => $userid, 'userid' => $userid]);
+        }
         $list->add_from_sql('SELECT contextid FROM {local_privateai_ctxcfg} WHERE usermodified = :u6', $params);
         $list->add_from_sql('SELECT ctx.id FROM {context} ctx
             JOIN {local_privateai_modelops} o ON o.userid = :u8
@@ -157,6 +173,7 @@ class provider implements
                 'SELECT userid FROM {local_privateai_chunks} WHERE courseid = :courseid AND userid > 0',
                 $params
             );
+            $userlist->add_users(db_manager::get_store()->get_linked_users((int)$context->instanceid));
             foreach (self::EVALUATION as $table => $field) {
                 $userlist->add_from_sql($field, "SELECT $field FROM {{$table}} WHERE courseid = :courseid AND $field > 0", $params);
             }
@@ -167,6 +184,10 @@ class provider implements
                 WHERE userid = :userid AND (courseid = 0 OR courseid = :site)',
                 ['userid' => $context->instanceid, 'site' => (int)SITEID]
             );
+            foreach (['local_privateai_usage', 'local_privateai_traces'] as $table) {
+                $userlist->add_from_sql('userid', "SELECT userid FROM {{$table}} WHERE userid = :userid AND contextid = 0", [
+                    'userid' => $context->instanceid]);
+            }
         } else if ($context->contextlevel == CONTEXT_SYSTEM) {
             $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_modelops} WHERE userid > 0', []);
         }
@@ -218,7 +239,9 @@ class provider implements
                             $subcontext,
                             [get_string('privacy:index', 'local_privateai')]
                         ), (object)['chunks' => array_map(fn($c) => [
-                                'source' => $c->sourcelabel, 'text' => $c->chunktext], array_values($chunks))]);
+                                'source' => $c->sourcelabel,
+                                // A discussion holds the posts of other people too.
+                                'text' => $c->sourcetype === 'forum_discussion' ? '' : $c->chunktext], array_values($chunks))]);
                     }
                 }
             }
@@ -234,9 +257,11 @@ class provider implements
                     )]
                 );
             }
-            $usage = $DB->get_records(
+            [$where, $params] = self::requests_in($context, $userid);
+            $usage = $DB->get_records_select(
                 'local_privateai_usage',
-                ['userid' => $userid, 'contextid' => $context->id],
+                $where,
+                $params,
                 'id',
                 'id, component, purpose, model, timecreated'
             );
@@ -320,7 +345,8 @@ class provider implements
      */
     private static function export_traces(\context $context, int $userid, array $subcontext): void {
         global $DB;
-        $traces = $DB->get_records('local_privateai_traces', ['userid' => $userid, 'contextid' => $context->id], 'id');
+        [$where, $params] = self::requests_in($context, $userid);
+        $traces = $DB->get_records_select('local_privateai_traces', $where, $params, 'id');
         if (!$traces) {
             return;
         }
@@ -333,6 +359,19 @@ class provider implements
                 array_values($traces)
             )]
         );
+    }
+
+    /**
+     * Requests of a person that belong to a context. Those outside every page belong to the context of the person.
+     *
+     * @param \context $context Context.
+     * @param int $userid User id.
+     * @return array [SQL condition, parameters]
+     */
+    private static function requests_in(\context $context, int $userid): array {
+        $own = $context->contextlevel == CONTEXT_USER && (int)$context->instanceid === $userid;
+        return ['userid = :userid AND contextid IN (:contextid, :none)', ['userid' => $userid, 'contextid' => $context->id,
+            'none' => $own ? 0 : $context->id]];
     }
 
     /**
@@ -368,6 +407,9 @@ class provider implements
                 'userid = :u AND (courseid = 0 OR courseid = :s)',
                 ['u' => $context->instanceid, 's' => (int)SITEID]
             );
+            [$where, $params] = self::requests_in($context, (int)$context->instanceid);
+            $DB->delete_records_select('local_privateai_usage', $where, $params);
+            $DB->delete_records_select('local_privateai_traces', $where, $params);
         } else if ($context->contextlevel == CONTEXT_SYSTEM) {
             $DB->set_field_select('local_privateai_modelops', 'userid', 0, 'userid > 0');
         }
@@ -419,8 +461,9 @@ class provider implements
             $DB->set_field('local_privateai_modelops', 'userid', 0, ['userid' => $userid]);
         }
         $DB->delete_records('local_privateai_jobs', ['userid' => $userid, 'contextid' => $context->id]);
-        $DB->delete_records('local_privateai_usage', ['userid' => $userid, 'contextid' => $context->id]);
-        $DB->delete_records('local_privateai_traces', ['userid' => $userid, 'contextid' => $context->id]);
+        [$where, $params] = self::requests_in($context, $userid);
+        $DB->delete_records_select('local_privateai_usage', $where, $params);
+        $DB->delete_records_select('local_privateai_traces', $where, $params);
         $DB->set_field('local_privateai_ctxcfg', 'usermodified', 0, ['contextid' => $context->id, 'usermodified' => $userid]);
     }
 

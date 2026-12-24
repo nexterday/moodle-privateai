@@ -25,7 +25,7 @@ use local_privateai\config;
  *
  * No names or user ids leave this class. Terms and question texts are only shown when at least
  * {@see self::MIN_LEARNERS} different learners used the assistant in the period, so a single learner cannot be
- * recognised from the list.
+ * recognised from the list. In a course with separate groups, teachers only see figures of learners in their own groups.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -59,14 +59,20 @@ final class insights {
     public static function for_course(int $courseid, int $days): array {
         global $DB;
         $since = time() - $days * DAYSECS;
-        $params = ['courseid' => $courseid, 'since' => $since, 'role' => 'user'];
-        $base = 'courseid = :courseid AND timecreated >= :since AND role = :role';
+        [$own, $ownparams] = self::own_learners($courseid);
+        $params = ['courseid' => $courseid, 'since' => $since, 'role' => 'user'] + $ownparams;
+        $base = 'courseid = :courseid AND timecreated >= :since AND role = :role' . $own;
 
         $questions = $DB->count_records_select(self::TABLE, $base, $params);
         $learners = (int)$DB->count_records_sql(
             'SELECT COUNT(DISTINCT userid) FROM {local_privateai_messages} WHERE ' . $base,
             $params
         );
+        if ($learners < self::MIN_LEARNERS) {
+            // Even the days and the kinds of questions could tell what one of them did.
+            return ['questions' => 0, 'learners' => 0, 'modes' => [], 'perday' => [], 'unsourced' => 0, 'details' => false,
+                'terms' => [], 'gaps' => [], 'usage' => []];
+        }
 
         $modes = [];
         $rs = $DB->get_recordset_sql('SELECT mode, COUNT(1) AS n FROM {local_privateai_messages} WHERE ' . $base
@@ -94,26 +100,17 @@ final class insights {
         $unsourced = (int)$DB->count_records_select(
             self::TABLE,
             "courseid = :courseid AND timecreated >= :since AND role = :role AND (sources IS NULL OR "
-            . $DB->sql_compare_text('sources', 10) . " = :empty)",
-            ['courseid' => $courseid, 'since' => $since, 'role' => 'assistant', 'empty' => '[]']
+            . $DB->sql_compare_text('sources', 10) . " = :empty)" . $own,
+            ['courseid' => $courseid, 'since' => $since, 'role' => 'assistant', 'empty' => '[]'] + $ownparams
         );
-
-        $details = $learners >= self::MIN_LEARNERS;
-        $terms = [];
-        $gaps = [];
-        if ($details) {
-            $terms = self::top_terms($courseid, $since);
-            if (config::get('insightsquestiontext', 1)) {
-                $gaps = self::unanswered($courseid, $since);
-            }
-        }
+        $gaps = config::get('insightsquestiontext', 1) ? self::unanswered($courseid, $since) : [];
 
         $usage = [];
         $context = \context_course::instance($courseid);
         $rs = $DB->get_recordset_sql('SELECT purpose, COUNT(1) AS n, AVG(durationms) AS ms
                                         FROM {local_privateai_usage}
-                                       WHERE contextid = :ctx AND timecreated >= :since
-                                    GROUP BY purpose', ['ctx' => $context->id, 'since' => $since]);
+                                       WHERE contextid = :ctx AND timecreated >= :since' . $own . '
+                                    GROUP BY purpose', ['ctx' => $context->id, 'since' => $since] + $ownparams);
         foreach ($rs as $row) {
             $usage[(string)$row->purpose] = ['calls' => (int)$row->n, 'ms' => (int)round((float)$row->ms)];
         }
@@ -125,8 +122,8 @@ final class insights {
             'modes' => $modes,
             'perday' => $perday,
             'unsourced' => $unsourced,
-            'details' => $details,
-            'terms' => $terms,
+            'details' => true,
+            'terms' => self::top_terms($courseid, $since),
             'gaps' => $gaps,
             'usage' => $usage,
         ];
@@ -141,11 +138,12 @@ final class insights {
      */
     public static function top_terms(int $courseid, int $since): array {
         global $DB;
+        [$own, $ownparams] = self::own_learners($courseid);
         $byterm = [];
         $rs = $DB->get_recordset_select(
             self::TABLE,
-            'courseid = :courseid AND timecreated >= :since AND role = :role',
-            ['courseid' => $courseid, 'since' => $since, 'role' => 'user'],
+            'courseid = :courseid AND timecreated >= :since AND role = :role' . $own,
+            ['courseid' => $courseid, 'since' => $since, 'role' => 'user'] + $ownparams,
             'timecreated DESC',
             'id, userid, content',
             0,
@@ -195,11 +193,12 @@ final class insights {
      */
     public static function unanswered(int $courseid, int $since): array {
         global $DB;
+        [$own, $ownparams] = self::own_learners($courseid);
         $answers = $DB->get_records_select(
             self::TABLE,
             "courseid = :courseid AND timecreated >= :since AND role = :role AND (sources IS NULL OR "
-            . $DB->sql_compare_text('sources', 10) . " = :empty)",
-            ['courseid' => $courseid, 'since' => $since, 'role' => 'assistant', 'empty' => '[]'],
+            . $DB->sql_compare_text('sources', 10) . " = :empty)" . $own,
+            ['courseid' => $courseid, 'since' => $since, 'role' => 'assistant', 'empty' => '[]'] + $ownparams,
             'timecreated DESC',
             'id, userid, timecreated',
             0,
@@ -226,5 +225,25 @@ final class insights {
             }
         }
         return array_values($questions);
+    }
+
+    /**
+     * Limit a query to the learners the current user may see. A teacher without a group sees nobody in separate groups.
+     *
+     * @param int $courseid Course.
+     * @return array [SQL that starts with AND or is empty, parameters]
+     */
+    private static function own_learners(int $courseid): array {
+        global $DB, $USER;
+        $context = \context_course::instance($courseid);
+        if (
+            groups_get_course_groupmode(get_course($courseid)) != SEPARATEGROUPS
+                || has_capability('moodle/site:accessallgroups', $context)
+        ) {
+            return ['', []];
+        }
+        $groups = array_keys(groups_get_all_groups($courseid, (int)$USER->id, 0, 'g.id', false, true));
+        [$insql, $params] = $DB->get_in_or_equal($groups, SQL_PARAMS_NAMED, 'owngroup', true, 0);
+        return [" AND userid IN (SELECT gm.userid FROM {groups_members} gm WHERE gm.groupid $insql)", $params];
     }
 }
