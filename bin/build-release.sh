@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # This file is part of Moodle - https://moodle.org/
 #
-# Builds one installable zip per plugin of the Private AI suite, and one zip with the whole suite.
+# Builds one installable zip per plugin of the Private AI suite, one zip with the whole suite, and the install script for that zip.
 # Each plugin zip has the plugin folder at its top, as the Moodle plugin installer expects. The suite zip
 # mirrors the Moodle code tree, ready to unpack into a Moodle checkout (into public/ on Moodle 5.1 and later).
 #
@@ -48,6 +48,16 @@ plugins=(
     "local_paperexams local/paperexams"
     "mod_aisimulator mod/aisimulator"
 )
+
+# A new, moved or renamed plugin has to be changed in the list above. The install script and the package list for Composer read
+# the zips, so they follow by themselves.
+listed="$(printf '%s\n' "${plugins[@]}" | cut -d' ' -f2 | sort)"
+found="$(cd "$root" && git ls-files '*version.php' | xargs -n 1 dirname | sort)"
+if [ "$listed" != "$found" ]; then
+    echo "The list of plugins in bin/build-release.sh does not match the repository:" >&2
+    diff <(echo "$listed") <(echo "$found") >&2 || true
+    exit 1
+fi
 
 # The engine has to be public before the plugins that link to it.
 engine="$(grep -Eo 'https://github\.com/[^/"]+/privateai-engine' "$root/local/privateai/lang/en/local_privateai.php" | head -n 1 || true)"
@@ -108,3 +118,10 @@ for page in README.md CHANGELOG.md UPGRADING.md; do
 done
 (cd "$work/suite" && zip -qr -X "$zipfile" .)
 echo "Built $(basename "$zipfile")"
+
+# The install script knows its release and the checksum of the suite zip.
+checksum="$(php -r 'echo hash_file("sha256", $argv[1]);' "$zipfile")"
+[ "${#checksum}" = 64 ] || { echo "No checksum for $(basename "$zipfile")." >&2; exit 1; }
+sed -e "s/'@RELEASE@'/'$release'/" -e "s/'@ZIP@'/'$(basename "$zipfile")'/" -e "s/'@SHA256@'/'$checksum'/" \
+    "$root/bin/install.php" > "$out/privateai-install.php"
+echo "Built privateai-install.php"

@@ -14,7 +14,7 @@ For administrators. Changes to the programming interface are in
 
 1. Back up the database.
 2. Replace the folders of **all** installed Private AI plugins. They share one version number, and Moodle stops the
-   update if one of them needs a newer hub.
+   update if one of them needs a newer hub. The [install script](docs/start/install.md#install-all-plugins-at-once) of the new release does steps 2 and 3.
 3. Open **Site administration > Notifications**, or run `admin/cli/upgrade.php`.
 4. Open **Private AI > Mission Control** and look at the health checks and the next recommended action.
 
