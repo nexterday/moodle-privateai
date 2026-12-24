@@ -21,6 +21,8 @@ This file is part of Moodle - https://moodle.org/
 > Ideas, feature requests and suggestions for improvement are always welcome.
 >
 > **Professional testers are always welcome too,** especially from universities in the DACH region (Germany, Austria and Switzerland). If you test software or run Moodle professionally, please put Private AI through a serious test and [tell me what you find](https://github.com/nexterday/moodle-privateai/issues).
+>
+> *No sales team, no price list, just open models and a stubborn idea. Let's see if a hobby can give the big commercial tools a run for their money.*
 
 Private AI explores how far openly available language models, run on an institution's own server, can support learning and teaching in Moodle. An assistant answers questions from the course material that a learner may see, and names its sources. Further plugins connect the models with Moodle's own AI tools, the text editor and texts in a course. By default, course material and questions stay in the local network.
 
