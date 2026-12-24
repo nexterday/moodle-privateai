@@ -121,7 +121,7 @@ try {
         }
     }, ['userid' => $userid, 'courseid' => $courseid, 'cmid' => $cmid, 'mode' => $mode,
         'prompt' => core_text::substr($prompt, 0, 2000)]);
-    $html = format_text($result['answer'], FORMAT_MARKDOWN, ['context' => $context]);
+    $html = \local_privateai\local\answer_html::render($result['answer'], $context);
     $partial?->finish($html);
     local_privateai_sse('done', ['messageid' => $result['messageid'], 'html' => $html]);
 } catch (\Throwable $e) {

@@ -26,12 +26,16 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
 #[\PHPUnit\Framework\Attributes\CoversClass(scrubber::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(assistant::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(api::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(indexer::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(context_collector::class)]
 /**
  * Scrubber: personal details are replaced before a model sees them and put back for the asker.
  *
  * @covers     \local_privateai\local\scrubber
  * @covers     \local_privateai\assistant
  * @covers     \local_privateai\api
+ * @covers     \local_privateai\indexer
+ * @covers     \local_privateai\context_collector
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
  * @author     Nexterday
@@ -207,5 +211,120 @@ final class scrubber_test extends \advanced_testcase {
         $this->assertContains(['Lena', 'Müller'], scrubber::people((int)$student->id, \context_system::instance()));
         $this->assertContains(['James', 'Carter'], scrubber::people((int)$teacher->id, null));
         $this->assertSame([], scrubber::people(0, null));
+    }
+
+    /**
+     * Masked details have no number, so the same person looks the same in every text, and they are not remembered.
+     */
+    public function test_mask(): void {
+        $scrubber = new scrubber(['S1234567'], [['Lena', 'Müller'], ['James', 'Carter']]);
+        $this->assertSame(
+            '[PERSON] and [PERSON] ([EMAIL], [ID])',
+            $scrubber->mask('James Carter and Lena Müller (lena@example.org, S7654321)')
+        );
+        $this->assertSame('[PERSON]', $scrubber->restore('[PERSON]'));
+        $this->assertSame('[PERSON_1]', $scrubber->scrub('Lena Müller'));
+    }
+
+    /**
+     * A search model outside the network gets passages and questions without personal details. Moodle keeps the full text.
+     */
+    public function test_vectors_of_a_remote_server(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        [$course, , , $student] = $this->course_with_page();
+        $this->getDataGenerator()->create_module('page', ['course' => $course->id, 'name' => 'Contact',
+            'content' => '<p>Lena Müller answers questions: lena@example.org.</p>']);
+        $this->use_remote_search();
+
+        $this->assertSame(0, (new indexer())->index_course($course)['errors']);
+        $sent = $this->embedded($mock);
+        $this->assertStringContainsString('[PERSON] answers questions: [EMAIL]', $sent);
+        $this->assertStringNotContainsString('Müller', $sent);
+        $this->assertStringNotContainsString('lena@example.org', $sent);
+        $text = implode(' ', $DB->get_fieldset_select('local_privateai_chunks', 'chunktext', 'courseid = ?', [$course->id]));
+        $this->assertStringContainsString('Lena Müller answers questions: lena@example.org.', $text);
+
+        $mock->requests = [];
+        $this->setUser($student);
+        (new context_collector())->collect('What does Lena Müller answer?', (int)$student->id, (int)$course->id);
+        $this->assertStringContainsString('What does [PERSON] answer?', $this->embedded($mock));
+        $this->assertStringNotContainsString('Müller', $this->embedded($mock));
+
+        $mock->requests = [];
+        api::embed(['Ask Lena Müller'], ['context' => \context_course::instance($course->id)]);
+        $this->assertStringContainsString('Ask [PERSON]', $this->embedded($mock));
+    }
+
+    /**
+     * Passages indexed before the filter covered them are made again, and only those with personal details.
+     */
+    public function test_vectors_are_renewed(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        [$course] = $this->course_with_page();
+        $this->getDataGenerator()->create_module('page', ['course' => $course->id, 'name' => 'Contact',
+            'content' => '<p>Lena Müller answers questions.</p>']);
+        $this->use_remote_search();
+        set_config('scrubber', 0, 'local_privateai');
+        (new indexer())->index_course($course);
+        $this->assertStringContainsString('Lena Müller', $this->embedded($mock));
+
+        set_config('scrubber', 1, 'local_privateai');
+        $this->assertSame(1, (new indexer())->index_course($course)['embedded']);
+        $this->assertSame(0, (new indexer())->index_course($course)['embedded']);
+    }
+
+    /**
+     * A search model in the network of the site reads the full text, so people can be found by name.
+     */
+    public function test_vectors_of_a_local_server(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        [$course] = $this->course_with_page();
+        api::embed(['Ask Lena Müller'], ['context' => \context_course::instance($course->id)]);
+        $this->assertStringContainsString('Ask Lena Müller', json_encode(end($mock->requests)['body'], JSON_UNESCAPED_UNICODE));
+    }
+
+    /**
+     * The instruction for an image is filtered like a chat, and the answer gets the details back.
+     */
+    public function test_vision(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        set_config('visionmodel', 'mock-vision', 'local_privateai');
+        [$course, , , $student] = $this->course_with_page();
+        $this->setUser($student);
+        $mock->answer = 'A portrait of [PERSON_1].';
+        $answer = api::vision_analyze('image', 'Describe this picture of Lena Müller.', [
+            'context' => \context_course::instance($course->id)]);
+        $this->assertSame('A portrait of Lena Müller.', $answer);
+        $sent = json_encode(end($mock->requests)['body'], JSON_UNESCAPED_UNICODE);
+        $this->assertStringContainsString('picture of [PERSON_1]', $sent);
+        $this->assertStringContainsString(base64_encode('image'), $sent);
+        $this->assertStringNotContainsString('Müller', $sent);
+    }
+
+    /**
+     * Let a server outside the network make the search vectors.
+     */
+    private function use_remote_search(): void {
+        $id = local\connections::save((object)['name' => 'University AI centre', 'kind' => 'backend', 'driver' => 'openai',
+            'enabled' => 1, 'allowremote' => 1, 'config' => ['endpoint' => 'http://8.8.8.8/v1', 'embedmodel' => 'mock-embed'],
+            'mapping' => []]);
+        set_config('route_embed', $id, 'local_privateai');
+        backend\factory::reset();
+    }
+
+    /**
+     * Texts sent to the search model.
+     *
+     * @param local\mock_backend $mock Mock server.
+     * @return string
+     */
+    private function embedded(local\mock_backend $mock): string {
+        $requests = array_filter($mock->requests, fn(array $request): bool => $request['path'] === '/embeddings');
+        return json_encode(array_column(array_column($requests, 'body'), 'input'), JSON_UNESCAPED_UNICODE);
     }
 }

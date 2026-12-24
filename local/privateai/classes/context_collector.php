@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace local_privateai;
 
+use local_privateai\local\scrubber;
 use local_privateai\local\tracer;
 use local_privateai\store\store_interface;
 
@@ -136,7 +137,10 @@ class context_collector {
         if (!$courseids) {
             return [];
         }
-        $vector = $this->embed_query($query);
+        $context = $courseid ? \context_course::instance($courseid) : null;
+        $scrubber = scrubber::for_vectors($this->client, $userid, $context);
+        // The search for words runs in the database of the site and keeps the full question.
+        $vector = $this->embed_query($scrubber ? $scrubber->mask($query) : $query);
         // Over-fetch so access filtering still leaves enough results.
         $hits = $this->store->search($vector, $query, $courseids, $cmid, $limit * 3);
         $visible = $this->filter_visible($hits, $userid);

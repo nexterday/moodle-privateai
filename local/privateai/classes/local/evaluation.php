@@ -469,7 +469,7 @@ final class evaluation {
                 'question' => $result->question,
                 'expected' => $cm ? $cm->get_formatted_name() : '',
                 'scored' => (bool)$result->scored,
-                'answerhtml' => format_text((string)$result->answer, FORMAT_MARKDOWN, ['context' => $context]),
+                'answerhtml' => answer_html::render((string)$result->answer, $context),
                 'grounded' => (int)$result->grounded,
                 'citations' => (int)$result->citations,
                 'seconds' => format_float($result->durationms / 1000, 1),

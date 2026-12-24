@@ -185,14 +185,20 @@ final class api {
     }
 
     /**
-     * Embed texts with the site embedding model.
+     * Embed texts with the site embedding model. When it runs outside the network of the site and the privacy filter is on,
+     * personal details are replaced before the texts are sent.
      *
      * @param string[] $texts Texts.
-     * @param array $options Keys: component, userid.
+     * @param array $options Keys: component, userid, context (its course tells whose names to look for).
      * @return array<int, float[]>
      */
     public static function embed(array $texts, array $options = []): array {
-        return self::call('embed', $options, fn($backend) => ['vectors' => $backend->embed(array_values($texts))])['vectors'];
+        return self::call('embed', $options, static function ($backend) use ($texts, $options): array {
+            [, $userid, $context] = self::caller($options);
+            $scrubber = scrubber::for_vectors($backend, $userid, $context);
+            $texts = $scrubber ? array_map([$scrubber, 'mask'], array_values($texts)) : array_values($texts);
+            return ['vectors' => $backend->embed($texts)];
+        })['vectors'];
     }
 
     /**
@@ -272,6 +278,8 @@ final class api {
     /**
      * Describe an image with the vision model, for example to draft alt text.
      *
+     * The privacy filter covers the instruction and the answer. It cannot see what the picture itself shows.
+     *
      * @param string $image Image bytes (PNG, JPEG, GIF or WebP).
      * @param string $prompt Instruction.
      * @param array $options Keys: component, userid, context.
@@ -283,7 +291,8 @@ final class api {
             throw new \moodle_exception('error:novision', 'local_privateai');
         }
         $messages = [['role' => 'user', 'content' => $prompt, 'images' => [base64_encode($image)]]];
-        $result = self::call('vision', $options, fn($b) => $b->chat($messages, ['model' => $b->get_model('vision')]));
+        $describe = fn($b, array $scrubbed): array => $b->chat($scrubbed, ['model' => $b->get_model('vision')]);
+        $result = self::call('vision', $options, $describe, $messages);
         return trim((string)$result['content']);
     }
 
