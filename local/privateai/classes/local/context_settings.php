@@ -275,6 +275,28 @@ final class context_settings {
     }
 
     /**
+     * Settings from a backup that exist here and have a possible value.
+     *
+     * @param \context $context Context they are restored into.
+     * @param array $values Values by key.
+     * @return array
+     */
+    public static function from_backup(\context $context, array $values): array {
+        $clean = [];
+        foreach (self::definitions() as $key => $def) {
+            $value = $values[$key] ?? null;
+            if (!is_scalar($value) || !in_array(self::level($context), $def[3], true)) {
+                continue;
+            }
+            $value = self::cast($def[0], $value);
+            if ($def[0] !== 'choice' || in_array($value, array_map('strval', $def[4]), true)) {
+                $clean[$key] = $value;
+            }
+        }
+        return $clean;
+    }
+
+    /**
      * Delete overrides of a context and its children (course or module deletion).
      *
      * @param int $contextid Context id.

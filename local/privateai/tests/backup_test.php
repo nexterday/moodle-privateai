@@ -98,4 +98,41 @@ final class backup_test extends \advanced_testcase {
             $this->assertSame($withusers ? 1 : 0, $DB->count_records('local_privateai_messages', ['courseid' => $newid]));
         }
     }
+
+    /**
+     * Copying content into an existing course changes its settings only for people who may change them.
+     */
+    public function test_restore_into_an_existing_course(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, $cm, $teacher] = $this->course_with_page();
+        $target = $this->getDataGenerator()->create_course();
+        $this->getDataGenerator()->enrol_user($teacher->id, $target->id, 'editingteacher');
+        $context = \context_course::instance($target->id);
+        context_settings::save_overrides(\context_course::instance($course->id), ['tone' => 'encouraging']);
+        context_settings::save_overrides(\context_module::instance($cm->id), ['enabled' => 0]);
+        context_settings::save_overrides($context, ['tone' => 'formal']);
+        $this->setUser($teacher);
+        $roleid = (int)$DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        foreach ([CAP_PROHIBIT => 'formal', CAP_ALLOW => 'encouraging'] as $permission => $tone) {
+            assign_capability('local/privateai:configure', $permission, $roleid, $context, true);
+            $modes = [\backup::INTERACTIVE_NO, \backup::MODE_IMPORT, $teacher->id];
+            $bc = new \backup_controller(\backup::TYPE_1COURSE, $course->id, \backup::FORMAT_MOODLE, ...$modes);
+            $backupid = $bc->get_backupid();
+            $bc->execute_plan();
+            $bc->destroy();
+            $modes[1] = \backup::MODE_GENERAL;
+            $rc = new \restore_controller($backupid, $target->id, ...[...$modes, \backup::TARGET_EXISTING_ADDING]);
+            $rc->get_plan()->get_setting('overwrite_conf')->set_value(true);
+            $this->assertTrue($rc->execute_precheck());
+            $rc->execute_plan();
+            $rc->destroy();
+            context_settings::reset();
+            $this->assertSame($tone, context_settings::get_overrides((int)$context->id)['tone'] ?? null);
+            // The copied activity stays switched off in both cases.
+            foreach (get_fast_modinfo($target->id)->get_instances_of('page') as $copy) {
+                $this->assertEquals(0, context_settings::get_overrides((int)$copy->context->id)['enabled'] ?? null);
+            }
+        }
+    }
 }

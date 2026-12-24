@@ -22,6 +22,11 @@ Feature: Ask the assistant in a course
     And Private AI is ready to use
     And Private AI has read the course "C1"
 
+  Scenario: Insights of a course that hardly anybody has used say so
+    Given I am on the "C1" "Course" page logged in as "teacher1"
+    When I navigate to "AI insights" in current page administration
+    Then I should see "Fewer than 3 learners used the assistant in this period"
+
   Scenario: An answer names its source, and administrators can follow the request
     Given I am on the "C1" "Course" page logged in as "student1"
     When I click on "Open the AI assistant" "button"

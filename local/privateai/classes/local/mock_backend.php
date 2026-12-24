@@ -57,6 +57,9 @@ class mock_backend {
     /** @var string|null Text the text recognition worker returns, null for a text naming the file. */
     public ?string $ocrtext = null;
 
+    /** @var ResponseInterface[] Answers of other servers by address. */
+    public array $pages = [];
+
     /**
      * Handle a request.
      *
@@ -86,6 +89,8 @@ class mock_backend {
             case '/api/delete':
                 $this->installed = array_values(array_diff($this->installed, [$body['model']]));
                 return new Response(200);
+            case '/webpage':
+                return $this->pages[$body['url']] ?? new Response(404);
             case '/ocr':
                 return self::json(['text' => $this->ocrtext ?? 'Recognised text of ' . $body['filename'], 'pages' => 2]);
             case '/models':

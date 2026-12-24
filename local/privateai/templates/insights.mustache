@@ -40,6 +40,10 @@
         {{/periods}}
     </nav>
 
+    {{^details}}
+    <div class="alert alert-info">{{#str}} insights:toofew, local_privateai, {{minlearners}} {{/str}}</div>
+    {{/details}}
+    {{#details}}
     <div class="local-privateai-stats">
         {{#stats}}
         <div class="local-privateai-stat"><span class="local-privateai-stat-value">{{value}}</span>{{label}}</div>
@@ -65,10 +69,6 @@
     <ul>{{#modes}}<li>{{label}}: {{count}}</li>{{/modes}}</ul>
     {{/hasmodes}}
 
-    {{^details}}
-    <div class="alert alert-info">{{#str}} insights:toofew, local_privateai, {{minlearners}} {{/str}}</div>
-    {{/details}}
-    {{#details}}
     <h3 class="h5 mt-4">{{#str}} insights:terms, local_privateai {{/str}}</h3>
     {{#hasterms}}
     <table class="table table-sm local-privateai-bars">
@@ -88,7 +88,6 @@
     <p>{{#str}} insights:gapsintro, local_privateai {{/str}}</p>
     <ul>{{#gaps}}<li>{{text}}</li>{{/gaps}}</ul>
     {{/hasgaps}}
-    {{/details}}
 
     {{#hasusage}}
     <h3 class="h5 mt-4">{{#str}} insights:usage, local_privateai {{/str}}</h3>
@@ -97,6 +96,7 @@
         <tbody>{{#usage}}<tr><td>{{purpose}}</td><td>{{calls}}</td><td>{{time}}</td></tr>{{/usage}}</tbody>
     </table>
     {{/hasusage}}
+    {{/details}}
 
     <p class="mt-4"><a href="{{settingsurl}}">{{#str}} insights:settingslink, local_privateai {{/str}}</a></p>
 </div>

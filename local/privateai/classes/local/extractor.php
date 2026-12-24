@@ -36,6 +36,9 @@ final class extractor {
     /** @var int Maximum characters kept per file. */
     public const MAX_CHARS = 400000;
 
+    /** @var int Bytes unpacked from one file at most. */
+    private const MAX_UNPACKED = 64 * 1024 * 1024;
+
     /** @var string[] Supported extensions. */
     private const EXTENSIONS = ['pdf', 'docx', 'pptx', 'odt', 'odp', 'txt', 'md', 'csv', 'html', 'htm'];
 
@@ -107,7 +110,13 @@ final class extractor {
                 }
             }
             natsort($extra);
+            $unpacked = 0;
             foreach (array_merge($parts, $extra) as $part) {
+                // A small file can hold a part of many gigabytes.
+                $unpacked += (int)($zip->statName($part)['size'] ?? 0);
+                if ($unpacked > self::MAX_UNPACKED) {
+                    break;
+                }
                 $xml = $zip->getFromName($part);
                 if ($xml === false) {
                     continue;
@@ -168,18 +177,39 @@ final class extractor {
     }
 
     /**
-     * Run a command without a shell and return its output.
+     * Run a command without a shell and return its output. It is stopped when it takes too long.
      *
      * @param string[] $command Command and arguments.
+     * @param int $seconds Longest time.
      * @return string
      */
-    public static function run(array $command): string {
+    public static function run(array $command, int $seconds = 120): string {
         $pipes = [];
         $process = proc_open($command, [1 => ['pipe', 'w'], 2 => ['pipe', 'w']], $pipes);
         if (!is_resource($process)) {
             return '';
         }
-        $output = stream_get_contents($pipes[1], self::MAX_CHARS * 4) ?: '';
+        $output = '';
+        $until = microtime(true) + $seconds;
+        stream_set_blocking($pipes[1], false);
+        stream_set_blocking($pipes[2], false);
+        $open = [$pipes[1], $pipes[2]];
+        while ($open && strlen($output) < self::MAX_CHARS * 4 && microtime(true) < $until) {
+            $ready = $open;
+            $write = $except = null;
+            if (!stream_select($ready, $write, $except, 1)) {
+                continue;
+            }
+            foreach ($ready as $pipe) {
+                // Messages are read as well, or a program with many of them would wait for ever.
+                $data = (string)fread($pipe, 8192);
+                $output .= $pipe === $pipes[1] ? $data : '';
+            }
+            $open = array_filter($open, static fn($pipe): bool => !feof($pipe));
+        }
+        if ($open) {
+            proc_terminate($process, 9);
+        }
         fclose($pipes[1]);
         fclose($pipes[2]);
         proc_close($process);
@@ -197,13 +227,19 @@ final class extractor {
         if (!preg_match_all('/stream\r?\n(.*?)\r?\nendstream/s', $data, $streams)) {
             return '';
         }
+        $left = self::MAX_UNPACKED;
         foreach ($streams[1] as $stream) {
-            $content = @gzuncompress($stream);
+            // A stream that is larger than what is left gives an error like one that is not packed.
+            $content = @gzuncompress($stream, $left);
             if ($content === false) {
-                $content = @gzinflate($stream);
+                $content = @gzinflate($stream, $left);
             }
             if ($content === false) {
                 $content = $stream;
+            }
+            $left -= strlen($content);
+            if ($left <= 0) {
+                break;
             }
             if (!preg_match_all('/(\[(?:[^\]\\\\]|\\\\.)*\]\s*TJ|\((?:[^)\\\\]|\\\\.)*\)\s*Tj|T\*|ET)/s', $content, $ops)) {
                 continue;

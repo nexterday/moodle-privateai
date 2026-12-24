@@ -35,6 +35,12 @@ define('NO_DEBUG_DISPLAY', true);
 
 require(__DIR__ . '/../../config.php');
 
+// A question in an address would end up in the logs of the web server and of every proxy on the way.
+if (($_SERVER['REQUEST_METHOD'] ?? '') !== 'POST') {
+    http_response_code(405);
+    die();
+}
+
 $probe = optional_param('probe', 0, PARAM_BOOL);
 $question = $probe ? '' : required_param('question', PARAM_RAW);
 $courseid = optional_param('courseid', 0, PARAM_INT);
@@ -43,6 +49,8 @@ $mode = optional_param('mode', '', PARAM_ALPHA);
 $prompt = optional_param('prompt', '', PARAM_RAW);
 $pollid = optional_param('pollid', '', PARAM_ALPHANUM);
 
+// The activity has to be in the course whose settings and material are used.
+\local_privateai\external\ask::scope_context($courseid, $cmid);
 if ($cmid) {
     [$course, $cm] = get_course_and_cm_from_cmid($cmid);
     require_login($course, false, $cm, false, true);

@@ -9,6 +9,34 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## 1.5.2 (2026122203)
+
+A security update after a review of all pages and services. It has no new features. Updating is recommended for every site.
+
+- **Security: Quizzes.** Study tools (summary, flashcards and practice questions) are locked while a learner has a quiz attempt open, like the chat.
+  The AI buttons of Moodle and the editor are locked too when they use Private AI, and extra time of a person or group is respected.
+- **Security: Who may ask.** Every way to ask the assistant now refuses guests and people who may not use it in any of their courses.
+- **Security: Material.** Answers no longer use course sections with access conditions, the text of an assignment before it opens, instructions that
+  appear when an assignment with a time limit starts, or forum discussions outside their display period. A question about all courses leaves out
+  courses and activities in which the assistant is switched off.
+- **Privacy: Grades.** The assistant keeps a course total back when a hidden grade is part of it, or when the course does not show grades to
+  learners. The grade summary of a learner is not used while one of their grades is hidden, and it holds no category totals. Grade summaries of others
+  need the right to see all grades and, with separate groups, a common group. The list of missing
+  submissions names nobody when an assignment is marked anonymously or handed in by teams.
+- **Privacy: Unchanged texts.** When a text stays the same but its group or visibility changes, the next index run takes that over.
+- **Privacy: Course insights.** With separate groups, teachers see figures of their own groups only. Below three learners, no figures are shown.
+- **Privacy: Names.** The privacy filter now also finds family names that begin with a small letter, such as "van der Berg".
+- **Privacy: Personal data requests** now also find requests that belong to no course, and passages in an external vector database. The export of a
+  learner no longer holds what others wrote in a discussion that the learner started.
+- **Limits** count study tools as well, and deleting a conversation or not storing it no longer resets them. Failed requests do not count.
+- **Connections.** A stored key is removed when the server of its connection changes. Enter it again if you moved a server. A source that names its
+  next page on another server is no longer followed there, because its key would have been sent along. Headers are removed with the key.
+- Settings in course backups are checked when they are restored. An existing course keeps its own unless the person may change them. In addition, very
+  large packed files can no longer block the reading of files.
+
+After the update, course texts and grade summaries are removed from the index in Moodle, and the next index run writes them again. Until then, answers do not
+use them. In an external vector database, the old passages stay until the index run reaches their course. If you use one, build the index anew after the update.
+
 ## 1.5.1 (2026122202)
 
 A security and privacy update without new features. Updating is recommended for every site.

@@ -154,7 +154,7 @@ class quiz_tools {
                 . ' using only the course material below. Allowed types: ' . implode(', ', $types)
                 . '. multichoice: 4 options, one correct, "correct" is its index. truefalse: options ["True","False"], '
                 . 'answer "true" or "false". shortanswer: a one or two word "answer". Add a one-sentence explanation. '
-                . "$language\n\n$material";
+                . $language . ' ' . study_tools::RULE . "\n\n$material";
             $data = api::complete_structured($prompt, self::schema(), ['component' => 'local_privateai', 'userid' => $userid,
                 'context' => $context]);
             $questions = [];

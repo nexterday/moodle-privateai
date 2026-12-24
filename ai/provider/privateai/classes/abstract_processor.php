@@ -50,6 +50,12 @@ abstract class abstract_processor extends process_base {
         $userid = (int)$this->action->get_configuration('userid');
         $contextid = (int)$this->action->get_configuration('contextid');
         $context = $contextid ? \context::instance_by_id($contextid, IGNORE_MISSING) : null;
+        // The buttons of Moodle for AI texts follow the same rule as the assistant: no help during a test.
+        $courseid = (int)($context?->get_course_context(false)?->instanceid ?? 0);
+        if (\local_privateai\assistant::has_open_quiz_attempt($userid, $courseid)) {
+            $message = get_string('error:assessmentactive', 'local_privateai');
+            return ['success' => false, 'errorcode' => 403, 'error' => $message, 'errormessage' => $message];
+        }
         $messages = [];
         $system = $this->get_system_instruction();
         if ($system !== '') {

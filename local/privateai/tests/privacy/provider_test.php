@@ -89,6 +89,59 @@ final class provider_test extends provider_testcase {
     }
 
     /**
+     * Requests that belong to no page are found, exported and deleted with the person. The search index is asked as well.
+     */
+    public function test_requests_without_a_page(): void {
+        global $DB;
+        $this->resetAfterTest();
+        [$course, , , $student] = $this->course_with_page();
+        $DB->insert_record('local_privateai_traces', (object)['traceid' => 'x', 'component' => 'local_privateai',
+            'purpose' => 'chat', 'userid' => $student->id, 'contextid' => 0, 'status' => 'ok', 'spans' => '[]',
+            'timecreated' => time()]);
+        $store = new class ((int)$course->id, (int)$student->id) extends \local_privateai\store\moodle_store {
+            /**
+             * Store with one passage that is not in this database.
+             *
+             * @param int $courseid Course.
+             * @param int $userid Person.
+             */
+            public function __construct(
+                /** @var int Course. */
+                private readonly int $courseid,
+                /** @var int Person. */
+                private readonly int $userid
+            ) {
+                parent::__construct();
+            }
+
+            #[\Override]
+            public function get_user_chunks(int $userid): array {
+                return $userid === $this->userid ? [(object)['courseid' => $this->courseid]] : [];
+            }
+
+            #[\Override]
+            public function get_linked_users(int $courseid): array {
+                return $courseid === $this->courseid ? [$this->userid] : [];
+            }
+        };
+        \local_privateai\db_manager::set_store($store);
+        $own = \context_user::instance($student->id);
+        $coursectx = \context_course::instance($course->id);
+        $contexts = array_map('intval', provider::get_contexts_for_userid((int)$student->id)->get_contextids());
+        $this->assertEqualsCanonicalizing([(int)$own->id, (int)$coursectx->id], $contexts);
+        foreach ([$own, $coursectx] as $context) {
+            $userlist = new userlist($context, 'local_privateai');
+            provider::get_users_in_context($userlist);
+            $this->assertSame([(int)$student->id], array_map('intval', $userlist->get_userids()));
+        }
+        $this->export_context_data_for_user((int)$student->id, $own, 'local_privateai');
+        $this->assertTrue(writer::with_context($own)->has_any_data());
+        provider::delete_data_for_user(new approved_contextlist($student, 'local_privateai', [$own->id]));
+        $this->assertSame(0, $DB->count_records('local_privateai_traces'));
+        \local_privateai\db_manager::set_store(null);
+    }
+
+    /**
      * Model downloads belong to the site. Deleting a person's data keeps the operation without its name.
      */
     public function test_model_operations(): void {

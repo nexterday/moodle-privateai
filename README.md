@@ -13,7 +13,7 @@ This file is part of Moodle - https://moodle.org/
 - **License:** GNU General Public License v3.0 (GPLv3)
 - **Cost:** Free and open source (GPL v3 or later). No token fees from us.
 - **Privacy:** Stays in your network as long as you connect only servers in your network, which is the default
-- **Current release:** 1.5.1 (2026122202). Items marked *(Round N)* below are planned, not yet released.
+- **Current release:** 1.5.2 (2026122203). Items marked *(Round N)* below are planned, not yet released.
 
 ---
 
@@ -201,8 +201,8 @@ Answers stream smoothly via Server-Sent Events (`local/privateai/stream.php`). F
 * **Network Endpoint Guard:** Connections are strictly restricted to `localhost`, `127.x`, `::1`, `host.docker.internal`, and RFC 1918 private networks by default. Any external host requires an explicit, clearly labeled admin opt-in.
 * **Query-Time Access Verification:** Every retrieved document chunk is verified against the asking user's current enrolment, group membership, activity visibility, and `readprivate` capabilities *at the exact moment of the query*.
 * **Privacy Filter and Its Limits:** A built-in filter replaces names of people in the course, e-mail addresses, phone numbers, and ids in the formats you set before prompts reach the model. It lowers the risk but does not make a text anonymous: it misses first names on their own, people who are not in the course, unusual spellings, and anything shown in pictures. Text for the search index is filtered only when the search model runs outside your network.
-* **Encrypted Secrets:** API tokens and database credentials are encrypted using Moodle's core encryption API and never exposed to the browser.
-* **Exam Protection:** The student assistant automatically locks during active Moodle quiz attempts and respects teacher-defined availability windows; the exam lockdown covers the whole site or chosen course categories.
+* **Encrypted Secrets:** API tokens and database credentials are encrypted using Moodle's core encryption API and never exposed to the browser. Extra headers of a REST source are not encrypted, so keys belong in the key field.
+* **Exam Protection:** The student assistant, the study tools and Moodle's AI buttons that use Private AI automatically lock during active Moodle quiz attempts and respect teacher-defined availability windows; the exam lockdown covers the whole site or chosen course categories.
 * **Logs, Conversations & Privacy API:** System events log IDs only (never prompt text). The conversations of learners with the assistant are stored in Moodle, for 90 days unless you change it. Full GDPR/Privacy API data export and deletion are built in, and student cohorts smaller than three are hidden from aggregate insights.
 
 ---
@@ -253,7 +253,7 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 
 ---
 
-## Known Limitations (1.5.1)
+## Known Limitations (1.5.2)
 
 * **Not yet tried with a real AI model.** The automated tests use a stand-in for the AI server, so there are no measured figures for answer quality or speed.
 * Answer quality depends on the model. Small CPU models are good at grounded answers and summaries, less so at long reasoning.
