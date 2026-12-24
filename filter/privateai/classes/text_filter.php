@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace filter_privateai;
 
+use local_privateai\local\concept_map;
 use local_privateai\local\context_settings;
 
 /**
@@ -26,8 +27,11 @@ use local_privateai\local\context_settings;
  * Examples:
  *   [privateai prompt="Explain in your own words why the median is robust against outliers."]
  *   [privateai mode="socratic" label="Stuck? Ask for a hint"]
+ *   [privateai mode="flashcards" prompt="Median and mean"]
+ *   [privateai mode="map" map="Sun > warms > Water; Water > becomes > Vapour"]
  *
- * The codes are removed for people who cannot use the assistant, and where a teacher switched checkpoints off.
+ * A concept map with its links in the code needs no AI, so everyone who can read the text sees it. The other codes are
+ * removed for people who cannot use the assistant, and where a teacher switched checkpoints off.
  *
  * @package    filter_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -39,7 +43,10 @@ class text_filter extends \core_filters\text_filter {
     public const PATTERN = '/\[privateai(\s[^\]]*)?\]/iu';
 
     /** @var string[] Allowed modes. */
-    public const MODES = ['checkpoint', 'socratic', 'tutor'];
+    public const MODES = ['checkpoint', 'socratic', 'tutor', 'flashcards', 'map'];
+
+    /** @var string[] Modes that make something from the material. */
+    private const STUDY = ['flashcards', 'map'];
 
     /** @var bool Whether the JavaScript was requested on this page. */
     private static bool $jsadded = false;
@@ -57,10 +64,14 @@ class text_filter extends \core_filters\text_filter {
         }
         $available = $this->is_available();
         return preg_replace_callback(self::PATTERN, function (array $match) use ($available): string {
+            $attrs = self::parse_attributes($match[1] ?? '');
+            if ($attrs['mode'] === 'map' && $attrs['links']) {
+                return $this->render_map($attrs);
+            }
             if (!$available) {
                 return '';
             }
-            return $this->render(self::parse_attributes($match[1] ?? ''));
+            return in_array($attrs['mode'], self::STUDY, true) ? $this->render_study($attrs) : $this->render($attrs);
         }, $text) ?? $text;
     }
 
@@ -88,7 +99,7 @@ class text_filter extends \core_filters\text_filter {
      * Parse code attributes.
      *
      * @param string $raw Attribute text, possibly HTML encoded by the editor.
-     * @return array Attributes: mode, prompt, label.
+     * @return array Attributes: mode, prompt, label and links (of a concept map).
      */
     public static function parse_attributes(string $raw): array {
         $raw = html_entity_decode(strip_tags($raw), ENT_QUOTES | ENT_HTML5, 'UTF-8');
@@ -108,7 +119,69 @@ class text_filter extends \core_filters\text_filter {
             'mode' => $mode,
             'prompt' => $prompt,
             'label' => \core_text::substr((string)($attrs['label'] ?? ''), 0, 120),
+            'links' => concept_map::from_code(\core_text::substr((string)($attrs['map'] ?? ''), 0, 4000)),
         ];
+    }
+
+    /**
+     * Draw the concept map a teacher wrote or checked.
+     *
+     * @param array $attrs Parsed attributes.
+     * @return string
+     */
+    private function render_map(array $attrs): string {
+        global $PAGE;
+        $PAGE->requires->js_call_amd('local_privateai/concept_map', 'init');
+        return concept_map::render($attrs['links'], $attrs['label']);
+    }
+
+    /**
+     * Render a box that makes flashcards or a concept map when the learner asks for it.
+     *
+     * @param array $attrs Parsed attributes.
+     * @return string
+     */
+    private function render_study(array $attrs): string {
+        global $OUTPUT;
+        if (!context_settings::is_available($this->context, 'studytools')) {
+            return '';
+        }
+        $this->require_js();
+        $mode = $attrs['mode'];
+        $scope = $this->scope();
+        if ($mode === 'map' && $scope['resting'] === '') {
+            $scope['resting'] = \local_privateai\api::get_engine_state(concept_map::TASK)['message'];
+        }
+        return $OUTPUT->render_from_template('filter_privateai/study', $scope + [
+            'tool' => $mode,
+            'topic' => $attrs['prompt'],
+            'heading' => get_string($mode, 'filter_privateai'),
+            'label' => $attrs['label'] !== '' ? $attrs['label'] : get_string('make' . $mode, 'filter_privateai'),
+        ]);
+    }
+
+    /**
+     * Where a widget is and whether AI rests there.
+     *
+     * @return array Keys courseid, cmid and resting.
+     */
+    private function scope(): array {
+        return [
+            'courseid' => (int)$this->context->get_course_context()->instanceid,
+            'cmid' => $this->context->contextlevel == CONTEXT_MODULE ? (int)$this->context->instanceid : 0,
+            'resting' => \local_privateai\api::get_policy_state($this->context)['message'],
+        ];
+    }
+
+    /**
+     * Load the JavaScript of the widgets once per page.
+     */
+    private function require_js(): void {
+        global $PAGE;
+        if (!self::$jsadded || (defined('PHPUNIT_TEST') && PHPUNIT_TEST)) {
+            $PAGE->requires->js_call_amd('filter_privateai/widget', 'init');
+            self::$jsadded = true;
+        }
     }
 
     /**
@@ -118,22 +191,14 @@ class text_filter extends \core_filters\text_filter {
      * @return string
      */
     private function render(array $attrs): string {
-        global $OUTPUT, $PAGE;
-        $course = $this->context->get_course_context();
-        $cmid = $this->context->contextlevel == CONTEXT_MODULE ? (int)$this->context->instanceid : 0;
-        if (!self::$jsadded || (defined('PHPUNIT_TEST') && PHPUNIT_TEST)) {
-            $PAGE->requires->js_call_amd('filter_privateai/widget', 'init');
-            self::$jsadded = true;
-        }
+        global $OUTPUT;
+        $this->require_js();
         $ischeckpoint = $attrs['mode'] === 'checkpoint' && $attrs['prompt'] !== '';
-        return $OUTPUT->render_from_template('filter_privateai/widget', [
+        return $OUTPUT->render_from_template('filter_privateai/widget', $this->scope() + [
             'uniqid' => \html_writer::random_id('fpai'),
-            'courseid' => (int)$course->instanceid,
-            'cmid' => $cmid,
             'mode' => $ischeckpoint ? 'checkpoint' : $attrs['mode'],
             'prompt' => $attrs['prompt'],
             'checkpoint' => $ischeckpoint,
-            'resting' => \local_privateai\api::get_policy_state($this->context)['message'],
             'label' => $attrs['label'] !== '' ? $attrs['label']
                 : get_string($ischeckpoint ? 'checkanswer' : 'askbutton', 'filter_privateai'),
         ]);

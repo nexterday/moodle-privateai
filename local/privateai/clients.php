@@ -65,7 +65,7 @@ foreach (clients::get_overview() as $row) {
     $form = html_writer::start_tag('form', ['method' => 'post', 'action' => $url->out(false), 'class' => 'local-privateai']);
     $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'sesskey', 'value' => sesskey()]);
     $form .= html_writer::empty_tag('input', ['type' => 'hidden', 'name' => 'component', 'value' => $name]);
-    $form .= html_writer::checkbox('enabled', 1, (bool)$row['policy']['enabled'], get_string('enabled', $c), ['class' => 'me-2']);
+    $form .= html_writer::checkbox('enabled', 1, (bool)$row['policy']['enabled'], get_string('enable'), ['class' => 'me-2']);
     $form .= html_writer::label(get_string('clients:route', $c), 'route-' . $name, false, ['class' => 'visually-hidden']);
     $form .= html_writer::select($routes, 'route', $row['policy']['route'], false, ['id' => 'route-' . $name,
         'class' => 'form-select d-inline-block w-auto me-2']);

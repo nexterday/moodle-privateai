@@ -1,0 +1,48 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/automatic
+
+    Switch for transcripts of new online classes.
+
+    Context variables required for this template:
+    * actionurl, sesskey - Where the form goes.
+    * switch - See local_privateai/toggle.
+
+    Example context (json):
+    {
+        "actionurl": "#",
+        "sesskey": "abc",
+        "switch": {
+            "id": "lav-autoclass", "name": "autoclass", "no": 0, "value": 1, "checked": false, "readonly": false,
+            "label": "Transcribe new recordings of online classes",
+            "what": "Starts a transcript as soon as a class recording is ready.",
+            "why": "Learners who missed a class can read it the next day.",
+            "impact": "The media worker listens to every recording.",
+            "help": ""
+        }
+    }
+}}
+<section class="border rounded p-3 mt-4" aria-labelledby="lav-automatic-title">
+    <h3 class="h5" id="lav-automatic-title">{{#str}}automatic:title, local_aivideo{{/str}}</h3>
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="automatic">
+        {{#switch}}{{> local_privateai/toggle }}{{/switch}}
+        <button type="submit" class="btn btn-secondary mt-2">{{#str}}savechanges{{/str}}</button>
+    </form>
+</section>

@@ -1,0 +1,108 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_privateai_gateway/keys
+
+    The campus gateway and its access keys.
+
+    Example context (json):
+    {
+        "open": true, "insecure": false, "address": "https://example.org/admin/tool/privateai_gateway/api.php/v1",
+        "chatmodel": "campus-chat", "embedmodel": "campus-embed", "newkey": "", "haskeys": true, "sesskey": "abc", "actionurl": "#",
+        "addurl": "#", "keys": [{"id": 1, "name": "Library search", "hint": "x7Qa", "on": true, "expired": false, "expires": "24 December 2027",
+        "today": "12", "limit": "1 000", "month": "340", "tokens": "120 500", "refused": "0", "anywhere": true, "inexams": false, "editurl": "#"}]
+    }
+}}
+<div class="tool-privateai-gateway">
+    <p>{{#str}} about, tool_privateai_gateway {{/str}}</p>
+    {{#insecure}}<div class="alert alert-danger">{{#str}} warning:insecure, tool_privateai_gateway {{/str}}</div>{{/insecure}}
+    <div class="alert alert-warning">{{#str}} warning:open, tool_privateai_gateway {{/str}}</div>
+    {{#newkey}}
+        <div class="alert alert-warning" data-region="new-key">
+            <h3 class="h5">{{#str}} newkey, tool_privateai_gateway {{/str}}</h3>
+            <p>{{#str}} newkey:about, tool_privateai_gateway {{/str}}</p>
+            <label for="tool-privateai-gateway-newkey">{{#str}} newkey:label, tool_privateai_gateway {{/str}}</label>
+            <input type="text" readonly class="form-control font-monospace" id="tool-privateai-gateway-newkey" value="{{newkey}}">
+        </div>
+    {{/newkey}}
+    <form method="post" action="{{actionurl}}" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        {{#open}}
+            <span class="badge text-bg-success">{{#str}} state:open, tool_privateai_gateway {{/str}}</span>
+            <button class="btn btn-secondary" name="action" value="close">{{#str}} close, tool_privateai_gateway {{/str}}</button>
+        {{/open}}
+        {{^open}}
+            <span class="badge text-bg-secondary">{{#str}} state:closed, tool_privateai_gateway {{/str}}</span>
+            <button class="btn btn-primary" name="action" value="open">{{#str}} open, tool_privateai_gateway {{/str}}</button>
+        {{/open}}
+    </form>
+    <h3 class="h5">{{#str}} connect, tool_privateai_gateway {{/str}}</h3>
+    <dl class="row">
+        <dt class="col-sm-3">{{#str}} connect:address, tool_privateai_gateway {{/str}}</dt>
+        <dd class="col-sm-9 font-monospace text-break">{{address}}</dd>
+        <dt class="col-sm-3">{{#str}} connect:chat, tool_privateai_gateway {{/str}}</dt>
+        <dd class="col-sm-9 font-monospace">{{chatmodel}}</dd>
+        <dt class="col-sm-3">{{#str}} connect:embed, tool_privateai_gateway {{/str}}</dt>
+        <dd class="col-sm-9 font-monospace">{{embedmodel}}</dd>
+    </dl>
+    <p>{{#str}} connect:about, tool_privateai_gateway {{/str}}</p>
+    <h3 class="h5">{{#str}} keys, tool_privateai_gateway {{/str}}</h3>
+    <p><a class="btn btn-primary" href="{{addurl}}">{{#str}} key:add, tool_privateai_gateway {{/str}}</a></p>
+    {{^haskeys}}<p>{{#str}} keys:none, tool_privateai_gateway {{/str}}</p>{{/haskeys}}
+    {{#haskeys}}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr>
+                    <th scope="col">{{#str}} key:name, tool_privateai_gateway {{/str}}</th>
+                    <th scope="col">{{#str}} key:state, tool_privateai_gateway {{/str}}</th>
+                    <th scope="col">{{#str}} keys:today, tool_privateai_gateway {{/str}}</th>
+                    <th scope="col">{{#str}} keys:month, tool_privateai_gateway {{/str}}</th>
+                    <th scope="col">{{#str}} keys:tokens, tool_privateai_gateway {{/str}}</th>
+                    <th scope="col">{{#str}} keys:refused, tool_privateai_gateway {{/str}}</th>
+                    <th scope="col">{{#str}} actions {{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#keys}}
+                        <tr>
+                            <th scope="row">{{name}}<br><span class="text-body-secondary fw-normal">…{{hint}}</span></th>
+                            <td>
+                                {{#on}}<span class="badge text-bg-success">{{#str}} state:on, tool_privateai_gateway {{/str}}</span>{{/on}}
+                                {{^on}}<span class="badge text-bg-secondary">{{#expired}}{{#str}} state:expired, tool_privateai_gateway {{/str}}{{/expired}}{{^expired}}{{#str}} state:off, tool_privateai_gateway {{/str}}{{/expired}}</span>{{/on}}
+                                {{#expires}}<div>{{#str}} keys:until, tool_privateai_gateway, {{expires}} {{/str}}</div>{{/expires}}
+                                {{#anywhere}}<div>{{#str}} keys:anywhere, tool_privateai_gateway {{/str}}</div>{{/anywhere}}
+                                {{#inexams}}<div>{{#str}} keys:inexams, tool_privateai_gateway {{/str}}</div>{{/inexams}}
+                            </td>
+                            <td>{{today}}{{#limit}} / {{limit}}{{/limit}}</td>
+                            <td>{{month}}</td>
+                            <td>{{tokens}}</td>
+                            <td>{{refused}}</td>
+                            <td>
+                                <form method="post" action="{{actionurl}}" class="d-flex flex-wrap gap-1">
+                                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                    <input type="hidden" name="id" value="{{id}}">
+                                    <a class="btn btn-secondary btn-sm" href="{{editurl}}">{{#str}} edit {{/str}}<span class="visually-hidden"> {{name}}</span></a>
+                                    <button class="btn btn-secondary btn-sm" name="action" value="renew">{{#str}} renew, tool_privateai_gateway {{/str}}<span class="visually-hidden"> {{name}}</span></button>
+                                    <button class="btn btn-secondary btn-sm" name="action" value="delete">{{#str}} delete, tool_privateai_gateway {{/str}}<span class="visually-hidden"> {{name}}</span></button>
+                                </form>
+                            </td>
+                        </tr>
+                    {{/keys}}
+                </tbody>
+            </table>
+        </div>
+    {{/haskeys}}
+</div>

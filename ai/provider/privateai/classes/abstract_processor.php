@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace aiprovider_privateai;
 
 use core_ai\process_base;
+use local_privateai\server_exception;
 
 /**
  * Shared processing of text actions through the Private AI API.
@@ -70,7 +71,7 @@ abstract class abstract_processor extends process_base {
                 'context' => $context ?: null,
             ]);
         } catch (\moodle_exception $e) {
-            $message = \local_privateai\local\diagnostics::explain($e);
+            $message = server_exception::message_for_user($e);
             return ['success' => false, 'errorcode' => 503, 'error' => $message, 'errormessage' => $message];
         } catch (\Throwable $e) {
             debugging('aiprovider_privateai: ' . $e->getMessage(), DEBUG_DEVELOPER);

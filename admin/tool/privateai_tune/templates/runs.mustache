@@ -1,0 +1,84 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_privateai_tune/runs
+
+    The tuning studio: what is there to learn from, and the trainings.
+
+    Context variables required for this template:
+    * available, hasbases, engineurl - Whether the engine trains models, whether it has one, and where engines are connected.
+    * hascourses, courses, total, least, enough - Examples by course: name, count, url.
+    * canorder, orderurl - Whether a training can be ordered.
+    * runs - Trainings: id, name, base, courses, time, state, night, isworking, progress, error, skipped, isfinished, isready, learned,
+      held, better, ollama, vllm, compareurl, changeurl.
+    * actionurl, sesskey - Target of the buttons.
+
+    Example context (json):
+    {
+        "available": true, "hasbases": true, "engineurl": "#", "hascourses": true, "total": 62, "least": 50, "enough": true,
+        "courses": [{"name": "Harbour Ecology 101", "count": 62, "url": "#"}], "canorder": true, "orderurl": "#", "actionurl": "#", "sesskey": "x",
+        "runs": [{"id": 1, "name": "campus-ecology", "base": "small-3b", "courses": "Harbour Ecology 101", "time": "3 March", "state": "Finished",
+            "night": "", "isworking": false, "progress": 100, "error": "", "skipped": 1, "isfinished": true, "isready": true, "learned": 56, "held": 6,
+            "better": true, "ollama": "ollama create campus-ecology", "vllm": "vllm serve", "compareurl": "#", "changeurl": "#"}]
+    }
+}}
+<div class="tool-privateai-tune">
+    <p>{{#str}}intro, tool_privateai_tune{{/str}}</p>
+    <div class="alert alert-warning">{{#str}}warning:studio, tool_privateai_tune{{/str}}</div>
+    {{^available}}<div class="alert alert-info">{{#str}}noengine, tool_privateai_tune{{/str}} <a class="alert-link" href="{{engineurl}}">{{#str}}noengine:open, tool_privateai_tune{{/str}}</a></div>{{/available}}
+    {{#available}}{{^hasbases}}<div class="alert alert-info">{{#str}}nobases, tool_privateai_tune{{/str}} <a class="alert-link" href="{{engineurl}}">{{#str}}noengine:open, tool_privateai_tune{{/str}}</a></div>{{/hasbases}}{{/available}}
+
+    <section aria-labelledby="tool-privateai-tune-courses">
+        <h3 class="h4" id="tool-privateai-tune-courses">{{#str}}examples, tool_privateai_tune{{/str}}</h3>
+        {{^hascourses}}<p>{{#str}}examples:none, tool_privateai_tune{{/str}}</p>{{/hascourses}}
+        <ul class="list-unstyled">{{#courses}}<li class="py-1"><a href="{{url}}">{{name}}</a> ({{count}})</li>{{/courses}}</ul>
+        {{^enough}}<p>{{#str}}examples:few, tool_privateai_tune, { "count": "{{total}}", "least": "{{least}}" }{{/str}}</p>{{/enough}}
+        {{#canorder}}<p><a class="btn btn-primary" href="{{orderurl}}">{{#str}}order, tool_privateai_tune{{/str}}</a></p>{{/canorder}}
+    </section>
+
+    {{#runs}}
+    <section class="border rounded p-3 mb-3" aria-labelledby="tool-privateai-tune-run{{id}}">
+        <h3 class="h4" id="tool-privateai-tune-run{{id}}">{{name}}</h3>
+        <p class="mb-1"><strong>{{state}}</strong>{{#isworking}} ({{progress}}%){{/isworking}}{{#night}} {{#str}}night, tool_privateai_tune, {{night}}{{/str}}{{/night}}</p>
+        <p class="small text-body-secondary">{{#str}}madefrom, tool_privateai_tune, { "base": {{#quote}}{{base}}{{/quote}}, "courses": {{#quote}}{{courses}}{{/quote}}, "time": {{#quote}}{{time}}{{/quote}} }{{/str}}</p>
+        {{#error}}<p class="alert alert-danger">{{error}}</p>{{/error}}
+        {{#skipped}}<p>{{#str}}skipped, tool_privateai_tune, {{skipped}}{{/str}}</p>{{/skipped}}
+        {{#isfinished}}
+        <p>{{#str}}report, tool_privateai_tune, { "learned": "{{learned}}", "held": "{{held}}" }{{/str}}
+            {{#better}}{{#str}}report:better, tool_privateai_tune{{/str}}{{/better}}{{^better}}<strong>{{#str}}report:same, tool_privateai_tune{{/str}}</strong>{{/better}}</p>
+        <h4 class="h5">{{#str}}install, tool_privateai_tune{{/str}}</h4>
+        <p>{{#str}}install:about, tool_privateai_tune{{/str}}</p>
+        <p class="mb-1">Ollama:</p>
+        <pre class="border rounded p-2 text-body bg-body-tertiary"><code class="text-reset">{{ollama}}</code></pre>
+        <p class="mb-1">vLLM:</p>
+        <pre class="border rounded p-2 text-body bg-body-tertiary"><code class="text-reset">{{vllm}}</code></pre>
+        {{#isready}}
+        <h4 class="h5">{{#str}}compare, tool_privateai_tune{{/str}}</h4>
+        <p>{{#str}}compare:about, tool_privateai_tune{{/str}}</p>
+        <p><a class="btn btn-primary" href="{{compareurl}}">{{#str}}compare:open, tool_privateai_tune{{/str}}</a>
+            <a class="btn btn-secondary" href="{{changeurl}}">{{#str}}change:open, tool_privateai_tune{{/str}}</a></p>
+        {{/isready}}
+        {{/isfinished}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="id" value="{{id}}">
+            {{#isfinished}}{{^isready}}<button type="submit" name="action" value="find" class="btn btn-primary">{{#str}}find, tool_privateai_tune{{/str}}</button>{{/isready}}{{/isfinished}}
+            <button type="submit" name="action" value="delete" class="btn btn-outline-danger">{{#str}}delete{{/str}}<span class="visually-hidden"> {{name}}</span></button>
+        </form>
+    </section>
+    {{/runs}}
+</div>

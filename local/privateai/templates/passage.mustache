@@ -1,0 +1,37 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/passage
+
+    A passage an answer relies on.
+
+    Context variables required for this template:
+    * text - Passage, plain text. Empty when it is not there.
+    * changed - Whether the source no longer holds this passage.
+    * gone - Whether the source was removed or the user may not see it.
+    * url, label - The activity.
+
+    Example context (json):
+    {"text": "Late reports lose 10 points for each day.", "changed": false, "gone": false, "url": "#", "label": "Rules for the lab report"}
+}}
+{{#text}}
+    <blockquote class="local-privateai-passage" tabindex="0">{{text}}</blockquote>
+    <p class="small text-body-secondary">{{#str}}passage:plain, local_privateai{{/str}}</p>
+{{/text}}
+{{#changed}}<p>{{#str}}passage:changed, local_privateai{{/str}}</p>{{/changed}}
+{{#gone}}<p>{{#str}}passage:gone, local_privateai{{/str}}</p>{{/gone}}
+{{#url}}<p class="mb-0"><a href="{{url}}">{{#str}}passage:open, local_privateai, {{label}}{{/str}}</a></p>{{/url}}

@@ -1,0 +1,17 @@
+/**
+ * Styles of the report that marks the same answers together.
+ *
+ * @package    quiz_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+.quiz-privateai-answer {
+    white-space: pre-wrap;
+    overflow-wrap: anywhere;
+}
+
+/* Every spelling is easy to hit with a finger, also with the smaller lines of Moodle 4.5. */
+.quiz-privateai .form-check {
+    min-height: 1.75rem;
+}

@@ -1,0 +1,117 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qbank_privateai/check
+
+    How demanding the questions of a quiz are, and what was found in them.
+
+    Example context (json):
+    {
+        "actionurl": "#", "cmid": 7, "sesskey": "abc", "obstacle": "", "obstacleurl": "",
+        "hasquestions": true, "random": 2, "canstart": true,
+        "iswaiting": false, "isdone": true, "checked": "Wednesday, 23 December 2026, 10:00", "ischanged": false,
+        "incomplete": false, "error": "", "hint": "", "nofindings": false,
+        "rows": [{"name": "Remember", "questions": 3, "marks": "3", "percent": 60}],
+        "questions": [{
+            "number": "1", "name": "Sand", "text": "What carries sand to the sea?", "level": "Remember", "isestimate": true,
+            "editurl": "#",
+            "findings": [{"kind": "Unclear wording", "words": "carries", "why": "This can mean two things.", "other": "",
+                "suggestion": "What moves sand to the sea?"}]
+        }]
+    }
+}}
+<div class="local-privateai qpai">
+    <p>{{#str}} check:intro, qbank_privateai {{/str}}</p>
+    {{> qbank_privateai/obstacle }}
+    {{^hasquestions}}<div class="alert alert-info">{{#str}} check:noquestions, qbank_privateai {{/str}}</div>{{/hasquestions}}
+    {{#random}}<div class="alert alert-info">{{#str}} check:random, qbank_privateai, {{random}} {{/str}}</div>{{/random}}
+    {{#iswaiting}}<div class="alert alert-info" role="status">{{#str}} check:waiting, qbank_privateai {{/str}}</div>{{/iswaiting}}
+    {{#error}}
+        <div class="alert alert-danger">
+            <p class="mb-1">{{#str}} check:failed, qbank_privateai {{/str}}</p>
+            <p class="mb-0">{{error}}</p>
+        </div>
+    {{/error}}
+    {{#ischanged}}<div class="alert alert-warning">{{#str}} check:changed, qbank_privateai {{/str}}</div>{{/ischanged}}
+    {{#incomplete}}<div class="alert alert-warning">{{#str}} check:incomplete, qbank_privateai {{/str}}</div>{{/incomplete}}
+    {{#canstart}}
+    <form method="post" action="{{actionurl}}" class="mb-4">
+        <input type="hidden" name="cmid" value="{{cmid}}">
+        <input type="hidden" name="action" value="start">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <button type="submit" class="btn btn-primary">{{#isdone}}{{#str}} check:again, qbank_privateai {{/str}}{{/isdone}}{{^isdone}}{{#str}} check:start, qbank_privateai {{/str}}{{/isdone}}</button>
+        {{#isdone}}<span class="small text-body-secondary ms-2">{{#str}} check:last, qbank_privateai, {{checked}} {{/str}}</span>{{/isdone}}
+    </form>
+    {{/canstart}}
+    {{#hasquestions}}
+    <h3 class="h4">{{#str}} check:levels, qbank_privateai {{/str}}</h3>
+    <p>{{#str}} check:levels_about, qbank_privateai {{/str}}</p>
+    {{#hint}}<div class="alert alert-info">{{hint}}</div>{{/hint}}
+    <div class="table-responsive mb-4">
+        <table class="table">
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} check:level, qbank_privateai {{/str}}</th>
+                    <th scope="col">{{#str}} check:count, qbank_privateai {{/str}}</th>
+                    <th scope="col">{{#str}} check:marks, qbank_privateai {{/str}}</th>
+                    <th scope="col" class="w-50">{{#str}} check:share, qbank_privateai {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#rows}}
+                <tr>
+                    <th scope="row">{{name}}</th>
+                    <td>{{questions}}</td>
+                    <td>{{marks}}</td>
+                    <td>
+                        <div class="d-flex align-items-center gap-2">
+                            <div class="qpai-bar flex-grow-1 rounded" aria-hidden="true">
+                                <div class="bg-primary rounded h-100" style="width: {{percent}}%"></div>
+                            </div>
+                            <span>{{percent}}%</span>
+                        </div>
+                    </td>
+                </tr>
+                {{/rows}}
+            </tbody>
+        </table>
+    </div>
+    <h3 class="h4">{{#str}} check:questions, qbank_privateai {{/str}}</h3>
+    {{#nofindings}}<div class="alert alert-success">{{#str}} check:nofindings, qbank_privateai {{/str}}</div>{{/nofindings}}
+    {{#isdone}}<p>{{#str}} check:advice, qbank_privateai {{/str}}</p>{{/isdone}}
+    <ul class="list-group mb-3">
+        {{#questions}}
+        <li class="list-group-item" data-region="qpai-question">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+                <strong>{{#str}} check:question, qbank_privateai, {"number": {{#quote}}{{number}}{{/quote}}, "name": {{#quote}}{{name}}{{/quote}}} {{/str}}</strong>
+                {{#level}}<span class="badge text-bg-secondary">{{level}}{{#isestimate}} ({{#str}} check:estimate, qbank_privateai {{/str}}){{/isestimate}}</span>{{/level}}
+                {{#editurl}}<a href="{{editurl}}">{{#str}} check:edit, qbank_privateai {{/str}}<span class="visually-hidden"> {{name}}</span></a>{{/editurl}}
+            </div>
+            <div class="text-body-secondary qpai-text">{{text}}</div>
+            {{#findings}}
+            <div class="qpai-finding mt-2">
+                <strong>{{kind}}{{#other}} {{other}}{{/other}}</strong>
+                {{#words}}<div class="qpai-text">&ldquo;{{words}}&rdquo;</div>{{/words}}
+                {{#why}}<div class="qpai-text">{{why}}</div>{{/why}}
+                {{#suggestion}}<div class="qpai-text"><em>{{#str}} check:suggestion, qbank_privateai {{/str}}</em> {{suggestion}}</div>{{/suggestion}}
+            </div>
+            {{/findings}}
+        </li>
+        {{/questions}}
+    </ul>
+    {{/hasquestions}}
+</div>

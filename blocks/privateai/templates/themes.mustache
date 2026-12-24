@@ -1,0 +1,66 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_privateai/themes
+
+    Themes in the answers to a question, with the answers behind each one.
+
+    Context variables required for this template:
+    * good, improve - Lists of topic, text, figures, count and answers.
+    * rest - Answers without a theme.
+    * hasgood, hasimprove, hasrest - Whether there are any.
+    * iscut, read, total - Whether only some answers were read.
+
+    Example context (json):
+    {
+        "hasgood": true, "good": [{"topic": "Exercises", "text": "The weekly exercises helped.", "figures": "", "count": 1, "answers": ["The exercises helped me."]}],
+        "hasimprove": true, "improve": [{"topic": "Pace", "text": "It went too fast.", "figures": "", "count": 1, "answers": ["Too fast!"]}],
+        "hasrest": true, "rest": ["Fine."], "iscut": false, "read": 3, "total": 3
+    }
+}}
+<div class="alert alert-warning">{{#str}}themes:warning, block_privateai{{/str}}</div>
+{{#iscut}}<p>{{#str}}themes:cut, block_privateai, {"read": {{read}}, "total": {{total}} }{{/str}}</p>{{/iscut}}
+{{#hasgood}}
+<h4 class="h6">{{#str}}themes:good, block_privateai{{/str}}</h4>
+<ul class="list-unstyled">
+    {{#good}}
+    <li class="mb-3">
+        <strong>{{topic}}</strong> <span class="badge text-bg-secondary">{{#str}}themes:count, block_privateai, {{count}}{{/str}}</span>
+        {{#text}}<br>{{text}}{{/text}}
+        {{#figures}}<br><span class="small">{{#str}}themes:figures, block_privateai{{/str}} {{figures}}</span>{{/figures}}
+        <details><summary>{{#str}}themes:read, block_privateai{{/str}}</summary><ul>{{#answers}}<li>{{.}}</li>{{/answers}}</ul></details>
+    </li>
+    {{/good}}
+</ul>
+{{/hasgood}}
+{{#hasimprove}}
+<h4 class="h6">{{#str}}themes:improve, block_privateai{{/str}}</h4>
+<ul class="list-unstyled">
+    {{#improve}}
+    <li class="mb-3">
+        <strong>{{topic}}</strong> <span class="badge text-bg-secondary">{{#str}}themes:count, block_privateai, {{count}}{{/str}}</span>
+        {{#text}}<br>{{text}}{{/text}}
+        {{#figures}}<br><span class="small">{{#str}}themes:figures, block_privateai{{/str}} {{figures}}</span>{{/figures}}
+        <details><summary>{{#str}}themes:read, block_privateai{{/str}}</summary><ul>{{#answers}}<li>{{.}}</li>{{/answers}}</ul></details>
+    </li>
+    {{/improve}}
+</ul>
+{{/hasimprove}}
+{{#hasrest}}
+<h4 class="h6">{{#str}}themes:rest, block_privateai{{/str}}</h4>
+<ul>{{#rest}}<li>{{.}}</li>{{/rest}}</ul>
+{{/hasrest}}

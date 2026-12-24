@@ -1,0 +1,135 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/improve
+
+    Weak answers of the assistant in a course, and a place to try changes.
+
+    Context variables required for this template:
+    * courseid - Course.
+    * hasquestions, questions - question, cmid, why.
+    * minlearners, days - When questions of learners are shown.
+    * cananswer, caninstruct, instructions, hasmodels, models, modelsurl - Changes this user can try.
+    * tests, testcount, testsurl - Test questions of the course.
+    * courseurl - Course page.
+    * engine - Whether the reason for a weak answer can be found.
+    * haschanges, changes - See local_privateai/improve_changes.
+
+    Example context (json):
+    {
+        "courseid": 2, "hasquestions": true, "questions": [{"question": "When is the report due?", "cmid": 0, "why": "Reported by a learner"}],
+        "minlearners": 3, "days": 90, "cananswer": true, "caninstruct": true, "instructions": "", "hasmodels": true,
+        "models": [{"key": "0|qwen2.5:7b", "name": "qwen2.5:7b"}], "modelsurl": "#", "tests": [{"question": "What are clouds made of?", "cmid": 4}],
+        "testcount": 1, "testsurl": "#", "courseurl": "#", "engine": true, "haschanges": false, "changes": []
+    }
+}}
+<div class="local-privateai" data-region="lpai-improve" data-courseid="{{courseid}}">
+    <h2>{{#str}} improve:title, local_privateai {{/str}}</h2>
+    <p>{{#str}} improve:intro, local_privateai {{/str}}</p>
+    <h3 class="h5">{{#str}} improve:weak, local_privateai {{/str}}</h3>
+    {{^hasquestions}}<p>{{#str}} improve:noweak, local_privateai, {{days}} {{/str}}</p>{{/hasquestions}}
+    {{#hasquestions}}
+        <ul class="list-group mb-2">
+            {{#questions}}
+                <li class="list-group-item d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                    <span>{{question}} <span class="small d-block">{{why}}</span></span>
+                    <button type="button" class="btn btn-sm btn-secondary" data-action="choose" data-question="{{question}}" data-cmid="{{cmid}}">
+                        {{#str}} improve:look, local_privateai {{/str}}<span class="visually-hidden">: {{question}}</span>
+                    </button>
+                </li>
+            {{/questions}}
+        </ul>
+    {{/hasquestions}}
+    <p class="small">{{#str}} improve:privacy, local_privateai, {{minlearners}} {{/str}}</p>
+
+    <form data-region="ask" class="mb-3">
+        <label class="form-label" for="lpai-improve-question">{{#str}} improve:question, local_privateai {{/str}}</label>
+        <textarea class="form-control mb-2" id="lpai-improve-question" rows="2" required aria-describedby="lpai-improve-question-help"></textarea>
+        <div class="form-text text-body mb-2" id="lpai-improve-question-help">{{#str}} improve:question_help, local_privateai {{/str}}</div>
+        <button type="submit" class="btn btn-primary">{{#str}} improve:ask, local_privateai {{/str}}</button>
+    </form>
+    <div role="status" data-region="status"></div>
+    <div class="alert alert-danger" role="alert" data-region="problem" hidden></div>
+
+    <div data-region="workplace" hidden>
+        <div class="row">
+            <section class="col-lg-6 mb-3" aria-labelledby="lpai-improve-now">
+                <h3 class="h5" id="lpai-improve-now">{{#str}} improve:now, local_privateai {{/str}}</h3>
+                <div data-region="now"></div>
+            </section>
+            <section class="col-lg-6 mb-3" aria-labelledby="lpai-improve-then">
+                <h3 class="h5" id="lpai-improve-then">{{#str}} improve:then, local_privateai {{/str}}</h3>
+                <div data-region="then"><p>{{#str}} improve:nothing, local_privateai {{/str}}</p></div>
+            </section>
+        </div>
+        <h3 class="h5">{{#str}} improve:change, local_privateai {{/str}}</h3>
+        <p data-region="advice"></p>
+        <form data-region="change">
+            {{#cananswer}}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="kind" value="answer" id="lpai-improve-kind-answer">
+                    <label class="form-check-label" for="lpai-improve-kind-answer">{{#str}} improve:do_answer, local_privateai {{/str}}</label>
+                </div>
+                <div class="ms-4 mb-3" data-for="answer" hidden>
+                    <label class="form-label" for="lpai-improve-answer">{{#str}} improve:answer, local_privateai {{/str}}</label>
+                    <textarea class="form-control" id="lpai-improve-answer" data-value="answer" rows="4" maxlength="5000"
+                        aria-describedby="lpai-improve-answer-help"></textarea>
+                    <div class="form-text text-body" id="lpai-improve-answer-help">{{#str}} improve:answer_help, local_privateai {{/str}}</div>
+                </div>
+            {{/cananswer}}
+            {{#caninstruct}}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="kind" value="instructions" id="lpai-improve-kind-instructions">
+                    <label class="form-check-label" for="lpai-improve-kind-instructions">{{#str}} improve:do_instructions, local_privateai {{/str}}</label>
+                </div>
+                <div class="ms-4 mb-3" data-for="instructions" hidden>
+                    <label class="form-label" for="lpai-improve-instructions">{{#str}} improve:instructions, local_privateai {{/str}}</label>
+                    <textarea class="form-control" id="lpai-improve-instructions" data-value="instructions" rows="4" maxlength="5000"
+                        aria-describedby="lpai-improve-instructions-help">{{instructions}}</textarea>
+                    <div class="form-text text-body" id="lpai-improve-instructions-help">{{#str}} improve:instructions_help, local_privateai {{/str}}</div>
+                </div>
+            {{/caninstruct}}
+            {{#hasmodels}}
+                <div class="form-check">
+                    <input class="form-check-input" type="radio" name="kind" value="model" id="lpai-improve-kind-model">
+                    <label class="form-check-label" for="lpai-improve-kind-model">{{#str}} improve:do_model, local_privateai {{/str}}</label>
+                </div>
+                <div class="ms-4 mb-3" data-for="model" hidden>
+                    <label class="form-label" for="lpai-improve-model">{{#str}} improve:model, local_privateai {{/str}}</label>
+                    <select class="form-select w-auto" id="lpai-improve-model" data-value="model" aria-describedby="lpai-improve-model-help">
+                        {{#models}}<option value="{{key}}">{{name}}</option>{{/models}}
+                    </select>
+                    <div class="form-text text-body" id="lpai-improve-model-help">
+                        {{#str}} improve:model_help, local_privateai {{/str}} <a href="{{modelsurl}}">{{#str}} improve:model_link, local_privateai {{/str}}</a>
+                    </div>
+                </div>
+            {{/hasmodels}}
+            <p class="mt-2">{{#str}} improve:do_material, local_privateai {{/str}} <a href="{{courseurl}}" target="_blank" rel="noopener">{{#str}} improve:material_link, local_privateai {{/str}}</a></p>
+            <div class="d-flex flex-wrap gap-2" data-region="buttons" hidden>
+                <button type="submit" class="btn btn-primary">{{#str}} improve:try, local_privateai {{/str}}</button>
+                <button type="button" class="btn btn-secondary" data-action="tests" {{^testcount}}hidden{{/testcount}}>{{#str}} improve:trytests, local_privateai, {{testcount}} {{/str}}</button>
+                <button type="button" class="btn btn-success" data-action="apply" hidden>{{#str}} improve:apply, local_privateai {{/str}}</button>
+            </div>
+        </form>
+        {{^testcount}}<p class="mt-2">{{#str}} improve:notests, local_privateai {{/str}} <a href="{{testsurl}}">{{#str}} golden:title, local_privateai {{/str}}</a></p>{{/testcount}}
+        <ul hidden data-region="tests">{{#tests}}<li data-cmid="{{cmid}}">{{question}}</li>{{/tests}}</ul>
+        <div data-region="comparison" class="mt-3"></div>
+    </div>
+
+    <h3 class="h5 mt-4">{{#str}} improve:changes, local_privateai {{/str}}</h3>
+    <div data-region="changes">{{> local_privateai/improve_changes }}</div>
+</div>

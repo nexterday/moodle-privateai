@@ -40,7 +40,21 @@ final class extractor {
     private const MAX_UNPACKED = 64 * 1024 * 1024;
 
     /** @var string[] Supported extensions. */
-    private const EXTENSIONS = ['pdf', 'docx', 'pptx', 'odt', 'odp', 'txt', 'md', 'csv', 'html', 'htm'];
+    public const EXTENSIONS = ['pdf', 'docx', 'pptx', 'odt', 'odp', 'txt', 'md', 'csv', 'html', 'htm', 'vtt', 'srt'];
+
+    /** @var string[] Extensions of program code. Read when a plugin asks for a file, not for the search index. */
+    public const CODE_EXTENSIONS = ['c', 'cpp', 'cs', 'css', 'go', 'h', 'hpp', 'ipynb', 'java', 'js', 'json', 'jsx', 'kt', 'lua',
+        'm', 'php', 'pl', 'py', 'r', 'rb', 'rs', 'scala', 'sh', 'sql', 'swift', 'tex', 'ts', 'tsx', 'xml', 'yaml', 'yml'];
+
+    /**
+     * Whether a file holds program code.
+     *
+     * @param string $filename File name.
+     * @return bool
+     */
+    public static function is_code(string $filename): bool {
+        return in_array(strtolower(pathinfo($filename, PATHINFO_EXTENSION)), self::CODE_EXTENSIONS, true);
+    }
 
     /**
      * Whether a file type is supported.
@@ -68,6 +82,7 @@ final class extractor {
                 'docx' => self::zip_xml($file, ['word/document.xml'], '/^$/'),
                 'pptx' => self::zip_xml($file, [], '~^ppt/slides/slide\d+\.xml$~'),
                 'odt', 'odp' => self::zip_xml($file, ['content.xml'], '/^$/'),
+                'vtt', 'srt' => self::captions((string)$file->get_content()),
                 'html', 'htm' => helper::plain_text($file->get_content()),
                 default => (string)$file->get_content(),
             };
@@ -78,6 +93,54 @@ final class extractor {
             );
             return '';
         }
+        return self::clean($text);
+    }
+
+    /**
+     * What is said in a caption file, without numbers, times, notes and markup.
+     *
+     * @param string $data WebVTT or SubRip.
+     * @return string
+     */
+    private static function captions(string $data): string {
+        $lines = [];
+        foreach (preg_split('/\R{2,}/', trim($data)) ?: [] as $block) {
+            // Everything up to the line with the times belongs to the format. Blocks without times are headers and notes.
+            $parts = preg_split('/^.*-->.*$/m', $block, 2);
+            foreach (preg_split('/\R/', $parts[1] ?? '') ?: [] as $line) {
+                $line = trim(html_entity_decode(strip_tags($line), ENT_QUOTES | ENT_HTML5));
+                // Rolling captions repeat the line before.
+                if ($line !== '' && $line !== end($lines)) {
+                    $lines[] = $line;
+                }
+            }
+        }
+        return implode("\n", $lines);
+    }
+
+    /**
+     * Extract plain text from a PDF that is not a Moodle file.
+     *
+     * @param string $data PDF.
+     * @return string Text, or an empty string when nothing could be read.
+     */
+    public static function extract_pdf(string $data): string {
+        $path = make_request_directory() . '/paper.pdf';
+        file_put_contents($path, $data);
+        try {
+            return self::clean(self::pdftotext($path) ?: self::pdf_php($data));
+        } finally {
+            @unlink($path);
+        }
+    }
+
+    /**
+     * Valid UTF-8 without control characters, up to the limit.
+     *
+     * @param string $text Text.
+     * @return string
+     */
+    private static function clean(string $text): string {
         $text = \core_text::convert($text, mb_detect_encoding($text, ['UTF-8', 'ISO-8859-1', 'Windows-1252'], true) ?: 'UTF-8');
         $text = preg_replace('/[^\P{C}\n\t]+/u', ' ', $text) ?? '';
         return \core_text::substr(trim($text), 0, self::MAX_CHARS);
@@ -159,21 +222,30 @@ final class extractor {
      * @return string
      */
     private static function pdf(\stored_file $file): string {
-        $binary = trim((string)config::get('pathtopdftotext', '/usr/bin/pdftotext'));
-        if ($binary !== '' && is_executable($binary)) {
-            $path = $file->copy_content_to_temp('local_privateai');
+        $path = $file->copy_content_to_temp('local_privateai');
+        try {
+            $text = $path ? self::pdftotext($path) : '';
+        } finally {
             if ($path) {
-                try {
-                    $text = self::run([$binary, '-enc', 'UTF-8', '-nopgbrk', '-q', $path, '-']);
-                } finally {
-                    @unlink($path);
-                }
-                if (trim($text) !== '') {
-                    return $text;
-                }
+                @unlink($path);
             }
         }
-        return self::pdf_php((string)$file->get_content());
+        return $text ?: self::pdf_php((string)$file->get_content());
+    }
+
+    /**
+     * Text of a PDF on disk, read with pdftotext.
+     *
+     * @param string $path Path.
+     * @return string Empty when the program is missing or finds no text.
+     */
+    private static function pdftotext(string $path): string {
+        $binary = trim((string)config::get('pathtopdftotext', '/usr/bin/pdftotext'));
+        if ($binary === '' || !is_executable($binary)) {
+            return '';
+        }
+        $text = self::run([$binary, '-enc', 'UTF-8', '-nopgbrk', '-q', $path, '-']);
+        return trim($text) !== '' ? $text : '';
     }
 
     /**

@@ -23,6 +23,7 @@ use core_external\external_function_parameters;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_privateai\api;
+use local_privateai\local\concept_map;
 use local_privateai\local\context_settings;
 
 /**
@@ -35,7 +36,29 @@ use local_privateai\local\context_settings;
  */
 class transform extends external_api {
     /** @var string[] Actions. */
-    public const ACTIONS = ['improve', 'simplify', 'shorten', 'translate', 'rubric', 'alttext'];
+    public const ACTIONS = ['improve', 'simplify', 'shorten', 'translate', 'rubric', 'alttext', 'conceptmap',
+        'checklist', 'literal', 'easyread', 'plainread'];
+
+    /** @var string[] What the versions for learners with different needs ask for. */
+    private const ADAPTATIONS = [
+        'checklist' => 'Turn the text into a step-by-step checklist for learners who find it hard to start, to plan or to stay '
+            . 'focused, for example with ADHD. Begin with a line that says what they will have at the end. Then write a numbered '
+            . 'list: one small action per step, beginning with a verb, with the key word in bold. When the text says what is '
+            . 'needed, list it before the first step. End with a line that says how they know they are done.',
+        'literal' => 'Rewrite the text so that it means exactly what it says, for learners who take words literally, for example '
+            . 'autistic learners. Replace idioms, metaphors, irony and hints by direct statements. Say who does what, how much, '
+            . 'how long and in which order when the text says so. Use the same word for the same thing. When the text leaves '
+            . 'something open, write [please specify] there instead of guessing.',
+        'easyread' => 'Rewrite the text as an easy-to-read version at level A2. Sentences with at most ten words and one idea '
+            . 'each, everyday words, active voice, short paragraphs with a heading. Explain a word that cannot be replaced the '
+            . 'first time it is used.',
+        'plainread' => 'Rewrite the text in plain language at level B1. Sentences with at most fifteen words, common words, '
+            . 'active voice, lists where things are listed. Keep technical terms learners have to know and explain them once.',
+    ];
+
+    /** @var string Rules for all of these versions. */
+    private const ADAPTATION_RULES = ' Keep every requirement, date, number, name and link, and the language of the text. Do not '
+        . 'make the task itself easier, do not add anything, and do not mention the learners or their needs.';
 
     /** @var int Longest text accepted. */
     public const MAXLENGTH = 8000;
@@ -85,7 +108,9 @@ class transform extends external_api {
         $context = \context::instance_by_id((int)$params['contextid']);
         self::validate_context($context);
         require_capability('tiny/privateai:use', $context);
-        if ($context->get_course_context(false) && !context_settings::is_available($context, 'editortools')) {
+        $ison = $context->get_course_context(false) ? context_settings::is_available($context, 'editortools')
+            : context_settings::site_feature('editortools');
+        if (!$ison) {
             throw new \moodle_exception('error:featureoff', 'local_privateai');
         }
         $courseid = (int)($context->get_course_context(false)?->instanceid ?? 0);
@@ -113,6 +138,11 @@ class transform extends external_api {
         if (\core_text::strlen($plain) > self::MAXLENGTH) {
             throw new \moodle_exception('toolong', 'tiny_privateai', '', self::MAXLENGTH);
         }
+        if ($params['action'] === 'conceptmap') {
+            $links = concept_map::create(['material' => $plain], $options);
+            self::log($context, 'conceptmap', \core_text::strlen($plain));
+            return ['text' => concept_map::to_code($links), 'html' => concept_map::render($links)];
+        }
         $target = $params['language'] !== '' && isset(get_string_manager()->get_list_of_languages('en')[$params['language']])
             ? $params['language'] : current_language();
         $instruction = match ($params['action']) {
@@ -125,6 +155,7 @@ class transform extends external_api {
             'rubric' => 'Write a marking rubric for this task as a Markdown table with 3 to 5 criteria as rows and the levels '
                 . '"Excellent", "Good", "Adequate" and "Insufficient" as columns, with short descriptors in each cell. '
                 . 'Write in ' . self::language_name(current_language()) . '.',
+            default => self::ADAPTATIONS[$params['action']] . self::ADAPTATION_RULES,
         };
         $prompt = $params['action'] === 'rubric' && $plain === '' ? 'Task: a general written assignment.' : "Text:\n" . $plain;
         $result = api::complete($prompt, $options + [
@@ -205,8 +236,8 @@ class transform extends external_api {
      */
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
-            'text' => new external_value(PARAM_RAW, 'Result as Markdown, or the alt text'),
-            'html' => new external_value(PARAM_RAW, 'Result as cleaned HTML, empty for alttext'),
+            'text' => new external_value(PARAM_RAW, 'Result as Markdown, the alt text, or the code of the concept map'),
+            'html' => new external_value(PARAM_RAW, 'Result as cleaned HTML, or the drawn concept map. Empty for alttext'),
         ]);
     }
 }

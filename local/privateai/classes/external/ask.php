@@ -23,6 +23,8 @@ use core_external\external_function_parameters;
 use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
+use local_privateai\local\calculation;
+use local_privateai\local\passages;
 
 /**
  * Ask the assistant (local_privateai_ask).
@@ -74,6 +76,8 @@ class ask extends external_api {
         $params = self::validate_parameters(self::execute_parameters(), compact('question', 'courseid', 'cmid', 'mode', 'prompt'));
         $context = self::scope_context((int)$params['courseid'], (int)$params['cmid']);
         self::validate_context($context);
+        // The answer can take long. Other pages of the user do not have to wait for it.
+        \core\session\manager::write_close();
         $result = \local_privateai\api::query($params['question'], [
             'userid' => (int)$USER->id,
             'courseid' => (int)$params['courseid'],
@@ -118,8 +122,9 @@ class ask extends external_api {
             'answerhtml' => \local_privateai\local\answer_html::render($result['answer'], $context),
             'mode' => $result['mode'],
             'messageid' => (int)$result['messageid'],
-            'sources' => array_map(fn($s) => ['index' => (int)$s['index'], 'label' => format_string($s['label']),
-                'url' => clean_param($s['url'], PARAM_URL)], $result['sources']),
+            'sources' => passages::clean($result['sources']),
+            'nosource' => $result['nosource'],
+            'cards' => calculation::clean_cards($result['cards'] ?? []),
         ];
     }
 
@@ -143,11 +148,45 @@ class ask extends external_api {
             'answerhtml' => new external_value(PARAM_RAW, 'Answer as cleaned HTML'),
             'mode' => new external_value(PARAM_ALPHA, 'Mode used'),
             'messageid' => new external_value(PARAM_INT, 'Stored message id, 0 when history is off'),
-            'sources' => new external_multiple_structure(new external_single_structure([
-                'index' => new external_value(PARAM_INT, 'Citation number'),
-                'label' => new external_value(PARAM_TEXT, 'Source title'),
-                'url' => new external_value(PARAM_URL, 'Link to the source'),
-            ])),
+            'sources' => self::sources_structure(),
+            'nosource' => new external_value(PARAM_BOOL, 'Whether the answer names no source', VALUE_DEFAULT, false),
+            'cards' => self::cards_structure(),
         ]);
+    }
+
+    /**
+     * Structure of the sources of an answer.
+     *
+     * @return external_multiple_structure
+     */
+    public static function sources_structure(): external_multiple_structure {
+        return new external_multiple_structure(new external_single_structure([
+            'index' => new external_value(PARAM_INT, 'Number in the text of the answer, 0 for live data of the user'),
+            'label' => new external_value(PARAM_TEXT, 'Source title'),
+            'url' => new external_value(PARAM_URL, 'Link to the source'),
+            'type' => new external_value(PARAM_ALPHANUMEXT, 'For get_passage, empty in old answers', VALUE_DEFAULT, ''),
+            'id' => new external_value(PARAM_INT, 'For local_privateai_get_passage', VALUE_DEFAULT, 0),
+            'hash' => new external_value(PARAM_ALPHANUM, 'For local_privateai_get_passage', VALUE_DEFAULT, ''),
+        ]));
+    }
+
+    /**
+     * Structure of the calculations in an answer.
+     *
+     * @return external_multiple_structure
+     */
+    public static function cards_structure(): external_multiple_structure {
+        return new external_multiple_structure(new external_single_structure([
+            'title' => new external_value(PARAM_TEXT, 'What was calculated'),
+            'result' => new external_value(PARAM_TEXT, 'Result, or the reason why there is none'),
+            'possible' => new external_value(PARAM_BOOL, 'Whether there is a result'),
+            'rows' => new external_multiple_structure(new external_single_structure([
+                'label' => new external_value(PARAM_TEXT, 'Input or step'),
+                'value' => new external_value(PARAM_TEXT, 'Value'),
+            ])),
+            'wording' => new external_value(PARAM_TEXT, 'Rule, word for word'),
+            'source' => new external_value(PARAM_TEXT, 'Where the figures come from'),
+            'url' => new external_value(PARAM_URL, 'Link to that place'),
+        ]), 'Calculations made by code, not by the model', VALUE_DEFAULT, []);
     }
 }

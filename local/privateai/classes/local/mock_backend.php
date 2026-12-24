@@ -20,15 +20,16 @@ namespace local_privateai\local;
 
 use GuzzleHttp\Psr7\Response;
 use local_privateai\config;
+use local_privateai\server_exception;
 use Psr\Http\Message\ResponseInterface;
 
 /**
- * Deterministic offline stand-in for Ollama and OpenAI-compatible servers, for automated tests.
+ * Deterministic offline stand-in for Ollama, OpenAI-compatible servers, media workers and the engine, for automated tests.
  *
  * Embeddings use a hashing trick over words, so texts sharing words are similar and search results are
  * meaningful. Chat answers echo the question and cite the first context block. Structured requests receive a
  * sample that matches the JSON schema. When tools are offered and the question mentions a deadline, the first
- * reply calls get_upcoming_deadlines.
+ * reply calls get_upcoming_deadlines. When it says how many days late something is, the first reply calls late_penalty.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -42,8 +43,14 @@ class mock_backend {
     /** @var string|null Fixed answer to return instead of the generated one. */
     public ?string $answer = null;
 
+    /** @var int Seconds before a question to the model is answered. */
+    public int $delay = 0;
+
     /** @var int Graphics memory in use by the loaded model, in bytes. */
     public int $vram = 0;
+
+    /** @var string Start of the exact version of every model, to pretend that a server got new ones. */
+    public string $version = '';
 
     /** @var string[] Installed models besides the configured ones. */
     public array $installed = [];
@@ -57,8 +64,35 @@ class mock_backend {
     /** @var string|null Text the text recognition worker returns, null for a text naming the file. */
     public ?string $ocrtext = null;
 
-    /** @var ResponseInterface[] Answers of other servers by address. */
+    /** @var string[] Models of the media worker. */
+    public array $mediamodels = ['mock-whisper', 'mock-voice'];
+
+    /** @var array|null Transcript the media worker returns, null for one of two sentences. */
+    public ?array $transcript = null;
+
+    /** @var ResponseInterface[] Answers by path that replace the usual ones. */
+    public array $answers = [];
+
+    /** @var array State of every video at the video worker; without a status, the worker does not know the video. */
+    public array $video = ['status' => 'done', 'progress' => 100];
+
+    /** @var string State of every clip at ComfyUI: queued, working, done, failed, or empty when it does not know the clip. */
+    public string $clip = 'done';
+
+    /** @var string|null Sound the media worker returns, null for silence as long as it takes to say the text. */
+    public ?string $speech = null;
+
+    /** @var array[] Answers to structured requests, used one after the other before samples are made up. */
+    public array $structured = [];
+
+    /** @var ResponseInterface[] Web pages by address. Others answer with a short text that names them. */
     public array $pages = [];
+
+    /** @var array Answers of research libraries (XML or a response), used one after the other before the recorded ones. */
+    public array $oai = [];
+
+    /** @var mock_engine|null Stand-in for the Private AI Engine, made when it is needed. */
+    public ?mock_engine $engine = null;
 
     /**
      * Handle a request.
@@ -71,13 +105,27 @@ class mock_backend {
     public function handle(string $method, string $path, ?array $body): ResponseInterface {
         $this->requests[] = ['method' => $method, 'path' => $path, 'body' => $body];
         $body = $body ?? [];
+        if ($this->delay && isset($body['messages'])) {
+            sleep($this->delay);
+        }
         if (isset($this->errors[$path])) {
-            throw new \moodle_exception('error:ollama', 'local_privateai', '', $this->errors[$path]);
+            throw new server_exception('ollama', $this->errors[$path]);
+        }
+        if (isset($this->answers[$path])) {
+            return $this->answers[$path];
+        }
+        if (str_starts_with($path, '/engine/')) {
+            $this->engine ??= new mock_engine();
+            return $this->engine->handle($method, substr($path, strlen('/engine')), $body);
+        }
+        if (str_starts_with($path, '/clip/')) {
+            return $this->comfyui($method, substr($path, 5));
         }
         switch ($path) {
             case '/api/tags':
                 return self::json(['models' => array_map(
-                    fn(string $name): array => ['name' => $name, 'size' => 1000000, 'details' => ['family' => 'mock']],
+                    fn(string $name): array => ['name' => $name, 'size' => 1000000,
+                        'digest' => $this->version . sha1($name), 'details' => ['family' => 'mock']],
                     array_values(array_unique(array_merge([config::chat_model(), config::embed_model()], $this->installed)))
                 )]);
             case '/api/version':
@@ -89,10 +137,37 @@ class mock_backend {
             case '/api/delete':
                 $this->installed = array_values(array_diff($this->installed, [$body['model']]));
                 return new Response(200);
+            case '/oai':
+            case '/oaifile':
+                return $this->oai ? self::xml(array_shift($this->oai)) : self::library($path, $body);
             case '/webpage':
-                return $this->pages[$body['url']] ?? new Response(404);
+                return $this->pages[$body['url']] ?? new Response(
+                    200,
+                    ['Content-Type' => 'text/html; charset=utf-8'],
+                    '<html><head><title>Mock page</title></head><body><p>Text of ' . s($body['url']) . '</p></body></html>'
+                );
             case '/ocr':
                 return self::json(['text' => $this->ocrtext ?? 'Recognised text of ' . $body['filename'], 'pages' => 2]);
+            case '/media/models':
+                return self::json(['object' => 'list', 'data' => array_map(
+                    fn(string $id): array => ['id' => $id],
+                    $this->mediamodels
+                )]);
+            case '/media/audio/transcriptions':
+                return self::json($this->transcript ?? ['task' => 'transcribe', 'language' => $body['language'] ?? 'en',
+                    'duration' => 7.5, 'text' => 'Water evaporates. Then it rains.', 'segments' => [
+                        ['id' => 0, 'start' => 0.0, 'end' => 3.2, 'text' => ' Water evaporates.'],
+                        ['id' => 1, 'start' => 3.2, 'end' => 7.5, 'text' => ' Then it rains.']]]);
+            case '/media/audio/speech':
+                return new Response(200, ['Content-Type' => 'audio/mpeg'], $this->speech ?? self::silence((string)$body['input']));
+            case '/video/status':
+                return self::json(['version' => 'mock', 'renderers' => ['slides', 'clips']]);
+            case '/video/videos':
+                return self::json(['id' => 'mock']);
+            case '/video/videos/mock':
+                return new Response(empty($this->video['status']) ? 404 : 200, [], json_encode($this->video));
+            case '/video/videos/mock/file':
+                return new Response(200, ['Content-Type' => 'video/mp4'], "\0\0\0\x14ftypisom\0\0\0\0isom");
             case '/models':
                 return self::json(['data' => [['id' => 'mock-chat'], ['id' => 'mock-embed']]]);
             case '/api/embed':
@@ -128,6 +203,10 @@ class mock_backend {
                     foreach (preg_split('/(?<= )/', $message['content']) ?: [] as $word) {
                         $lines[] = 'data: ' . json_encode(['choices' => [['delta' => ['content' => $word]]]]);
                     }
+                    if (!empty($body['stream_options']['include_usage'])) {
+                        $lines[] = 'data: ' . json_encode(['choices' => [],
+                            'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 20]]);
+                    }
                     $lines[] = 'data: [DONE]';
                     return new Response(200, ['Content-Type' => 'text/event-stream'], implode("\n\n", $lines) . "\n");
                 }
@@ -136,6 +215,88 @@ class mock_backend {
                     'usage' => ['prompt_tokens' => 10, 'completion_tokens' => 20]]);
         }
         return new Response(404, [], json_encode(['error' => 'not found']));
+    }
+
+    /**
+     * ComfyUI with all models. Its inputs come in the format of older and of newer versions.
+     *
+     * @param string $method HTTP method.
+     * @param string $path API path.
+     * @return ResponseInterface
+     */
+    private function comfyui(string $method, string $path): ResponseInterface {
+        $files = [];
+        foreach (\local_privateai\media\comfyui::PRESETS as $preset) {
+            foreach ($preset['files'] as $node => $name) {
+                $files[$node][] = $name;
+            }
+        }
+        $node = substr($path, strlen('/object_info/'));
+        $item = [[0, 'mock-clip', [], [], []]];
+        $made = ['filename' => 'clip_1.mp4', 'subfolder' => 'privateai', 'type' => 'output'];
+        $entry = $this->clip === 'done' ? ['outputs' => ['save' => ['images' => [$made]]]]
+            : ['outputs' => [], 'status' => ['status_str' => 'error', 'messages' => [['execution_start', []],
+                ['execution_error', ['exception_message' => 'Out of <b>memory</b>']]]]];
+        return match (true) {
+            $path === '/prompt' => self::json(['prompt_id' => 'mock-clip', 'number' => 1, 'node_errors' => []]),
+            $path === '/queue' && $method === 'GET' => self::json(['queue_running' => $this->clip === 'working' ? $item : [],
+                'queue_pending' => $this->clip === 'queued' ? $item : []]),
+            $path === '/history/mock-clip' => self::json(in_array($this->clip, ['done', 'failed']) ? ['mock-clip' => $entry] : []),
+            str_starts_with($path, '/view?') => new Response(200, [], "\0\0\0\x14ftypisom\0\0\0\0isom"),
+            str_starts_with($path, '/object_info/') => self::json([$node => ['input' => ['required' => [
+                'unet_name' => [$files[$node] ?? []], 'clip_name' => ['COMBO', ['options' => $files[$node] ?? []]],
+                'vae_name' => [$files[$node] ?? []], 'ckpt_name' => [$files[$node] ?? []]]]]]),
+            default => new Response(200),
+        };
+    }
+
+    /**
+     * Recorded answers of two research libraries, cut down to four or five papers on two pages, and a small PDF.
+     *
+     * @param string $path Path.
+     * @param array $params Parameters and the address of the library (url).
+     * @return ResponseInterface
+     */
+    private static function library(string $path, array $params): ResponseInterface {
+        if ($path === '/oaifile') {
+            $pdf = "%PDF-1.4\nstream\nBT (Ducks swim on the reservoir.) Tj ET\nendstream";
+            return new Response(200, ['Content-Type' => 'application/pdf'], $pdf);
+        }
+        if (isset($params['from'])) {
+            return self::xml('<OAI-PMH><responseDate>2026-12-23T00:00:00Z</responseDate>'
+                . '<error code="noRecordsMatch">No matches for the query</error></OAI-PMH>');
+        }
+        $file = match ($params['verb']) {
+            'Identify' => 'id',
+            'ListMetadataFormats' => 'fmt',
+            'ListSets' => 'sets',
+            default => isset($params['resumptionToken']) ? 'records2' : 'records1',
+        };
+        $library = str_contains($params['url'], 'ethz') ? 'dc_' : 'openaire_';
+        return self::xml((string)file_get_contents(__DIR__ . '/../../tests/fixtures/oai/' . $library . $file . '.xml'));
+    }
+
+    /**
+     * XML response.
+     *
+     * @param string|ResponseInterface $answer XML, or a response that is ready.
+     * @return ResponseInterface
+     */
+    private static function xml(string|ResponseInterface $answer): ResponseInterface {
+        return is_string($answer) ? new Response(200, ['Content-Type' => 'text/xml'], $answer) : $answer;
+    }
+
+    /**
+     * An MP3 file with silence, as long as it takes to say a text, with the tag and the information frame of real encoders.
+     *
+     * @param string $text Text.
+     * @return string
+     */
+    public static function silence(string $text): string {
+        // MPEG 2 layer 3, 32 kbit/s, 24 kHz, mono: 96 bytes hold 24 milliseconds.
+        $frame = str_pad("\xFF\xF3\x44\xC0", 96, "\0");
+        $info = substr_replace($frame, 'Info', 13, 4);
+        return "ID3\x04\0\0\0\0\0\x05" . 'title' . $info . str_repeat($frame, max(1, \core_text::strlen($text) * 3));
     }
 
     /**
@@ -179,11 +340,16 @@ class mock_backend {
         }
         $format = $body['format'] ?? ($body['response_format']['json_schema']['schema'] ?? null);
         if (is_array($format)) {
-            return ['role' => 'assistant', 'content' => json_encode(self::sample($format, $question))];
+            return ['role' => 'assistant', 'content' => json_encode($this->structured
+                ? array_shift($this->structured) : self::sample($format, $question))];
         }
         if (!empty($body['tools']) && !$hastool && stripos($question, 'deadline') !== false) {
             return ['role' => 'assistant', 'content' => '', 'tool_calls' => [['function' => [
                 'name' => 'get_upcoming_deadlines', 'arguments' => ['days' => 14]]]]];
+        }
+        if (!empty($body['tools']) && !$hastool && preg_match('/(\d+) days late/', $question, $late)) {
+            return ['role' => 'assistant', 'content' => '', 'tool_calls' => [['function' => ['name' => 'late_penalty',
+                'arguments' => ['days' => (int)$late[1], 'hours' => 0, 'points' => 10, 'per' => 'day']]]]];
         }
         if ($this->answer !== null) {
             return ['role' => 'assistant', 'content' => $this->answer];

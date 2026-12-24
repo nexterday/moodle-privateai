@@ -1,0 +1,255 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_paperexams/index
+
+    Start page for teachers.
+
+    Example context (json):
+    {
+        "manage": true,
+        "actionurl": "#",
+        "sesskey": "abc",
+        "length": 4,
+        "names": true,
+        "hasrows": true,
+        "rows": [
+            {
+                "number": 1,
+                "name": "Anna Learner",
+                "there": 3,
+                "missing": "4",
+                "marked": false,
+                "empty": false,
+                "markurl": "#",
+                "checkurl": "#",
+                "suggested": false,
+                "suggesting": false,
+                "spare": false,
+                "unknown": false
+            }
+        ],
+        "hasstacks": true,
+        "stacks": [
+            {
+                "id": 1,
+                "filename": "scan.pdf",
+                "date": "Today",
+                "state": "Ready",
+                "done": true
+            }
+        ],
+        "hasloose": true,
+        "loosecount": 1,
+        "more": false,
+        "loose": [
+            {
+                "id": 5,
+                "position": 4,
+                "stackid": 1,
+                "url": "#",
+                "booklet": 1,
+                "page": 4,
+                "guess": true,
+                "double": false
+            }
+        ],
+        "hasreviews": true,
+        "reviews": [
+            {
+                "part": "Task 2",
+                "number": 1,
+                "date": "Today",
+                "state": "Open",
+                "url": "#"
+            }
+        ],
+        "suggestproblem": "",
+        "compareurl": "#",
+        "waiting": 2,
+        "failed": 0,
+        "unread": 0,
+        "canread": false,
+        "outside": false,
+        "uploadurl": "#",
+        "settingsurl": "#",
+        "learners": [
+            {
+                "userid": 3,
+                "name": "Ben Learner"
+            }
+        ]
+    }
+}}
+<h2>{{#str}} pluginname, local_paperexams {{/str}}</h2>
+{{#manage}}
+    <p>{{#str}} index:about, local_paperexams {{/str}} <a href="{{settingsurl}}">{{#str}} settings, local_paperexams {{/str}}</a></p>
+    <section class="mb-4">
+        <h3 class="h4">{{#str}} index:sheets, local_paperexams {{/str}}</h3>
+        <p>{{#str}} index:sheets_about, local_paperexams, {{length}} {{/str}}</p>
+        <div class="d-flex flex-wrap gap-2 align-items-end">
+            <form method="post" action="{{actionurl}}" class="d-flex gap-2 align-items-end">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                <input type="hidden" name="action" value="prepare">
+                <label for="local-paperexams-spare">{{#str}} booklets:spare, local_paperexams {{/str}}</label>
+                <input type="number" class="form-control w-auto" id="local-paperexams-spare" name="spare" min="0" max="50" value="3">
+                <button class="btn btn-secondary">{{#str}} booklets:prepare, local_paperexams {{/str}}</button>
+            </form>
+            {{#hasrows}}
+                <form method="post" action="{{actionurl}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <button class="btn btn-primary" name="action" value="sheets">{{#str}} booklets:sheets, local_paperexams {{/str}}</button>
+                    {{#names}}<button class="btn btn-secondary" name="action" value="list">{{#str}} booklets:list, local_paperexams {{/str}}</button>{{/names}}
+                </form>
+            {{/hasrows}}
+        </div>
+        {{^names}}<p class="mt-2">{{#str}} booklets:anonymous, local_paperexams {{/str}}</p>{{/names}}
+    </section>
+    {{#hasrows}}
+        <section class="mb-4">
+            <h3 class="h4">{{#str}} index:scans, local_paperexams {{/str}}</h3>
+            <p><a class="btn btn-primary" href="{{uploadurl}}">{{#str}} upload, local_paperexams {{/str}}</a></p>
+            {{#waiting}}<div class="alert alert-info">{{#str}} reading:waiting, local_paperexams, {{waiting}} {{/str}}</div>{{/waiting}}
+            {{#failed}}<div class="alert alert-warning">{{#str}} reading:failed, local_paperexams, {{failed}} {{/str}}</div>{{/failed}}
+            {{#canread}}
+                <form method="post" action="{{actionurl}}" class="mb-3">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    {{#outside}}
+                        <div class="alert alert-danger">{{#str}} outside, local_paperexams {{/str}}</div>
+                        <div class="form-check mb-2">
+                            <input type="checkbox" class="form-check-input" name="allowed" value="1" id="local-paperexams-allowed">
+                            <label class="form-check-label" for="local-paperexams-allowed">{{#str}} upload:allowed, local_paperexams {{/str}}</label>
+                        </div>
+                    {{/outside}}
+                    <button class="btn btn-secondary" name="action" value="read">{{#str}} reading:start, local_paperexams {{/str}}</button>
+                </form>
+            {{/canread}}
+            {{#hasstacks}}
+                <ul class="list-unstyled">
+                    {{#stacks}}
+                        <li class="border-top py-2">
+                            <strong>{{filename}}</strong> ({{date}}): {{state}}
+                            <div class="d-flex flex-wrap gap-2 align-items-end">
+                                {{#hasloose}}{{#done}}
+                                    <form method="post" action="{{actionurl}}" class="d-flex gap-2 align-items-end">
+                                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                        <input type="hidden" name="stack" value="{{id}}">
+                                        <label for="local-paperexams-first{{id}}">{{#str}} order:first, local_paperexams {{/str}}</label>
+                                        <input type="number" class="form-control w-auto" id="local-paperexams-first{{id}}" name="first" min="1" required>
+                                        <button class="btn btn-secondary" name="action" value="order">{{#str}} order, local_paperexams {{/str}}</button>
+                                    </form>
+                                {{/done}}{{/hasloose}}
+                                <details>
+                                    <summary>{{#str}} stack:delete, local_paperexams {{/str}}</summary>
+                                    <form method="post" action="{{actionurl}}">
+                                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                        <input type="hidden" name="stack" value="{{id}}">
+                                        <p>{{#str}} stack:delete_about, local_paperexams {{/str}}</p>
+                                        <button class="btn btn-danger" name="action" value="delete">{{#str}} stack:delete_sure, local_paperexams {{/str}}</button>
+                                    </form>
+                                </details>
+                            </div>
+                        </li>
+                    {{/stacks}}
+                </ul>
+            {{/hasstacks}}
+        </section>
+    {{/hasrows}}
+    {{#hasloose}}
+        <section class="mb-4">
+            <h3 class="h4">{{#str}} loose, local_paperexams, {{loosecount}} {{/str}}</h3>
+            <p>{{#str}} loose:about, local_paperexams {{/str}}</p>
+            <form method="post" action="{{actionurl}}">
+                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                {{#loose}}
+                    <div class="d-flex flex-wrap gap-3 border-top py-2">
+                        <a href="{{url}}" target="_blank"><img src="{{url}}" loading="lazy" class="local-paperexams-picture local-paperexams-small" alt="{{#str}} loose:alt, local_paperexams, {{position}} {{/str}}"></a>
+                        <div>
+                            <div>{{#str}} loose:position, local_paperexams, {{position}} {{/str}} {{#guess}}<strong>{{#str}} loose:guess, local_paperexams {{/str}}</strong>{{/guess}}{{#double}}<strong>{{#str}} loose:double, local_paperexams {{/str}}</strong>{{/double}}</div>
+                            <div class="d-flex gap-2 align-items-end">
+                                <label for="local-paperexams-b{{id}}">{{#str}} booklets:number, local_paperexams {{/str}}</label>
+                                <input type="number" class="form-control w-auto" id="local-paperexams-b{{id}}" name="booklet[{{id}}]" min="1" value="{{booklet}}">
+                                <label for="local-paperexams-p{{id}}">{{#str}} loose:page, local_paperexams {{/str}}</label>
+                                <input type="number" class="form-control w-auto" id="local-paperexams-p{{id}}" name="page[{{id}}]" min="1" max="{{length}}" value="{{page}}">
+                            </div>
+                            <div class="form-check mt-2 local-paperexams-remove">
+                                <input type="checkbox" class="form-check-input" id="local-paperexams-r{{id}}" name="remove[{{id}}]" value="1">
+                                <label class="form-check-label" for="local-paperexams-r{{id}}">{{#str}} loose:remove, local_paperexams {{/str}}</label>
+                            </div>
+                        </div>
+                    </div>
+                {{/loose}}
+                {{#more}}<p>{{#str}} loose:more, local_paperexams {{/str}}</p>{{/more}}
+                <button class="btn btn-primary" name="action" value="place">{{#str}} loose:save, local_paperexams {{/str}}</button>
+            </form>
+        </section>
+    {{/hasloose}}
+{{/manage}}
+{{#hasreviews}}
+    <section class="mb-4">
+        <h3 class="h4">{{#str}} index:reviews, local_paperexams {{/str}}</h3>
+        <ul>{{#reviews}}<li><a href="{{url}}">{{#str}} index:review, local_paperexams, {"part": {{#quote}}{{part}}{{/quote}}, "number": {{#quote}}{{number}}{{/quote}}} {{/str}}</a> ({{date}}): {{state}}</li>{{/reviews}}</ul>
+    </section>
+{{/hasreviews}}
+<section class="mb-4">
+    <h3 class="h4">{{#str}} index:booklets, local_paperexams {{/str}}</h3>
+    {{^hasrows}}<p>{{#str}} booklets:none, local_paperexams {{/str}}</p>{{/hasrows}}
+    {{#suggestproblem}}<div class="alert alert-info">{{#str}} suggest:problem, local_paperexams {{/str}} {{suggestproblem}}</div>{{/suggestproblem}}
+    {{#compareurl}}<p><a class="btn btn-secondary" href="{{compareurl}}">{{#str}} compare, local_paperexams {{/str}}</a></p>{{/compareurl}}
+    {{#hasrows}}
+        <div class="table-responsive">
+            <table class="table">
+                <thead><tr>
+                    <th scope="col">{{#str}} booklets:number, local_paperexams {{/str}}</th>
+                    {{#names}}<th scope="col">{{#str}} fullname {{/str}}</th>{{/names}}
+                    <th scope="col">{{#str}} booklets:pages, local_paperexams {{/str}}</th>
+                    <th scope="col">{{#str}} mark:points, local_paperexams {{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#rows}}
+                        <tr>
+                            <th scope="row">{{number}}</th>
+                            {{#names}}<td>{{name}}{{#spare}}{{#str}} booklets:isspare, local_paperexams {{/str}}{{/spare}}</td>{{/names}}
+                            <td>{{#empty}}{{#str}} booklets:nopages, local_paperexams {{/str}}{{/empty}}{{^empty}}{{there}}{{#missing}} <strong>{{#str}} booklets:missing, local_paperexams, {{missing}} {{/str}}</strong>{{/missing}}{{/empty}}</td>
+                            <td>
+                                {{#marked}}{{#str}} mark:done, local_paperexams {{/str}}{{/marked}}
+                                {{#markurl}}<a href="{{markurl}}">{{#str}} mark, local_paperexams, {{number}} {{/str}}</a>{{/markurl}}
+                                {{#checkurl}}<div><a href="{{checkurl}}">{{#str}} suggest:checkof, local_paperexams, {{number}} {{/str}}</a></div>{{/checkurl}}
+                                {{#suggested}}<div class="small">{{#str}} suggest:there, local_paperexams {{/str}}</div>{{/suggested}}
+                                {{#suggesting}}<div class="small">{{#str}} suggest:coming, local_paperexams {{/str}}</div>{{/suggesting}}
+                                {{#unknown}}
+                                    <strong>{{#str}} booklets:whose, local_paperexams {{/str}}</strong>
+                                    {{#manage}}{{#names}}
+                                        <form method="post" action="{{actionurl}}" class="d-flex gap-2">
+                                            <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                            <input type="hidden" name="number" value="{{number}}">
+                                            <label class="visually-hidden" for="local-paperexams-l{{number}}">{{#str}} booklets:whose, local_paperexams {{/str}}</label>
+                                            <select class="form-select w-auto" name="learner" id="local-paperexams-l{{number}}">
+                                                {{#learners}}<option value="{{userid}}">{{name}}</option>{{/learners}}
+                                            </select>
+                                            <button class="btn btn-secondary" name="action" value="assign">{{#str}} booklets:assign, local_paperexams {{/str}}</button>
+                                        </form>
+                                    {{/names}}{{/manage}}
+                                {{/unknown}}
+                            </td>
+                        </tr>
+                    {{/rows}}
+                </tbody>
+            </table>
+        </div>
+    {{/hasrows}}
+</section>

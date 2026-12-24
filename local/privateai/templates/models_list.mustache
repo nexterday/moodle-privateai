@@ -83,7 +83,7 @@
                 <div class="local-privateai-modelactions">
                     {{#choices}}<button type="button" class="btn btn-sm btn-secondary" data-modelaction="use" data-model="{{name}}" data-purpose="{{purpose}}" aria-label="{{label}}: {{name}}">{{label}}</button>{{/choices}}
                     {{#removable}}<button type="button" class="btn btn-sm btn-outline-danger" data-modelaction="delete" data-model="{{name}}" aria-label="{{#str}}models:removename, local_privateai, {{name}}{{/str}}">{{#str}}remove{{/str}}</button>{{/removable}}
-                    {{^removable}}<span class="small local-privateai-muted">{{#str}}models:inuse, local_privateai{{/str}}</span>{{/removable}}
+                    {{^removable}}<span class="small local-privateai-muted">{{#kept}}{{#str}}models:kept, local_privateai{{/str}}{{/kept}}{{^kept}}{{#str}}models:inuse, local_privateai{{/str}}{{/kept}}</span>{{/removable}}
                 </div>
             </td>
         </tr>

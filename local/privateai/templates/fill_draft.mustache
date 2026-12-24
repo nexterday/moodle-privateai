@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/fill_draft
+
+    What to check in the draft of a page.
+
+    Example context (json):
+    {
+        "isseen": true, "cut": false, "copied": true, "hasmissing": true, "missing": ["Snow"], "hasunread": true, "unread": ["scan.pdf"], "hasparts": true,
+        "parts": [{"begin": "Water rises as vapour", "unsupported": "777", "copied": true, "sources": [{"name": "notes.pdf", "text": "Water evaporates."}]}]
+    }
+}}
+<div class="local-privateai">
+    <div class="alert alert-warning">
+        <p class="mb-0">{{#str}} fill:check, local_privateai {{/str}}</p>
+        {{#isseen}}<p class="mb-0 mt-2">{{#str}} fill:isseen, local_privateai {{/str}}</p>{{/isseen}}
+        {{#copied}}<p class="mb-0 mt-2">{{#str}} fill:copied, local_privateai {{/str}}</p>{{/copied}}
+        {{#cut}}<p class="mb-0 mt-2">{{#str}} fill:cut, local_privateai {{/str}}</p>{{/cut}}
+    </div>
+    {{#hasunread}}
+        <p>{{#str}} fill:unread, local_privateai {{/str}}</p>
+        <ul>{{#unread}}<li>{{.}}</li>{{/unread}}</ul>
+    {{/hasunread}}
+    {{#hasmissing}}
+        <p>{{#str}} fill:missing, local_privateai {{/str}}</p>
+        <ul>{{#missing}}<li>{{.}}</li>{{/missing}}</ul>
+    {{/hasmissing}}
+    {{#hasparts}}
+        <details class="mb-3">
+            <summary>{{#str}} fill:sources, local_privateai {{/str}}</summary>
+            <ol>
+                {{#parts}}
+                    <li class="mb-2">
+                        <strong>{{begin}}</strong>
+                        {{#unsupported}}<div class="text-danger">{{#str}} fill:unsupported, local_privateai, {{unsupported}} {{/str}}</div>{{/unsupported}}
+                        {{#copied}}<div>{{#str}} fill:copiedpart, local_privateai {{/str}}</div>{{/copied}}
+                        <ul>{{#sources}}<li>{{name}}: {{text}}</li>{{/sources}}</ul>
+                    </li>
+                {{/parts}}
+            </ol>
+        </details>
+    {{/hasparts}}
+</div>

@@ -1,0 +1,88 @@
+/*
+ * This file is part of Moodle - https://moodle.org/
+ *
+ * Moodle is free software: you can redistribute it and/or modify
+ * it under the terms of the GNU General Public License as published by
+ * the Free Software Foundation, either version 3 of the License, or
+ * (at your option) any later version.
+ *
+ * Moodle is distributed in the hope that it will be useful,
+ * but WITHOUT ANY WARRANTY; without even the implied warranty of
+ * MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+ * GNU General Public License for more details.
+ *
+ * You should have received a copy of the GNU General Public License
+ * along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+ */
+
+/* Exams on paper: a page next to what a model read. */
+.local-paperexams-picture {
+    border: 1px solid var(--bs-border-color, currentcolor);
+    max-width: 100%;
+}
+
+.local-paperexams-small {
+    height: 10rem;
+    object-fit: cover;
+    object-position: top;
+    width: 14rem;
+}
+
+/* Easy to hit with a finger, also with the smaller boxes of Moodle 4.5. */
+.local-paperexams-remove .form-check-input {
+    height: 1.5rem;
+    margin-top: 0;
+    width: 1.5rem;
+}
+
+.local-paperexams-remove .form-check-label {
+    padding-left: 0.75rem;
+}
+
+.local-paperexams-text {
+    overflow-wrap: anywhere;
+    white-space: pre-wrap;
+}
+
+/* The form of an assignment is made for the whole page. Next to a scan, its parts stand below each other. */
+.local-paperexams-points .fitem > [class*="col-"] {
+    flex: 0 0 100%;
+    max-width: 100%;
+    width: 100%;
+}
+
+.local-paperexams-points .gradingform_rubric .criteria,
+.local-paperexams-points .gradingform_rubric .criteria > tbody,
+.local-paperexams-points .gradingform_rubric .criterion,
+.local-paperexams-points .gradingform_rubric .criterion > td,
+.local-paperexams-points .gradingform_rubric .levels > table,
+.local-paperexams-points .gradingform_rubric .levels > table > tbody {
+    display: block;
+    height: auto;
+    max-width: 100%;
+    min-width: 0;
+    width: 100%;
+}
+
+.local-paperexams-points .gradingform_rubric .levels > table > tbody > tr {
+    display: flex;
+}
+
+.local-paperexams-points .gradingform_rubric .levels .level {
+    flex: 1 1 0;
+    width: auto;
+}
+
+.local-paperexams-points .gradingform_rubric .remark textarea {
+    height: 3.5rem;
+    width: 100%;
+}
+
+@media (min-width: 992px) {
+    .local-paperexams-points {
+        max-height: 95vh;
+        overflow-y: auto;
+        position: sticky;
+        top: 4rem;
+    }
+}

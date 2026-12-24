@@ -1,0 +1,105 @@
+<?xml version='1.0' encoding='UTF-8'?><OAI-PMH xmlns="http://www.openarchives.org/OAI/2.0/" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.openarchives.org/OAI/2.0/ http://www.openarchives.org/OAI/2.0/OAI-PMH.xsd"><responseDate>2026-12-22T18:25:37Z</responseDate><request verb="ListRecords" metadataPrefix="oai_openaire" set="fulltext-public">https://infoscience.epfl.ch/server/oai/openaire4</request><ListRecords><record><header><identifier>oai:infoscience.tind.io:117489</identifier><datestamp>2026-10-14T15:48:23Z</datestamp><setSpec>com_20.500.14299_1</setSpec><setSpec>col_20.500.14299_7</setSpec><setSpec>fulltext-public</setSpec><setSpec>OpenAIREv4</setSpec><setSpec>fulltext</setSpec></header><metadata><resource xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:datacite="http://datacite.org/schema/kernel-4" xmlns="http://namespace.openaire.eu/schema/oaire/" xsi:schemaLocation="http://namespace.openaire.eu/schema/oaire/ https://www.openaire.eu/schema/repo-lit/4.0/openaire.xsd">
+  <datacite:identifier identifierType="Handle">
+          20.500.14299/18947
+  </datacite:identifier>
+  <datacite:creators>
+        <datacite:creator>
+            <datacite:creatorName>Tanny, J.</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Cohen, S.</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Assouline, S.</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Lange, F.</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Grava, A.</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Berger, D.</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Teltch, B.</datacite:creatorName>
+      </datacite:creator>
+        <datacite:creator>
+            <datacite:creatorName>Parlange, M.B.</datacite:creatorName>
+      </datacite:creator>
+    </datacite:creators>
+  <datacite:titles>
+    <datacite:title>Evaporation from a small water reservoir: Direct measurements and estimates</datacite:title>
+  </datacite:titles>
+  <datacite:subjects>
+    <datacite:subject>Eddy covariance</datacite:subject>
+    <datacite:subject>Evaporation models</datacite:subject>
+    <datacite:subject>Energy balance</datacite:subject>
+    <datacite:subject>Mass transfer</datacite:subject>
+  </datacite:subjects>
+  <datacite:dates>
+    <datacite:date dateType="Issued">2008</datacite:date>
+    <datacite:date dateType="Available">2008-02-22T15:33:34</datacite:date>
+  </datacite:dates>
+  <resourceType resourceTypeGeneral="literature" uri="http://purl.org/coar/resource_type/c_2df8fbb1">
+  research article
+  </resourceType>
+  <datacite:alternateIdentifiers>
+    <datacite:alternateIdentifier alternateIdentifierType="doi">10.1016/j.jhydrol.2007.12.012</datacite:alternateIdentifier>
+    <datacite:alternateIdentifier alternateIdentifierType="WOS">WOS:000254095100016</datacite:alternateIdentifier>
+  </datacite:alternateIdentifiers>
+  <citationTitle>Journal of Hydrology</citationTitle>
+  <citationVolume>2008</citationVolume>
+  <citationIssue>351</citationIssue>
+  <citationStartPage>218</citationStartPage>
+  <citationEndPage>229</citationEndPage>
+  <datacite:relatedIdentifiers>
+  </datacite:relatedIdentifiers>
+  <datacite:rights rightsURI="http://purl.org/coar/access_right/c_abf2">
+        open access</datacite:rights>
+  <dc:description>Summary Knowing the rate of evaporation from surface water resources such as chan¬nels and reservoirs is essential for precise management of the water balance. However, evaporation is difﬁcult to measure experimentally over water surfaces and several tech¬niques and models have been suggested and used in the past for its determination. In this research, evaporation from a small water reservoir in northern Israel was measured and estimated using several experimental techniques and models during the rainless summer. Evaporation was measured with an eddy covariance (EC) system consisting of a three-dimensional sonic anemometer and a Krypton hygrometer. Measurements of net radia¬tion, air temperature and humidity, and water temperature enabled estimation of other energy balance components. Several models and energy balance closure were evaluated. In addition, evaporation from a class-A pan was measured at the site. EC evaporation measurements for 21 days averaged 5.48 mm day�1. Best model predictions were obtained with two combined ﬂux-gradient and energy balance models (Penman–Mon¬teith–Unsworth and Penman–Brutsaert), which with the water heat ﬂux term, gave sim¬ilar daily average evaporation rates, that were up to 3% smaller than the corresponding EC values. The ratio between daily pan and EC evaporation varied from 0.96 to 1.94. The bulk mass transfer coefﬁcient was estimated using a model based on measurements of water surface temperature, evaporation rate and absolute humidity at 0.9 and 2.9 m above the water surface, and using two theoretical approaches. The bulk transfer coefﬁcient.</dc:description>
+  <file mimeType="application/pdf"> 
+    https://infoscience.epfl.ch/bitstreams/8030cc7b-c0f8-4d13-8faa-e3ed1ac5ae62/download
+  </file>
+</resource></metadata></record>
+<record><header><identifier>oai:infoscience.epfl.ch:269415</identifier><datestamp>2026-10-14T15:48:16Z</datestamp><setSpec>com_20.500.14299_1</setSpec><setSpec>col_20.500.14299_7</setSpec><setSpec>fulltext-public</setSpec><setSpec>OpenAIREv4</setSpec><setSpec>fulltext</setSpec></header><metadata><resource xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xmlns:dc="http://purl.org/dc/elements/1.1/" xmlns:dcterms="http://purl.org/dc/terms/" xmlns:datacite="http://datacite.org/schema/kernel-4" xmlns="http://namespace.openaire.eu/schema/oaire/" xsi:schemaLocation="http://namespace.openaire.eu/schema/oaire/ https://www.openaire.eu/schema/repo-lit/4.0/openaire.xsd">
+  <datacite:identifier identifierType="Handle">
+          20.500.14299/160281
+  </datacite:identifier>
+  <datacite:creators>
+        <datacite:creator>
+            <datacite:creatorName>Damjanovic, Dragan</datacite:creatorName>
+            <datacite:nameIdentifier nameIdentifierScheme="Scopus Author ID">7006182046</datacite:nameIdentifier>
+            <datacite:nameIdentifier nameIdentifierScheme="ORCID" schemeURI="http://orcid.org/">0000-0002-9596-7438</datacite:nameIdentifier>
+      </datacite:creator>
+    </datacite:creators>
+  <datacite:titles>
+    <datacite:title>Editorial</datacite:title>
+  </datacite:titles>
+  <dc:publisher>Springer, Springer US; http://www.springer-ny.com</dc:publisher>
+  <datacite:dates>
+    <datacite:date dateType="Issued">2007</datacite:date>
+    <datacite:date dateType="Available">2019-08-23T16:06:48</datacite:date>
+  </datacite:dates>
+  <resourceType resourceTypeGeneral="literature" uri="http://purl.org/coar/resource_type/c_b239">
+  editorial
+  </resourceType>
+  <datacite:alternateIdentifiers>
+    <datacite:alternateIdentifier alternateIdentifierType="doi">10.1007/s10832-007-9119-1</datacite:alternateIdentifier>
+  </datacite:alternateIdentifiers>
+  <version uri="http://purl.org/coar/version/c_970fb48d4fbd8a85">
+  VoR</version>
+  <citationTitle>Journal of Electroceramics</citationTitle>
+  <citationVolume>19</citationVolume>
+  <citationStartPage>1</citationStartPage>
+  <citationEndPage>2</citationEndPage>
+  <datacite:relatedIdentifiers>
+    <datacite:relatedIdentifier relatedIdentifierType="ISSN" relationType="IsPartOf">1385-3449</datacite:relatedIdentifier>
+    <datacite:relatedIdentifier relatedIdentifierType="ISSN" relationType="IsPartOf">1573-8663</datacite:relatedIdentifier>
+  </datacite:relatedIdentifiers>
+  <datacite:rights rightsURI="http://purl.org/coar/access_right/c_abf2">
+        open access</datacite:rights>
+  <file mimeType="application/pdf"> 
+    https://infoscience.epfl.ch/bitstreams/a86449c5-ebf1-4f12-a5a8-dd00beb60bb8/download
+  </file>
+</resource></metadata></record><resumptionToken completeListSize="4" cursor="0">oai_openaire////100</resumptionToken></ListRecords></OAI-PMH>

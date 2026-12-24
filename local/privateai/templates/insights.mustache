@@ -29,7 +29,7 @@
         "terms": [{"term": "standardabweichung", "count": 14, "percent": 100}], "hasterms": true,
         "gaps": [{"text": "Wann ist die Klausur zur Statistik?"}], "hasgaps": true,
         "usage": [{"purpose": "chat", "calls": 400, "time": "4 secs"}], "hasusage": true,
-        "settingsurl": "#"
+        "settingsurl": "#", "improveurl": "#"
     }
 }}
 <div class="local-privateai local-privateai-insights">
@@ -88,6 +88,7 @@
     <p>{{#str}} insights:gapsintro, local_privateai {{/str}}</p>
     <ul>{{#gaps}}<li>{{text}}</li>{{/gaps}}</ul>
     {{/hasgaps}}
+    {{#improveurl}}<p><a class="btn btn-secondary" href="{{improveurl}}">{{#str}} improve:title, local_privateai {{/str}}</a></p>{{/improveurl}}
 
     {{#hasusage}}
     <h3 class="h5 mt-4">{{#str}} insights:usage, local_privateai {{/str}}</h3>

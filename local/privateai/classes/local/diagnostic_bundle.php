@@ -85,7 +85,12 @@ final class diagnostic_bundle {
     private static function versions(): array {
         global $CFG, $DB;
         $plugins = [];
-        foreach (['local_privateai', 'aiprovider_privateai', 'filter_privateai', 'tiny_privateai'] as $component) {
+        $suite = ['local_privateai', 'aiprovider_privateai', 'filter_privateai', 'tiny_privateai', 'local_aivideo',
+            'tiny_aivideo', 'assignfeedback_privateai', 'qbank_privateai', 'mod_aisimulator',
+            'tool_privateai_checkup', 'tool_privateai_workflows', 'local_aitranslate', 'quiz_privateai', 'block_privateai',
+            'local_paperexams', 'aiplacement_privateai', 'tool_privateai_gateway', 'tool_privateai_tune', 'block_privateai_welcome',
+            'local_privateai_mobile'];
+        foreach ($suite as $component) {
             $info = \core_plugin_manager::instance()->get_plugin_info($component);
             if ($info) {
                 $plugins[$component] = ['release' => (string)$info->release, 'version' => (int)$info->versiondb];

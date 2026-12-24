@@ -28,6 +28,7 @@ require(__DIR__ . '/../../config.php');
 use local_privateai\config;
 use local_privateai\context_collector;
 use local_privateai\local\context_settings;
+use local_privateai\local\desk;
 
 $courseid = optional_param('courseid', 0, PARAM_INT);
 
@@ -83,11 +84,12 @@ $data = array_merge($data, [
     'socratic' => !empty($settings['feature_socratic']),
     'defaultsocratic' => $settings['defaultmode'] === 'socratic',
     'studytools' => $courseid && !empty($settings['feature_studytools']),
+    'maps' => \local_privateai\api::get_engine_state(\local_privateai\local\concept_map::TASK)['ready'],
     'streammode' => config::stream_mode(),
     'assistantname' => format_string(trim((string)$settings['assistantname'])
         ?: get_string('assistantdefaultname', 'local_privateai')),
     'resting' => \local_privateai\api::get_policy_state($context)['message'],
-    'local' => \local_privateai\backend\factory::for_purpose('chat')->is_local(),
+    'local' => \local_privateai\backend\factory::for_purpose('chat', 'local_privateai', $courseid)->is_local(),
 ]);
 if (empty($data['welcome'])) {
     $data['welcome'] = get_string('drawer:welcome', 'local_privateai', $data['assistantname']);
@@ -104,19 +106,19 @@ foreach (
         'local_privateai_messages',
         ['userid' => $USER->id, 'courseid' => $courseid],
         'timecreated DESC, id DESC',
-        'id, role, content, sources',
+        'id, role, content, sources, cards',
         0,
         20
     ) as $row
 ) {
+    $sources = $row->sources === null ? null : (json_decode($row->sources, true) ?: []);
+    $cards = \local_privateai\local\calculation::clean_cards($row->cards);
     $history[] = [
         'isuser' => $row->role === 'user',
         'html' => $row->role === 'user' ? s($row->content) : \local_privateai\local\answer_html::render($row->content, $context),
-        'sources' => $row->role === 'user' ? [] : array_map(
-            fn($s) => ['index' => (int)$s['index'],
-            'label' => format_string($s['label']), 'url' => clean_param($s['url'], PARAM_URL)],
-            json_decode((string)$row->sources, true) ?: []
-        ),
+        'sources' => json_encode(\local_privateai\local\passages::clean($sources ?? [])),
+        'nosource' => \local_privateai\local\passages::names_none($row->content, $sources, $cards),
+        'cards' => $cards,
     ];
 }
 $data['history'] = array_reverse($history);
@@ -124,7 +126,17 @@ $data['hashistory'] = (bool)$history;
 
 \local_privateai\event\chat_viewed::create(['context' => $context, 'userid' => (int)$USER->id])->trigger();
 
+$desk = !$courseid && desk::is_enabled() ? desk::export() : null;
+if ($desk) {
+    $PAGE->set_title(get_string('desk:title', 'local_privateai'));
+    $PAGE->set_heading(get_string('desk:title', 'local_privateai'));
+    $PAGE->requires->js_call_amd('local_privateai/desk', 'init', ['[data-region="desk-area"]', $context->id]);
+}
 $PAGE->requires->js_call_amd('local_privateai/chat', 'init', ['#' . $data['uniqid']]);
 echo $OUTPUT->header();
+if ($desk) {
+    echo html_writer::div($OUTPUT->render_from_template('local_privateai/desk', $desk), 'local-privateai', [
+        'data-region' => 'desk-area']);
+}
 echo $OUTPUT->render_from_template('local_privateai/chat', $data);
 echo $OUTPUT->footer();

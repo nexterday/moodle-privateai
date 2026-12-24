@@ -1,0 +1,54 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_privateai/log
+
+    The page where a learner says how they used AI.
+
+    Example context (json):
+    {
+        "open": true, "actionurl": "#", "cmid": 5, "sesskey": "abc", "backurl": "#", "hasentries": true,
+        "entries": [{"id": 1, "tool": "Course assistant", "purpose": "Finding ideas",
+            "note": "I asked for topics and chose the second one.", "time": "3/02/26, 14:05"}]
+    }
+}}
+<h2>{{#str}} log, assignfeedback_privateai {{/str}}</h2>
+<p>{{#str}} log:intro, assignfeedback_privateai {{/str}}</p>
+{{^open}}<div class="alert alert-info">{{#str}} error:logclosed, assignfeedback_privateai {{/str}}</div>{{/open}}
+{{^hasentries}}<p>{{#str}} log:none, assignfeedback_privateai {{/str}}</p>{{/hasentries}}
+<ul class="list-unstyled">
+    {{#entries}}
+        <li class="card mb-2">
+            <div class="card-body">
+                <div><strong>{{tool}}</strong> · {{purpose}}</div>
+                <div class="apai-text">{{note}}</div>
+                <div class="small">{{time}}</div>
+                {{#open}}
+                    <form method="post" action="{{actionurl}}" class="mt-2">
+                        <input type="hidden" name="id" value="{{cmid}}">
+                        <input type="hidden" name="delete" value="{{id}}">
+                        <input type="hidden" name="sesskey" value="{{sesskey}}">
+                        <button type="submit" class="btn btn-sm btn-secondary">
+                            {{#str}} log:remove, assignfeedback_privateai {{/str}}<span class="visually-hidden"> {{tool}}</span>
+                        </button>
+                    </form>
+                {{/open}}
+            </div>
+        </li>
+    {{/entries}}
+</ul>
+<p><a href="{{backurl}}">{{#str}} log:back, assignfeedback_privateai {{/str}}</a></p>

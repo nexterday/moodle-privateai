@@ -24,6 +24,7 @@ use local_privateai\local\policy;
 use local_privateai\local\schedule_guard;
 use local_privateai\node_guard;
 use local_privateai\policy_exception;
+use local_privateai\server_exception;
 
 /**
  * Runs one queued background job. Custom data: jobid.
@@ -85,8 +86,8 @@ class batch_worker extends \core\task\adhoc_task {
             $final = $job->attempts + 1 >= self::MAX_ATTEMPTS;
             $DB->update_record('local_privateai_jobs', (object)['id' => $jobid,
                 'status' => $final ? api::JOB_FAILED : api::JOB_QUEUED,
-                'error' => \core_text::substr($e->getMessage(), 0, 2000), 'timemodified' => time()]);
-            mtrace("local_privateai: job $jobid failed: " . $e->getMessage());
+                'error' => \core_text::substr(server_exception::message_for_user($e), 0, 2000), 'timemodified' => time()]);
+            mtrace("local_privateai: job $jobid failed: " . server_exception::detail_of($e));
             if ($final) {
                 $this->finished($job, false);
                 return;

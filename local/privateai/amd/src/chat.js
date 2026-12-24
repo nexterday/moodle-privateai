@@ -32,7 +32,13 @@ import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
+import {init as listenToMaps} from 'local_privateai/concept_map';
+import {addButton as addTeacherButton} from 'local_privateai/ask_teacher';
+import {addButton as addReportButton} from 'local_privateai/report_answer';
+import {flip} from 'local_privateai/flashcards';
+import {init as showEarlierSources, show as showSources} from 'local_privateai/passages';
 import {open, readEvents} from 'local_privateai/sse';
+import {check as checkPractice} from 'local_privateai/study_result';
 
 /**
  * Call a web service and return a native promise (core/ajax returns jQuery promises without finally()).
@@ -52,6 +58,9 @@ const call = (methodname, args) => Promise.resolve(Ajax.call([{methodname, args}
  */
 const render = (name, context) => Promise.resolve(Templates.renderForPromise(name, context));
 
+/** @type {Number} Milliseconds without a word before people read that it takes longer. */
+const SLOW_AFTER = 6000;
+
 /** @type {Object} Language strings, loaded once. */
 let strings = null;
 
@@ -64,8 +73,8 @@ const loadStrings = async() => {
     if (strings) {
         return strings;
     }
-    const keys = ['thinking', 'error:generic', 'usingtool', 'cleared', 'study:correct', 'study:incorrect', 'study:working',
-        'coach:question', 'sourceslabel'];
+    const keys = ['thinking', 'error:generic', 'usingtool', 'cleared', 'study:working',
+        'coach:question', 'chat:slow', 'chat:slowmany', 'chat:stop', 'chat:stopped', 'chat:stoppedlater'];
     const values = await getStrings(keys.map((key) => ({key, component: 'local_privateai'})));
     strings = {};
     keys.forEach((key, i) => {
@@ -145,6 +154,8 @@ class Chat {
             const action = target.dataset.action;
             if (action === 'suggest') {
                 this.ask(target.textContent.trim());
+            } else if (action === 'stop') {
+                this.stopWaiting();
             } else if (action === 'clear') {
                 this.clear();
             } else if (action === 'study') {
@@ -152,14 +163,9 @@ class Chat {
             } else if (action === 'coach') {
                 this.coach();
             } else if (action === 'flip') {
-                const back = target.querySelector('.local-privateai-card-back');
-                const front = target.querySelector('.local-privateai-card-front');
-                const flipped = target.getAttribute('aria-pressed') === 'true';
-                target.setAttribute('aria-pressed', flipped ? 'false' : 'true');
-                back.hidden = flipped;
-                front.hidden = !flipped;
+                flip(target);
             } else if (action === 'check') {
-                this.checkPractice(target.closest('[data-region="practice-question"]'));
+                checkPractice(target.closest('[data-region="practice-question"]')).catch(Notification.exception);
             }
         });
         this.root.addEventListener('change', (e) => {
@@ -196,33 +202,38 @@ class Chat {
     }
 
     /**
-     * Show the sources under an answer.
+     * Show calculations above the words of the model.
      *
      * @param {HTMLElement} wrapper Message wrapper.
-     * @param {Array} sources Sources.
+     * @param {Array} cards All calculations of this answer so far.
      */
-    showSources(wrapper, sources) {
-        wrapper.querySelectorAll('.local-privateai-sources').forEach((el) => el.remove());
-        if (!sources || !sources.length) {
+    async showCards(wrapper, cards) {
+        const key = JSON.stringify(cards || []);
+        if (!cards || !cards.length || wrapper.dataset.cards === key) {
             return;
         }
-        const list = document.createElement('ol');
-        list.className = 'local-privateai-sources';
-        list.setAttribute('aria-label', strings.sourceslabel);
-        sources.forEach((source) => {
-            const item = document.createElement('li');
-            item.value = source.index;
-            if (source.url) {
-                const link = document.createElement('a');
-                link.href = source.url;
-                link.textContent = source.label;
-                item.appendChild(link);
-            } else {
-                item.textContent = source.label;
-            }
-            list.appendChild(item);
-        });
-        wrapper.appendChild(list);
+        wrapper.dataset.cards = key;
+        const parts = await Promise.all(cards.map((card) => render('local_privateai/calculation', card)));
+        if (wrapper.dataset.cards !== key) {
+            // More was calculated meanwhile.
+            return;
+        }
+        wrapper.querySelectorAll('.local-privateai-calcs').forEach((el) => el.remove());
+        const box = document.createElement('div');
+        box.className = 'local-privateai-calcs';
+        box.innerHTML = parts.map((part) => part.html).join('');
+        wrapper.prepend(box);
+        this.scrollDown();
+    }
+
+    /**
+     * Tell people who use a screen reader what happened. The conversation itself is silent, because a streamed answer would be
+     * read out piece by piece.
+     *
+     * @param {String} text Text.
+     */
+    announce(text) {
+        this.root.querySelector('[data-region="announce"]').textContent = text;
     }
 
     /**
@@ -251,31 +262,114 @@ class Chat {
         bubble.classList.add('local-privateai-thinking');
         bubble.setAttribute('aria-busy', 'true');
         bubble.textContent = strings.thinking;
+        this.announce(strings.thinking);
         const pending = new Pending('local_privateai/chat:ask');
         const params = Object.assign(this.scope(), extra, {question});
+        this.wait(wrapper, pending);
         try {
             if (this.root.dataset.streaming === 'live') {
                 await this.stream(params, wrapper, bubble);
             } else if (this.root.dataset.streaming === 'poll') {
                 await this.poll(params, wrapper, bubble);
             } else {
-                const result = await call('local_privateai_ask', params);
+                const result = await Promise.race([call('local_privateai_ask', params), this.stopped]);
+                await this.showCards(wrapper, result.cards);
                 bubble.innerHTML = result.answerhtml;
-                this.showSources(wrapper, result.sources);
+                await showSources(wrapper, result.sources, result.nosource);
+            }
+            const actions = document.createElement('div');
+            actions.className = 'local-privateai-actions';
+            wrapper.append(actions);
+            if (this.root.dataset.reportable) {
+                await addReportButton(actions, params.courseid, question);
+            }
+            if (this.root.dataset.askteacher) {
+                await addTeacherButton(actions, params.courseid, question);
             }
         } catch (error) {
+            if (this.stop.signal.aborted) {
+                bubble.textContent = strings[this.root.dataset.streaming === 'live' || this.root.dataset.streaming === 'poll'
+                    ? 'chat:stopped' : 'chat:stoppedlater'];
+                return;
+            }
             bubble.textContent = error.message || strings['error:generic'];
             wrapper.classList.add('local-privateai-msg-error');
             if (!error.message) {
                 Notification.exception(error);
             }
         } finally {
+            this.stopNotice();
             bubble.classList.remove('local-privateai-thinking', 'local-privateai-streaming');
             bubble.removeAttribute('aria-busy');
+            this.announce(bubble.textContent);
             this.busy = false;
             this.scrollDown();
             this.input.focus();
             pending.resolve();
+        }
+    }
+
+    /**
+     * Prepare the notice for an answer that takes long, and the way to stop it.
+     *
+     * @param {HTMLElement} wrapper Message wrapper.
+     * @param {Pending} pending Pending task of the question.
+     */
+    wait(wrapper, pending) {
+        this.stop = new AbortController();
+        this.stopped = new Promise((resolve, reject) => {
+            this.stop.signal.addEventListener('abort', () => reject(new Error('stopped')));
+        });
+        // Without a listener, stopping a streamed answer would count as an error nobody handled.
+        this.stopped.catch(() => null);
+        this.slowTimer = window.setTimeout(() => this.showNotice(wrapper, pending), SLOW_AFTER);
+    }
+
+    /**
+     * Say that the answer takes longer.
+     *
+     * @param {HTMLElement} wrapper Message wrapper.
+     * @param {Pending} pending Pending task of the question.
+     */
+    async showNotice(wrapper, pending) {
+        const timer = this.slowTimer;
+        const state = await Promise.race([call('local_privateai_waiting', {}).catch(() => null), sleep(1000)]);
+        if (timer !== this.slowTimer) {
+            // The first word arrived meanwhile.
+            return;
+        }
+        const notice = document.createElement('div');
+        notice.className = 'local-privateai-slow';
+        const text = document.createElement('span');
+        text.textContent = strings[state && state.many ? 'chat:slowmany' : 'chat:slow'];
+        this.announce(text.textContent);
+        const button = document.createElement('button');
+        button.type = 'button';
+        button.className = 'btn btn-outline-secondary btn-sm';
+        button.dataset.action = 'stop';
+        button.textContent = strings['chat:stop'];
+        notice.append(text, button);
+        wrapper.appendChild(notice);
+        this.scrollDown();
+        // The page can be used while the answer is on its way.
+        pending.resolve();
+    }
+
+    /**
+     * Take the notice away, because the first word is there or the question ended.
+     */
+    stopNotice() {
+        window.clearTimeout(this.slowTimer);
+        this.slowTimer = null;
+        this.messages.querySelectorAll('.local-privateai-slow').forEach((el) => el.remove());
+    }
+
+    /**
+     * Stop waiting for the answer.
+     */
+    stopWaiting() {
+        if (this.busy && this.stop) {
+            this.stop.abort();
         }
     }
 
@@ -287,15 +381,17 @@ class Chat {
      * @param {HTMLElement} bubble Bubble.
      */
     async stream(params, wrapper, bubble) {
-        const body = await open(params);
+        const body = await open(params, this.stop.signal);
         if (!body) {
             throw new Error(strings['error:generic']);
         }
         let started = false;
         let failure = null;
+        let cards = null;
+        let sources = null;
         await readEvents(body, (type, data) => {
-            if (type === 'sources') {
-                this.showSources(wrapper, data);
+            if (type === 'cards') {
+                cards = this.showCards(wrapper, data);
             } else if (type === 'tool') {
                 bubble.textContent = strings.usingtool;
             } else if (type === 'token') {
@@ -307,10 +403,12 @@ class Chat {
                 this.scrollDown();
             } else if (type === 'done') {
                 bubble.innerHTML = data.html;
+                sources = showSources(wrapper, data.sources, data.nosource);
             } else if (type === 'error') {
                 failure = data.message;
             }
         });
+        await Promise.all([cards, sources]);
         if (failure) {
             throw new Error(failure);
         }
@@ -322,6 +420,7 @@ class Chat {
      * @param {HTMLElement} bubble Bubble.
      */
     startWriting(bubble) {
+        this.stopNotice();
         bubble.textContent = '';
         bubble.classList.remove('local-privateai-thinking');
         bubble.classList.add('local-privateai-streaming');
@@ -339,28 +438,43 @@ class Chat {
         const pollid = randomId();
         let closed = false;
         let last = null;
-        const request = open({...params, pollid}).then((body) => body && readEvents(body, (type, data) => {
-            if (type === 'done') {
-                last = {state: 'done', html: data.html};
-            } else if (type === 'error') {
-                last = {state: 'failed', message: data.message};
+        const listen = async() => {
+            try {
+                const body = await open({...params, pollid});
+                if (body) {
+                    await readEvents(body, (type, data) => {
+                        if (type === 'done') {
+                            last = {state: 'done', ...data};
+                        } else if (type === 'error') {
+                            last = {state: 'failed', message: data.message};
+                        }
+                    });
+                }
+            } catch (error) {
+                // The answer is collected with its poll id below.
+                closed = true;
             }
-        })).catch(() => null).then(() => {
             closed = true;
-            return null;
-        });
+        };
+        const request = listen();
         let failures = 0;
         for (;;) {
-            await (closed ? sleep(1000) : Promise.race([request, sleep(1000)]));
-            // Also after the request brought the end: this shows the sources and removes the text from the server.
+            try {
+                await Promise.race([sleep(1000), this.stopped, ...(closed ? [] : [request])]);
+            } catch (error) {
+                await call('local_privateai_stop_answer', {pollid}).catch(() => null);
+                throw error;
+            }
+            // Also after the request brought the end: this shows calculations and removes the text from the server.
             const part = await call('local_privateai_stream_poll', {pollid}).catch(() => null);
             failures = part ? 0 : failures + 1;
-            if (part && part.sources.length) {
-                this.showSources(wrapper, part.sources);
+            if (part) {
+                await this.showCards(wrapper, part.cards);
             }
             const end = last || (part && ['done', 'failed'].includes(part.state) ? part : null);
             if (end && end.state === 'done') {
                 bubble.innerHTML = end.html;
+                await showSources(wrapper, end.sources, end.nosource);
                 return;
             }
             if (end || failures > 3 || (closed && part && part.state === 'waiting')) {
@@ -384,6 +498,8 @@ class Chat {
             await call('local_privateai_clear_conversation', {courseid: this.scope().courseid});
             this.messages.querySelectorAll('.local-privateai-msg:not(.local-privateai-welcome)').forEach((el) => el.remove());
             this.addMessage('assistant', strings.cleared);
+            this.announce(strings.cleared);
+            this.input.focus();
         } catch (error) {
             Notification.exception(error);
         } finally {
@@ -438,26 +554,6 @@ class Chat {
     }
 
     /**
-     * Check a practice answer.
-     *
-     * @param {HTMLElement} item Question element.
-     */
-    checkPractice(item) {
-        const chosen = item.querySelector('input:checked');
-        if (!chosen) {
-            return;
-        }
-        const correct = chosen.dataset.correct === '1';
-        const feedback = item.querySelector('[data-region="feedback"]');
-        const verdict = feedback.querySelector('[data-region="verdict"]');
-        verdict.textContent = correct ? strings['study:correct'] : strings['study:incorrect'];
-        feedback.hidden = false;
-        item.querySelectorAll('input').forEach((input) => {
-            input.disabled = true;
-        });
-    }
-
-    /**
      * Explain the missed questions of the reviewed quiz attempt.
      */
     async coach() {
@@ -473,7 +569,7 @@ class Chat {
         try {
             const result = await call('local_privateai_explain_attempt', {attemptid: parseInt(this.root.dataset.attemptid, 10)});
             bubble.innerHTML = result.answerhtml;
-            this.showSources(wrapper, result.sources);
+            await showSources(wrapper, result.sources, result.nosource);
         } catch (error) {
             bubble.textContent = error.message || strings['error:generic'];
         } finally {
@@ -497,5 +593,7 @@ export const init = (target) => {
         return null;
     }
     root.dataset.lpaiReady = '1';
+    listenToMaps();
+    showEarlierSources(root);
     return new Chat(root);
 };

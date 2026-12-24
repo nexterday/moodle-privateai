@@ -183,8 +183,10 @@ final class policy_test extends \advanced_testcase {
         $teacherid = (int)$teacher->id;
 
         policy::set(policy::LOCKDOWN, true, ['from' => time() + HOURSECS, 'until' => time() + DAYSECS]);
+        $this->assertFalse(\local_privateai\api::is_exam_lockdown());
         $this->assertNull(policy::get_block($studentid, $context));
         policy::set(policy::LOCKDOWN, true);
+        $this->assertTrue(\local_privateai\api::is_exam_lockdown());
         foreach ([null, $context, \context_system::instance()] as $where) {
             $this->assertSame('lockdown', policy::get_block($studentid, $where)['breaker']);
             $this->assertSame('lockdown', policy::get_block($teacherid, $where)['breaker']);

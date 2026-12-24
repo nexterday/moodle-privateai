@@ -55,7 +55,10 @@ final class transport {
             return self::$mock;
         }
         if (defined('BEHAT_SITE_RUNNING') && BEHAT_SITE_RUNNING && get_config('local_privateai', 'behatmock')) {
-            return new mock_backend();
+            $mock = new mock_backend();
+            $mock->installed = array_filter(explode(',', (string)get_config('local_privateai', 'behatmodels')));
+            $mock->delay = (int)get_config('local_privateai', 'behatdelay');
+            return $mock;
         }
         return null;
     }

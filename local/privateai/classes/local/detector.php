@@ -71,7 +71,8 @@ class detector {
         private readonly string $root = '',
         ?\Closure $listens = null
     ) {
-        $this->listens = $listens ?? self::listens(...);
+        // With a stand-in for the AI server, tests must not depend on what else runs near the test site.
+        $this->listens = $listens ?? (transport::get_mock() ? static fn(): bool => false : self::listens(...));
     }
 
     /**

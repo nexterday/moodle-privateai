@@ -84,7 +84,7 @@ final class tesseract_http implements driver_interface {
             }
             $target = $url . (str_contains($url, '?') ? '&' : '?') . 'lang=' . $languages;
             $response = base::guarded_request('POST', $target, $headers, $file->get_content(), self::TIMEOUT, $this->allowremote);
-            $body = $response->getBody()->read(self::MAX_RESPONSE_BYTES);
+            $body = base::read_body($response->getBody(), self::MAX_RESPONSE_BYTES);
         }
         $data = json_decode($body, true);
         if (is_array($data)) {

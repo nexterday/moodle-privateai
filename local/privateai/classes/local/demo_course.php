@@ -153,12 +153,11 @@ final class demo_course {
      */
     private static function fill(\stdClass $course): void {
         $cmids = array_filter([
-            'about' => self::add($course, 'page', 'about', 0, self::page('about')),
-            'rules' => self::add($course, 'page', 'rules', 0, self::page('rules')),
+            'about' => self::add($course, 'page', 'about', 0, activity_settings::page(self::text('about_content'))),
+            'rules' => self::add($course, 'page', 'rules', 0, activity_settings::page(self::text('rules_content'))),
             'book' => self::add($course, 'book', 'book', 1, ['numbering' => 1, 'customtitles' => 0]),
-            'forum' => self::add($course, 'forum', 'forum', 1, ['type' => 'general', 'forcesubscribe' => 0, 'assessed' => 0,
-                'scale' => 0, 'grade_forum' => 0]),
-            'quiz' => self::add($course, 'quiz', 'quiz', 2, self::quiz_settings()),
+            'forum' => self::add($course, 'forum', 'forum', 1, activity_settings::forum()),
+            'quiz' => self::add($course, 'quiz', 'quiz', 2, activity_settings::quiz()),
         ]);
         if (isset($cmids['book'])) {
             self::add_chapters($cmids['book']);
@@ -190,53 +189,9 @@ final class demo_course {
         if (!course_allowed_module($course, $modname)) {
             return 0;
         }
-        $module = create_module((object)($settings + [
-            'modulename' => $modname,
-            'course' => $course->id,
-            'section' => $section,
-            'visible' => 1,
-            'visibleoncoursepage' => 1,
-            'cmidnumber' => '',
-            'groupmode' => NOGROUPS,
-            'groupingid' => 0,
-            'name' => self::text($key),
-            'introeditor' => ['text' => self::text($key . '_intro'), 'format' => FORMAT_HTML, 'itemid' => 0],
-        ]));
+        $module = create_module((object)($settings
+            + activity_settings::common($course, $modname, $section, self::text($key), self::text($key . '_intro'))));
         return (int)$module->coursemodule;
-    }
-
-    /**
-     * Settings of a page.
-     *
-     * @param string $key Key of its strings.
-     * @return array
-     */
-    private static function page(string $key): array {
-        global $CFG;
-        require_once($CFG->libdir . '/resourcelib.php');
-        return ['content' => self::text($key . '_content'), 'contentformat' => FORMAT_HTML, 'display' => RESOURCELIB_DISPLAY_OPEN,
-            'printintro' => 0, 'printlastmodified' => 0];
-    }
-
-    /**
-     * Settings of the quiz: a practice quiz with every review option on after the attempt.
-     *
-     * @return array
-     */
-    private static function quiz_settings(): array {
-        $settings = ['timeopen' => 0, 'timeclose' => 0, 'preferredbehaviour' => 'deferredfeedback', 'attempts' => 0,
-            'attemptonlast' => 0, 'grademethod' => 1, 'decimalpoints' => 2, 'questiondecimalpoints' => -1,
-            'questionsperpage' => 1, 'shuffleanswers' => 1, 'sumgrades' => 0, 'grade' => 10, 'timelimit' => 0,
-            'overduehandling' => 'autosubmit', 'graceperiod' => 0, 'quizpassword' => '', 'subnet' => '', 'browsersecurity' => '-',
-            'delay1' => 0, 'delay2' => 0, 'showuserpicture' => 0, 'showblocks' => 0, 'navmethod' => 'free'];
-        $options = ['attempt', 'correctness', 'maxmarks', 'marks', 'specificfeedback', 'generalfeedback', 'rightanswer',
-            'overallfeedback'];
-        foreach ($options as $option) {
-            foreach (['immediately', 'open', 'closed'] as $time) {
-                $settings[$option . $time] = 1;
-            }
-        }
-        return $settings;
     }
 
     /**

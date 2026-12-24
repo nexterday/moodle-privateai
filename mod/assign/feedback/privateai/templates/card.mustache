@@ -1,0 +1,68 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_privateai/card
+
+    One criterion with its feedback draft, seen by graders.
+
+    Context variables required for this template:
+    * criterionid - Criterion, 0 for the overall feedback.
+    * title - Name of the criterion.
+    * hasdraft - Whether there is a draft. The fields below describe it.
+    * canask - Whether a new draft can be made now.
+
+    Example context (json):
+    {
+        "criterionid": 12, "title": "Use of sources", "hasdraft": true, "draftid": 7, "canask": true,
+        "text": "You name three sources and connect them well.", "evidence": "As Miller shows, rivers move sand.",
+        "suggestion": "Several fitting sources (2 points)", "level": 31, "points": "",
+        "approved": false, "outdated": false, "incomplete": true
+    }
+}}
+<div class="border rounded p-2 mb-2" data-region="apai-card" data-criterion="{{criterionid}}" data-draft="{{draftid}}"
+    data-level="{{level}}" data-points="{{points}}">
+    <div class="fw-bold" data-region="apai-title">{{title}}</div>
+    {{#hasdraft}}
+        <div>
+            {{#approved}}<span class="badge text-bg-success">{{#str}} card:approved, assignfeedback_privateai {{/str}}</span>{{/approved}}
+            {{#outdated}}<span class="badge text-bg-warning">{{#str}} card:outdated, assignfeedback_privateai {{/str}}</span>{{/outdated}}
+        </div>
+        <p class="apai-text my-2" data-region="apai-text">{{text}}</p>
+        {{#evidence}}
+            <figure class="border-start ps-2 mb-2 small">
+                <figcaption>{{#str}} card:evidence, assignfeedback_privateai {{/str}}</figcaption>
+                <blockquote class="apai-text mb-0">{{evidence}}</blockquote>
+            </figure>
+        {{/evidence}}
+        {{#suggestion}}
+            <p class="mb-2 small"><strong>{{#str}} card:suggestion, assignfeedback_privateai {{/str}}</strong> {{suggestion}}</p>
+        {{/suggestion}}
+        {{#incomplete}}
+            <p class="mb-2 small">{{#str}} card:incomplete, assignfeedback_privateai {{/str}}</p>
+        {{/incomplete}}
+        <button type="button" class="btn btn-sm btn-primary" data-action="apai-use">
+            {{#str}} card:use, assignfeedback_privateai {{/str}}<span class="visually-hidden"> {{title}}</span>
+        </button>
+    {{/hasdraft}}
+    {{#canask}}
+        <button type="button" class="btn btn-sm btn-secondary" data-action="apai-draft">
+            {{#hasdraft}}{{#str}} card:again, assignfeedback_privateai {{/str}}{{/hasdraft}}
+            {{^hasdraft}}{{#str}} card:draft, assignfeedback_privateai {{/str}}{{/hasdraft}}
+            <span class="visually-hidden"> {{title}}</span>
+        </button>
+    {{/canask}}
+</div>

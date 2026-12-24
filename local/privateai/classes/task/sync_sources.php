@@ -19,9 +19,11 @@ declare(strict_types=1);
 namespace local_privateai\task;
 
 use local_privateai\config;
+use local_privateai\library\harvester;
 use local_privateai\local\connections;
 use local_privateai\local\policy;
 use local_privateai\node_guard;
+use local_privateai\server_exception;
 use local_privateai\source\connection_source;
 
 /**
@@ -47,6 +49,12 @@ class sync_sources extends \core\task\scheduled_task {
             if (policy::is_paused_now()) {
                 break;
             }
+            if ($connection->driver === connections::LIBRARY) {
+                if (harvester::is_due($connection)) {
+                    harvest_library::queue($connection->id);
+                }
+                continue;
+            }
             $interval = max(1, (int)($connection->mapping['interval'] ?? 24)) * HOURSECS;
             if ($connection->lastsync && $connection->lastsync + $interval > time() + 60) {
                 continue;
@@ -56,8 +64,9 @@ class sync_sources extends \core\task\scheduled_task {
                 $stats = (new connection_source($connection))->sync(fn($line) => mtrace('  ' . $line));
                 connections::set_status($connection->id, get_string('conn:syncstatus', 'local_privateai', $stats), true);
             } catch (\Throwable $e) {
-                connections::set_status($connection->id, get_string('conn:syncfailed', 'local_privateai', $e->getMessage()));
-                mtrace('  failed: ' . $e->getMessage());
+                $reason = server_exception::detail_of($e);
+                connections::set_status($connection->id, get_string('conn:syncfailed', 'local_privateai', $reason));
+                mtrace('  failed: ' . $reason);
             }
         }
     }

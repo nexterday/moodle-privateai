@@ -22,9 +22,13 @@ use core_privacy\local\metadata\collection;
 use core_privacy\local\request\approved_contextlist;
 use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\contextlist;
+use core_privacy\local\request\transform;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use local_privateai\db_manager;
+use local_privateai\local\course_plan;
+use local_privateai\local\desk;
+use local_privateai\local\teacher_questions;
 
 /**
  * Privacy provider.
@@ -41,12 +45,20 @@ use local_privateai\db_manager;
 class provider implements
     \core_privacy\local\metadata\provider,
     \core_privacy\local\request\core_userlist_provider,
-    \core_privacy\local\request\plugin\provider {
-    /** @var string[] Tables of the model tests with the field that names a person. */
-    private const EVALUATION = ['local_privateai_evalq' => 'usermodified', 'local_privateai_evalruns' => 'userid'];
+    \core_privacy\local\request\plugin\provider,
+    \core_privacy\local\request\user_preference_provider {
+    /** @var string[] Tables of the model tests and research papers with the field that names a person. */
+    private const COURSE_TABLES = ['local_privateai_evalq' => 'usermodified', 'local_privateai_evalruns' => 'userid',
+        'local_privateai_paperuse' => 'usermodified', teacher_questions::ANSWERS => 'usermodified',
+        'local_privateai_fixes' => 'usermodified'];
+
+    /** @var string[] Tables with content that belongs to one person in a course, with the field that names the person. */
+    private const PERSONAL_TABLES = [course_plan::TABLE => 'userid', teacher_questions::TABLE => 'userid'];
 
     #[\Override]
     public static function get_metadata(collection $collection): collection {
+        $collection->add_user_preference(desk::SIMPLE, 'privacy:metadata:desksimple');
+        $collection->add_user_preference(desk::NEWS, 'privacy:metadata:desknews');
         $collection->add_database_table('local_privateai_messages', [
             'userid' => 'privacy:metadata:messages:userid',
             'courseid' => 'privacy:metadata:messages:courseid',
@@ -54,6 +66,8 @@ class provider implements
             'mode' => 'privacy:metadata:messages:mode',
             'content' => 'privacy:metadata:messages:content',
             'sources' => 'privacy:metadata:messages:sources',
+            'cards' => 'privacy:metadata:messages:cards',
+            'reported' => 'privacy:metadata:messages:reported',
             'timecreated' => 'privacy:metadata:messages:timecreated',
         ], 'privacy:metadata:messages');
         $collection->add_database_table('local_privateai_jobs', [
@@ -89,11 +103,22 @@ class provider implements
             'question' => 'privacy:metadata:evalq:question',
             'timemodified' => 'privacy:metadata:evalq:timemodified',
         ], 'privacy:metadata:evalq');
+        $collection->add_database_table('local_privateai_fixes', [
+            'usermodified' => 'privacy:metadata:fixes:usermodified',
+            'question' => 'privacy:metadata:fixes:question',
+            'newvalue' => 'privacy:metadata:fixes:newvalue',
+            'timecreated' => 'privacy:metadata:fixes:timecreated',
+        ], 'privacy:metadata:fixes');
         $collection->add_database_table('local_privateai_evalruns', [
             'userid' => 'privacy:metadata:evalruns:userid',
             'model' => 'privacy:metadata:evalruns:model',
             'timecreated' => 'privacy:metadata:evalruns:timecreated',
         ], 'privacy:metadata:evalruns');
+        $collection->add_database_table('local_privateai_paperuse', [
+            'usermodified' => 'privacy:metadata:paperuse:usermodified',
+            'paperid' => 'privacy:metadata:paperuse:paperid',
+            'timecreated' => 'privacy:metadata:paperuse:timecreated',
+        ], 'privacy:metadata:paperuse');
         $collection->add_database_table('local_privateai_chunks', [
             'userid' => 'privacy:metadata:chunks:userid',
             'courseid' => 'privacy:metadata:chunks:courseid',
@@ -108,12 +133,58 @@ class provider implements
             'usermodified' => 'privacy:metadata:conns:usermodified',
             'timemodified' => 'privacy:metadata:conns:timemodified',
         ], 'privacy:metadata:conns');
+        $collection->add_database_table('local_privateai_plans', [
+            'userid' => 'privacy:metadata:plans:userid',
+            'name' => 'privacy:metadata:plans:name',
+            'wishes' => 'privacy:metadata:plans:wishes',
+            'syllabus' => 'privacy:metadata:plans:syllabus',
+            'planjson' => 'privacy:metadata:plans:planjson',
+            'timemodified' => 'privacy:metadata:plans:timemodified',
+        ], 'privacy:metadata:plans');
+        $collection->add_database_table('local_privateai_asked', [
+            'userid' => 'privacy:metadata:asked:userid',
+            'question' => 'privacy:metadata:asked:question',
+            'answerid' => 'privacy:metadata:asked:answerid',
+            'timecreated' => 'privacy:metadata:asked:timecreated',
+        ], 'privacy:metadata:asked');
+        $collection->add_database_table('local_privateai_answers', [
+            'usermodified' => 'privacy:metadata:answers:usermodified',
+            'question' => 'privacy:metadata:answers:question',
+            'answer' => 'privacy:metadata:answers:answer',
+            'timemodified' => 'privacy:metadata:answers:timemodified',
+        ], 'privacy:metadata:answers');
+        $collection->add_subsystem_link('core_message', [], 'privacy:metadata:messaging');
+        $collection->add_subsystem_link('core_files', [], 'privacy:metadata:files');
         $collection->add_external_location_link('aiserver', [
             'question' => 'privacy:metadata:aiserver:question',
             'history' => 'privacy:metadata:aiserver:history',
             'material' => 'privacy:metadata:aiserver:material',
         ], 'privacy:metadata:aiserver');
+        $collection->add_external_location_link('mediaworker', [
+            'recording' => 'privacy:metadata:mediaworker:recording',
+            'text' => 'privacy:metadata:mediaworker:text',
+            'video' => 'privacy:metadata:mediaworker:video',
+        ], 'privacy:metadata:mediaworker');
+        $collection->add_external_location_link('engine', [
+            'material' => 'privacy:metadata:engine:material',
+            'answer' => 'privacy:metadata:engine:answer',
+        ], 'privacy:metadata:engine');
         return $collection;
+    }
+
+    #[\Override]
+    public static function export_user_preferences(int $userid): void {
+        foreach ([desk::SIMPLE => 'privacy:metadata:desksimple', desk::NEWS => 'privacy:metadata:desknews'] as $name => $about) {
+            $value = get_user_preferences($name, null, $userid);
+            if ($value !== null) {
+                writer::export_user_preference(
+                    'local_privateai',
+                    $name,
+                    transform::yesno($value),
+                    get_string($about, 'local_privateai')
+                );
+            }
+        }
     }
 
     #[\Override]
@@ -154,7 +225,7 @@ class provider implements
         $list->add_from_sql('SELECT ctx.id FROM {context} ctx
             JOIN {local_privateai_modelops} o ON o.userid = :u8
             WHERE ctx.contextlevel = :system', $params);
-        foreach (self::EVALUATION as $table => $field) {
+        foreach (self::COURSE_TABLES + self::PERSONAL_TABLES as $table => $field) {
             $list->add_from_sql("SELECT ctx.id FROM {context} ctx
                 JOIN {{$table}} e ON e.courseid = ctx.instanceid AND ctx.contextlevel = :level
                 WHERE e.$field = :userid", ['level' => CONTEXT_COURSE, 'userid' => $userid]);
@@ -174,7 +245,7 @@ class provider implements
                 $params
             );
             $userlist->add_users(db_manager::get_store()->get_linked_users((int)$context->instanceid));
-            foreach (self::EVALUATION as $table => $field) {
+            foreach (self::COURSE_TABLES + self::PERSONAL_TABLES as $table => $field) {
                 $userlist->add_from_sql($field, "SELECT $field FROM {{$table}} WHERE courseid = :courseid AND $field > 0", $params);
             }
         } else if ($context->contextlevel == CONTEXT_USER) {
@@ -225,6 +296,8 @@ class provider implements
                         fn($m) => [
                         'role' => $m->role, 'mode' => $m->mode, 'content' => $m->content,
                         'sources' => json_decode((string)$m->sources, true) ?: [],
+                        'calculations' => json_decode((string)$m->cards, true) ?: [],
+                        'reported' => \core_privacy\local\request\transform::yesno($m->reported),
                         'timecreated' => \core_privacy\local\request\transform::datetime($m->timecreated)],
                         array_values($messages)
                     )]);
@@ -278,6 +351,9 @@ class provider implements
             self::export_traces($context, $userid, $subcontext);
             if ($context->contextlevel == CONTEXT_COURSE) {
                 self::export_evaluation($context, $userid, $subcontext);
+                self::export_papers($context, $userid, $subcontext);
+                self::export_plans($context, $userid, $subcontext);
+                self::export_teacher_questions($context, $userid, $subcontext);
             }
             if ($context->contextlevel == CONTEXT_SYSTEM) {
                 self::export_modelops($context, $userid, $subcontext);
@@ -321,7 +397,8 @@ class provider implements
         $time = fn($value) => \core_privacy\local\request\transform::datetime($value);
         $questions = $DB->get_records('local_privateai_evalq', ['usermodified' => $userid, 'courseid' => $courseid], 'id');
         $runs = $DB->get_records('local_privateai_evalruns', ['userid' => $userid, 'courseid' => $courseid], 'id');
-        if (!$questions && !$runs) {
+        $fixes = $DB->get_records('local_privateai_fixes', ['usermodified' => $userid, 'courseid' => $courseid], 'id');
+        if (!$questions && !$runs && !$fixes) {
             return;
         }
         writer::with_context($context)->export_data(
@@ -332,6 +409,88 @@ class provider implements
                     array_values($questions)
                 ),
                 'runs' => array_map(fn($r) => ['model' => $r->model, 'timecreated' => $time($r->timecreated)], array_values($runs)),
+                'changes' => array_map(fn($f) => ['question' => $f->question, 'value' => $f->newvalue,
+                    'timecreated' => $time($f->timecreated)], array_values($fixes)),
+            ]
+        );
+    }
+
+    /**
+     * Export the research papers a user approved in a course.
+     *
+     * @param \context $context Course context.
+     * @param int $userid User id.
+     * @param string[] $subcontext Path of the plugin in the export.
+     */
+    private static function export_papers(\context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $papers = $DB->get_records_sql('SELECT u.id, p.title, u.timecreated
+                                          FROM {local_privateai_paperuse} u
+                                          JOIN {local_privateai_papers} p ON p.id = u.paperid
+                                         WHERE u.usermodified = ? AND u.courseid = ?
+                                      ORDER BY u.id', [$userid, $context->instanceid]);
+        if (!$papers) {
+            return;
+        }
+        writer::with_context($context)->export_data(
+            array_merge($subcontext, [get_string('library:title', 'local_privateai')]),
+            (object)['papers' => array_map(
+                fn($p) => ['title' => $p->title,
+                    'timecreated' => \core_privacy\local\request\transform::datetime($p->timecreated)],
+                array_values($papers)
+            )]
+        );
+    }
+
+    /**
+     * Export the course plans of a user, with their syllabus files.
+     *
+     * @param \context $context Course context.
+     * @param int $userid User id.
+     * @param string[] $subcontext Path of the plugin in the export.
+     */
+    private static function export_plans(\context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $plans = $DB->get_records(course_plan::TABLE, ['userid' => $userid, 'courseid' => $context->instanceid], 'id');
+        foreach ($plans as $plan) {
+            $path = [...$subcontext, get_string('builder:plans', 'local_privateai'), $plan->name . ' (' . $plan->id . ')'];
+            writer::with_context($context)->export_data($path, (object)['name' => $plan->name, 'wishes' => $plan->wishes,
+                'syllabus' => $plan->syllabus, 'plan' => json_decode($plan->planjson, true),
+                'timemodified' => \core_privacy\local\request\transform::datetime($plan->timemodified)])
+                ->export_area_files($path, 'local_privateai', course_plan::AREA, $plan->id);
+        }
+    }
+
+    /**
+     * Export what a user asked their teachers, and what they answered as a teacher.
+     *
+     * @param \context $context Course context.
+     * @param int $userid User id.
+     * @param string[] $subcontext Path of the plugin in the export.
+     */
+    private static function export_teacher_questions(\context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $time = fn($value) => \core_privacy\local\request\transform::datetime($value);
+        $asked = $DB->get_records_sql('SELECT q.id, q.question, q.timecreated, a.answer
+                                         FROM {' . teacher_questions::TABLE . '} q
+                                    LEFT JOIN {' . teacher_questions::ANSWERS . '} a ON a.id = q.answerid
+                                        WHERE q.userid = ? AND q.courseid = ?
+                                     ORDER BY q.id', [$userid, $context->instanceid]);
+        $answers = $DB->get_records(
+            teacher_questions::ANSWERS,
+            ['usermodified' => $userid, 'courseid' => $context->instanceid],
+            'id'
+        );
+        if (!$asked && !$answers) {
+            return;
+        }
+        writer::with_context($context)->export_data(
+            array_merge($subcontext, [get_string('asked:title', 'local_privateai')]),
+            (object)[
+                'asked' => array_map(fn($q) => ['question' => $q->question, 'answer' => (string)$q->answer,
+                    'timecreated' => $time($q->timecreated)], array_values($asked)),
+                'answered' => array_map(fn($a) => ['question' => $a->question, 'answer' => $a->answer,
+                    'timemodified' => $time($a->timemodified)], array_values($answers)),
             ]
         );
     }
@@ -397,8 +556,10 @@ class provider implements
         if ($context->contextlevel == CONTEXT_COURSE) {
             $DB->delete_records('local_privateai_messages', ['courseid' => $context->instanceid]);
             self::delete_chunks(['courseid' => (int)$context->instanceid], true);
-            // Test questions and runs belong to the course. Only the names are removed.
-            foreach (self::EVALUATION as $table => $field) {
+            course_plan::delete_where(['courseid' => $context->instanceid]);
+            teacher_questions::delete_questions('courseid = ?', [$context->instanceid]);
+            // Test questions, runs, approved papers and shared answers belong to the course. Only the names are removed.
+            foreach (self::COURSE_TABLES as $table => $field) {
                 $DB->set_field($table, $field, 0, ['courseid' => $context->instanceid]);
             }
         } else if ($context->contextlevel == CONTEXT_USER) {
@@ -447,7 +608,9 @@ class provider implements
         if ($courseid) {
             $DB->delete_records('local_privateai_messages', ['userid' => $userid, 'courseid' => $courseid]);
             self::delete_chunks(['courseid' => $courseid, 'userid' => $userid], false);
-            foreach (self::EVALUATION as $table => $field) {
+            course_plan::delete_where(['courseid' => $courseid, 'userid' => $userid]);
+            teacher_questions::delete_questions('courseid = ? AND userid = ?', [$courseid, $userid]);
+            foreach (self::COURSE_TABLES as $table => $field) {
                 $DB->set_field($table, $field, 0, ['courseid' => $courseid, $field => $userid]);
             }
         } else if ($courseid === 0) {

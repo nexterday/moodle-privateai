@@ -18,6 +18,8 @@ declare(strict_types=1);
 
 namespace local_privateai\backend;
 
+use local_privateai\server_exception;
+
 /**
  * Backend for servers that speak the OpenAI-compatible HTTP API.
  *
@@ -56,7 +58,7 @@ class openai_compatible extends base {
         usort($rows, fn($a, $b) => ($a['index'] ?? 0) <=> ($b['index'] ?? 0));
         $vectors = array_map(fn($r) => array_map('floatval', (array)($r['embedding'] ?? [])), $rows);
         if (count($vectors) !== count($texts)) {
-            throw new \moodle_exception('error:ollamaresponse', 'local_privateai', '', 'embeddings');
+            throw new server_exception('ollamaresponse', 'embeddings');
         }
         return $vectors;
     }
@@ -70,7 +72,8 @@ class openai_compatible extends base {
 
     #[\Override]
     public function chat_stream(array $messages, callable $ontoken, array $options = []): array {
-        $response = $this->send('POST', '/chat/completions', $this->body($messages, $options, true), $this->timeout(), true);
+        $response = $this->open_stream($this->body($messages, $options, true));
+        $usage = [];
         $content = '';
         $calls = [];
         $finish = 'stop';
@@ -88,6 +91,8 @@ class openai_compatible extends base {
                 continue;
             }
             $model = (string)($chunk['model'] ?? $model);
+            // The last piece has the counts and no text.
+            $usage = is_array($chunk['usage'] ?? null) ? $chunk['usage'] : $usage;
             $delta = $chunk['choices'][0]['delta'] ?? [];
             $fragment = (string)($delta['content'] ?? '');
             if ($fragment !== '') {
@@ -104,7 +109,30 @@ class openai_compatible extends base {
             }
             $finish = (string)($chunk['choices'][0]['finish_reason'] ?? $finish);
         }
-        return self::result(['content' => $content, 'tool_calls' => array_values($calls)], ['model' => $model], $finish);
+        return self::result(
+            ['content' => $content, 'tool_calls' => array_values($calls)],
+            ['model' => $model, 'usage' => $usage],
+            $finish
+        );
+    }
+
+    /**
+     * Ask for an answer in pieces, with the number of tokens at the end.
+     *
+     * @param array $body Body of the request.
+     * @return \Psr\Http\Message\ResponseInterface
+     */
+    private function open_stream(array $body): \Psr\Http\Message\ResponseInterface {
+        try {
+            $counted = $body + ['stream_options' => ['include_usage' => true]];
+            return $this->send('POST', '/chat/completions', $counted, $this->timeout(), true);
+        } catch (server_exception $e) {
+            // Some servers refuse fields they do not know. An answer without counts is better than none.
+            if (!str_contains($e->cause, 'stream_options')) {
+                throw $e;
+            }
+            return $this->send('POST', '/chat/completions', $body, $this->timeout(), true);
+        }
     }
 
     /**

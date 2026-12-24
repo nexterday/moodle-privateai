@@ -1,0 +1,116 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_privateai_checkup/checkup
+
+    The check-up of a course: what was found, sorted by kind.
+
+    Context variables required for this template:
+    * actionurl, courseid, sesskey - For the buttons.
+    * canhint, obstacle, obstacleurl - Whether the model can be asked, or why not.
+    * running - Whether a part still runs.
+    * run - Time and notes of the last check-up, or null.
+    * nothing - Whether the last check-up found nothing.
+    * groups - Kinds with title, about, hint, ai, count and findings (id, place, text, quotes, fixurl).
+    * hasdismissed, dismissed, dismissedcount - What was dismissed.
+
+    Example context (json):
+    {
+        "actionurl": "#", "courseid": 2, "sesskey": "abc", "canhint": true, "obstacle": "", "obstacleurl": "", "running": false,
+        "run": {"time": "4/03/26, 10:15", "notes": ["Links: 12 checked."]}, "nothing": false,
+        "groups": [
+            {"type": "beforestart", "title": "Ends before the course starts", "about": "Often left over.", "hint": false, "ai": false, "count": 1,
+                "findings": [{"id": 1, "place": "Field report", "text": "Ends on 4/03/25", "quotes": [], "fixurl": "#"}]},
+            {"type": "contradiction", "title": "Contradictions", "about": "Compare both.", "hint": true, "ai": true, "count": 1,
+                "findings": [{"id": 2, "place": "field report", "text": "", "fixurl": "", "quotes": [
+                    {"place": "Field report", "setting": true, "text": "Deadline: 12/06/26", "fixurl": "#"},
+                    {"place": "Welcome", "setting": false, "text": "The field report is due on 19 June.", "fixurl": "#"}]}]}
+        ],
+        "hasdismissed": false, "dismissed": [], "dismissedcount": 0
+    }
+}}
+<div class="tool-privateai-checkup">
+    <h2>{{#str}}checkup, tool_privateai_checkup{{/str}}</h2>
+    <p>{{#str}}intro, tool_privateai_checkup{{/str}}</p>
+    <form method="post" action="{{actionurl}}" class="mb-4">
+        <input type="hidden" name="courseid" value="{{courseid}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        <input type="hidden" name="action" value="start">
+        {{#canhint}}
+        <div class="form-check mb-3">
+            <input class="form-check-input" type="checkbox" name="hints" value="1" id="tool-privateai-checkup-hints" checked aria-describedby="tool-privateai-checkup-about">
+            <label class="form-check-label" for="tool-privateai-checkup-hints">{{#str}}hints:ask, tool_privateai_checkup{{/str}}</label>
+            <div class="small text-body-secondary" id="tool-privateai-checkup-about">{{#str}}hints:about, tool_privateai_checkup{{/str}}</div>
+        </div>
+        {{/canhint}}
+        {{^canhint}}<p class="small text-body-secondary">{{obstacle}} {{#obstacleurl}}<a href="{{obstacleurl}}">{{#str}}hints:setup, tool_privateai_checkup{{/str}}</a>{{/obstacleurl}}</p>{{/canhint}}
+        <button type="submit" class="btn btn-primary"{{#running}} disabled{{/running}}>{{#str}}start, tool_privateai_checkup{{/str}}</button>
+        {{#running}}<a class="btn btn-secondary" href="{{actionurl}}?courseid={{courseid}}">{{#str}}reload, tool_privateai_checkup{{/str}}</a>{{/running}}
+    </form>
+    {{#run}}
+    <h3 class="h4">{{#str}}results, tool_privateai_checkup, {{time}}{{/str}}</h3>
+    <ul class="small text-body-secondary">{{#notes}}<li>{{.}}</li>{{/notes}}</ul>
+    {{/run}}
+    {{#nothing}}<p class="fw-bold">{{#str}}nothing, tool_privateai_checkup{{/str}}</p>{{/nothing}}
+    {{#groups}}
+    <div class="card mb-3" data-type="{{type}}"><div class="card-body">
+        <h4 class="h5">{{title}} <span class="badge {{#hint}}text-bg-warning{{/hint}}{{^hint}}text-bg-danger{{/hint}}">{{count}}</span></h4>
+        <p>{{about}}</p>
+        {{#ai}}<div class="alert alert-warning">{{#str}}hints:warning, tool_privateai_checkup{{/str}}</div>{{/ai}}
+        <ul class="list-group list-group-flush">
+            {{#findings}}
+            <li class="list-group-item d-flex flex-wrap justify-content-between gap-2 px-0">
+                <div class="text-break">
+                    <span class="fw-bold">{{place}}</span>
+                    {{#text}}<br>{{text}}{{/text}}
+                    {{#quotes}}<div class="border-start ps-2 mt-2">{{^setting}}“{{text}}”{{/setting}}{{#setting}}{{text}}{{/setting}}
+                        <br><span class="small text-body-secondary">{{place}}</span>
+                        {{#fixurl}}<a class="small ms-2" href="{{fixurl}}" aria-label="{{#str}}fixname, tool_privateai_checkup, {{place}}{{/str}}">{{#str}}fix, tool_privateai_checkup{{/str}}</a>{{/fixurl}}</div>{{/quotes}}
+                </div>
+                <form method="post" action="{{actionurl}}" class="text-nowrap">
+                    <input type="hidden" name="courseid" value="{{courseid}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="dismiss">
+                    <input type="hidden" name="id" value="{{id}}">
+                    {{#fixurl}}<a class="btn btn-sm btn-secondary" href="{{fixurl}}" aria-label="{{#str}}fixname, tool_privateai_checkup, {{place}}{{/str}}">{{#str}}fix, tool_privateai_checkup{{/str}}</a>{{/fixurl}}
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{#str}}dismissname, tool_privateai_checkup, {{place}}{{/str}}">{{#str}}dismiss, tool_privateai_checkup{{/str}}</button>
+                </form>
+            </li>
+            {{/findings}}
+        </ul>
+    </div></div>
+    {{/groups}}
+    {{#hasdismissed}}
+    <details class="mt-4">
+        <summary>{{#str}}dismissedlist, tool_privateai_checkup, {{dismissedcount}}{{/str}}</summary>
+        <ul class="list-group list-group-flush">
+            {{#dismissed}}
+            <li class="list-group-item d-flex flex-wrap justify-content-between gap-2 px-0">
+                <span class="text-break">{{kind}}: {{place}}</span>
+                <form method="post" action="{{actionurl}}">
+                    <input type="hidden" name="courseid" value="{{courseid}}">
+                    <input type="hidden" name="sesskey" value="{{sesskey}}">
+                    <input type="hidden" name="action" value="restore">
+                    <input type="hidden" name="id" value="{{id}}">
+                    <button type="submit" class="btn btn-sm btn-outline-secondary" aria-label="{{#str}}restorename, tool_privateai_checkup, {{place}}{{/str}}">{{#str}}restore, tool_privateai_checkup{{/str}}</button>
+                </form>
+            </li>
+            {{/dismissed}}
+        </ul>
+    </details>
+    {{/hasdismissed}}
+</div>

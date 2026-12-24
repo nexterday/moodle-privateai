@@ -99,6 +99,8 @@ $template = [
     'hasgaps' => (bool)$data['gaps'],
     'usage' => $usage,
     'hasusage' => (bool)$usage,
+    'improveurl' => has_capability('local/privateai:configure', $context)
+        ? (new moodle_url('/local/privateai/improve.php', ['courseid' => $course->id]))->out(false) : '',
     'settingsurl' => (new moodle_url('/local/privateai/course_settings.php', ['contextid' => $context->id]))->out(false),
 ];
 

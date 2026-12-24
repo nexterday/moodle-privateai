@@ -21,6 +21,7 @@ namespace local_privateai;
 use local_privateai\local\connections;
 use local_privateai\local\context_settings;
 use local_privateai\local\extractor;
+use local_privateai\local\grade_breakdown;
 use local_privateai\local\release;
 use local_privateai\local\request_limit;
 
@@ -33,7 +34,7 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
 #[\PHPUnit\Framework\Attributes\CoversClass(context_collector::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(release::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(request_limit::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(tool\my_grades::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(grade_breakdown::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(connections::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(context_settings::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(extractor::class)]
@@ -45,7 +46,7 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
  * @covers     \local_privateai\context_collector
  * @covers     \local_privateai\local\release
  * @covers     \local_privateai\local\request_limit
- * @covers     \local_privateai\tool\my_grades
+ * @covers     \local_privateai\local\grade_breakdown
  * @covers     \local_privateai\local\connections
  * @covers     \local_privateai\local\context_settings
  * @covers     \local_privateai\local\extractor
@@ -126,6 +127,26 @@ final class access_rules_test extends \advanced_testcase {
     }
 
     /**
+     * Other plugins can ask whether somebody is in a quiz. Only the course they ask about counts.
+     */
+    public function test_quiz_attempts_for_other_plugins(): void {
+        $this->resetAfterTest();
+        [$course, $cm, , $student] = $this->course_with_page();
+        $elsewhere = $this->getDataGenerator()->create_course();
+        $contexts = [\context_module::instance($cm->id), \context_course::instance($course->id), \context_system::instance(),
+            \context_course::instance($elsewhere->id)];
+        $ask = static fn(): array => array_map(
+            static fn(\context $context): bool => api::has_open_quiz_attempt($context, (int)$student->id),
+            $contexts
+        );
+        $this->assertSame([false, false, false, false], $ask());
+        $this->pai()->create_open_quiz_attempt((int)$course->id, (int)$student->id);
+        $this->assertSame([true, true, true, false], $ask());
+        $this->setUser($student);
+        $this->assertTrue(api::has_open_quiz_attempt($contexts[0]));
+    }
+
+    /**
      * Without a course, only people who may use the assistant in one of their courses get an answer. Guests never do.
      */
     public function test_question_without_a_course(): void {
@@ -158,7 +179,7 @@ final class access_rules_test extends \advanced_testcase {
         }
         $DB->insert_record('local_privateai_traces', (object)(['traceid' => 'r', 'purpose' => 'chat', 'status' => 'refused']
             + $trace));
-        // Neither do a server that was down and texts for other plugins.
+        // Neither do a server that was down and texts for other plugins. An answer that was stopped does.
         foreach (['f' => ['status' => 'failed', 'purpose' => 'chat'], 't' => ['purpose' => 'text']] as $id => $values) {
             $DB->insert_record('local_privateai_traces', (object)(['traceid' => $id] + $values + $trace));
         }
@@ -172,6 +193,10 @@ final class access_rules_test extends \advanced_testcase {
         $this->assertSame('', $check(2, $other));
         set_config('ratelimit', 2, 'local_privateai');
         $this->assertSame('error:ratelimit', $check(0, $other));
+        set_config('ratelimit', 0, 'local_privateai');
+        $DB->insert_record('local_privateai_traces', (object)(['traceid' => 's', 'purpose' => 'chat', 'status' => 'refused',
+            'errorcode' => 'error:answerstopped'] + $trace));
+        $this->assertSame('error:dailylimit', $check(3));
     }
 
     /**
@@ -301,7 +326,7 @@ final class access_rules_test extends \advanced_testcase {
         $this->assertStringContainsString($shown, $texts());
 
         $items['Secret']->set_hidden(1);
-        $this->assertTrue(tool\my_grades::has_hidden_part((int)$course->id, (int)$student->id));
+        $this->assertTrue(grade_breakdown::has_hidden_part((int)$course->id, (int)$student->id));
         $this->assertStringNotContainsString($shown, $ask());
         $this->assertStringContainsString('Open', $texts());
         $this->assertStringNotContainsString($shown, $texts());

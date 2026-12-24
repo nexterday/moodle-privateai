@@ -85,6 +85,11 @@ if ($options['all']) {
 if ($options['sync']) {
     foreach (\local_privateai\local\connections::get_all('source', true) as $connection) {
         mtrace('Source ' . $connection->name);
+        if ($connection->driver === \local_privateai\local\connections::LIBRARY) {
+            \local_privateai\task\harvest_library::queue($connection->id);
+            mtrace('  queued: cron imports research libraries in the background');
+            continue;
+        }
         try {
             $stats = (new \local_privateai\source\connection_source($connection))->sync();
             \local_privateai\local\connections::set_status(

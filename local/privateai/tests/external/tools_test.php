@@ -48,7 +48,7 @@ final class tools_test extends \advanced_testcase {
     public function test_study_tool(): void {
         global $DB;
         $this->resetAfterTest();
-        $this->pai()->setup_mock();
+        $mock = $this->pai()->setup_mock();
         [$course, $cm, , $student] = $this->course_with_page();
         $this->pai()->create_chunk(['courseid' => $course->id, 'cmid' => $cm->id, 'sourcetype' => 'page',
             'chunktext' => 'The median is robust against outliers.']);
@@ -59,6 +59,74 @@ final class tools_test extends \advanced_testcase {
         );
         $this->assertFalse($response['error'], json_encode($response));
         $this->assertTrue($DB->record_exists('local_privateai_usage', ['userid' => $student->id]));
+
+        // A concept map comes as a drawing.
+        $args = ['tool' => 'map', 'courseid' => $course->id, 'cmid' => $cm->id];
+        $this->assertSame('error:noengine', $this->ws('local_privateai_study_tool', $args)['exception']->errorcode);
+        $mock->engine = new \local_privateai\local\mock_engine();
+        $mock->engine->tasks = ['draw_map'];
+        $mock->engine->results = ['draw_map' => ['links' => [['from' => 'Median', 'label' => 'resists', 'to' => 'Outliers']]]];
+        $this->pai()->create_engine_connection();
+        $response = $this->ws('local_privateai_study_tool', $args);
+        $this->assertFalse($response['error'], json_encode($response));
+        $this->assertStringContainsString('Outliers', $response['data']['html']);
+        $this->assertStringContainsString('<svg', $response['data']['html']);
+        $this->assertSame([], $response['data']['items']);
+    }
+
+    /**
+     * Texts with a sign such as "<" arrive as they are. The page escapes them.
+     */
+    public function test_study_tool_with_signs(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        [$course, $cm, , $student] = $this->course_with_page();
+        $this->pai()->create_chunk(['courseid' => $course->id, 'cmid' => $cm->id, 'sourcetype' => 'page',
+            'chunktext' => 'A sample with n<30 is small.']);
+        $this->setUser($student);
+        $args = ['courseid' => $course->id, 'cmid' => $cm->id];
+        $mock->structured = [['cards' => [['front' => 'Is n<30 small?', 'back' => 'Yes, <b>small']]]];
+        $response = $this->ws('local_privateai_study_tool', ['tool' => 'flashcards'] + $args);
+        $this->assertFalse($response['error'], json_encode($response));
+        $card = $response['data']['items'][0];
+        $this->assertSame(['Is n<30 small?', 'Yes, <b>small'], [$card['front'], $card['back']]);
+    }
+
+    /**
+     * Another plugin asks for study material: the hub cleans it, names the source and counts it for that plugin.
+     */
+    public function test_study_for_other_plugins(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        [$course, $cm, , $student] = $this->course_with_page();
+        $this->pai()->create_chunk(['courseid' => $course->id, 'cmid' => $cm->id, 'sourcetype' => 'page',
+            'chunktext' => 'The median is robust against outliers.']);
+        $this->setUser($student);
+        $mock->answer = 'The **median** stays [1].<script>alert(1)</script>';
+        $options = ['component' => 'mod_example'];
+        $result = \local_privateai\api::study('explain', $cm->context, $options);
+        $this->assertSame('explain', $result['tool']);
+        $this->assertStringContainsString('<strong>median</strong>', $result['html']);
+        $this->assertStringContainsString('>Test source</a>', $result['html']);
+        $this->assertStringNotContainsString('<script', $result['html']);
+        $usage = ['component' => 'mod_example', 'userid' => $student->id];
+        $this->assertTrue($DB->record_exists('local_privateai_usage', $usage));
+        // It counts as a question of the learner.
+        set_config('ratelimit', 1, 'local_privateai');
+        try {
+            \local_privateai\api::study('explain', $cm->context, $options);
+            $this->fail('The limit was not applied.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error:ratelimit', $e->errorcode);
+        }
+        // There is nothing to study outside of a course.
+        try {
+            \local_privateai\api::study('summary', \context_system::instance(), $options);
+            $this->fail('No course was accepted.');
+        } catch (\moodle_exception $e) {
+            $this->assertSame('error:notavailablehere', $e->errorcode);
+        }
     }
 
     /**

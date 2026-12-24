@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace local_privateai\admin;
 
 use local_privateai\local\index_build;
+use local_privateai\server_exception;
 
 /**
  * Search model or its vector size. A change does not touch the index in use: a new one is prepared first, and the
@@ -104,7 +105,7 @@ class setting_searchmodel extends \admin_setting_configtext {
                 index_build::change_dims((int)$data);
             }
         } catch (\moodle_exception $e) {
-            return $e->getMessage();
+            return server_exception::detail_of($e);
         }
         add_to_config_log($this->key, (string)$before, $data, 'local_privateai');
         return '';

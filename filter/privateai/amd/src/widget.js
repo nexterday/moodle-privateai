@@ -25,7 +25,10 @@
 import Ajax from 'core/ajax';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
+import Templates from 'core/templates';
 import {getString} from 'core/str';
+import {init as listenToMaps} from 'local_privateai/concept_map';
+import {flip} from 'local_privateai/flashcards';
 
 /**
  * Call a web service and return a native promise.
@@ -107,8 +110,55 @@ const setup = (root) => {
 };
 
 /**
+ * Wire a box that makes flashcards or a concept map.
+ *
+ * @param {HTMLElement} root Box.
+ */
+const setupStudy = (root) => {
+    root.dataset.filterPrivateaiReady = '1';
+    const button = root.querySelector('button');
+    const result = root.querySelector('.filter-privateai-result');
+    const tool = root.dataset.tool;
+    listenToMaps();
+    result.addEventListener('click', (e) => {
+        const card = e.target.closest('[data-action="flip"]');
+        if (card) {
+            flip(card);
+        }
+    });
+    button.addEventListener('click', async() => {
+        const pending = new Pending('filter_privateai/widget:study');
+        button.disabled = true;
+        try {
+            result.textContent = await getString('thinking', 'filter_privateai');
+            const response = await call('local_privateai_study_tool', {
+                tool,
+                courseid: parseInt(root.dataset.courseid, 10),
+                cmid: parseInt(root.dataset.cmid, 10),
+                topic: root.dataset.topic,
+                count: 6,
+            });
+            const {html, js} = await Templates.renderForPromise('local_privateai/study_result', {
+                html: response.html,
+                sources: response.sources,
+                flashcards: response.items.map((item, i) => ({n: i + 1, front: item.front, back: item.back})),
+                practice: [],
+            });
+            Templates.replaceNodeContents(result, html, js);
+        } catch (error) {
+            result.textContent = '';
+            Notification.exception(error);
+        } finally {
+            button.disabled = false;
+            pending.resolve();
+        }
+    });
+};
+
+/**
  * Initialise every widget on the page that is not set up yet.
  */
 export const init = () => {
     document.querySelectorAll('[data-filter-privateai]:not([data-filter-privateai-ready])').forEach(setup);
+    document.querySelectorAll('[data-filter-privateai-study]:not([data-filter-privateai-ready])').forEach(setupStudy);
 };

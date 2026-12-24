@@ -1,0 +1,69 @@
+<?php
+// This file is part of Moodle - https://moodle.org/
+//
+// Moodle is free software: you can redistribute it and/or modify
+// it under the terms of the GNU General Public License as published by
+// the Free Software Foundation, either version 3 of the License, or
+// (at your option) any later version.
+//
+// Moodle is distributed in the hope that it will be useful,
+// but WITHOUT ANY WARRANTY; without even the implied warranty of
+// MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+// GNU General Public License for more details.
+//
+// You should have received a copy of the GNU General Public License
+// along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+
+declare(strict_types=1);
+
+namespace local_privateai\external;
+
+use core_external\external_api;
+use core_external\external_function_parameters;
+use core_external\external_value;
+use local_privateai\local\partial_answer;
+
+/**
+ * Stop the user's own answer while it is being written (local_privateai_stop_answer).
+ *
+ * @package    local_privateai
+ * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
+ * @author     Nexterday
+ * @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
+ */
+class stop_answer extends external_api {
+    /**
+     * Parameters.
+     *
+     * @return external_function_parameters
+     */
+    public static function execute_parameters(): external_function_parameters {
+        return new external_function_parameters(['pollid' => new external_value(PARAM_ALPHANUM, 'Id sent with the question')]);
+    }
+
+    /**
+     * Ask the request that writes the answer to end.
+     *
+     * @param string $pollid Id.
+     * @return array|null Always null.
+     */
+    public static function execute(string $pollid): ?array {
+        global $USER;
+        $params = self::validate_parameters(self::execute_parameters(), ['pollid' => $pollid]);
+        self::validate_context(\context_system::instance());
+        if (!partial_answer::is_valid_id($params['pollid'])) {
+            throw new \invalid_parameter_exception('Invalid id.');
+        }
+        partial_answer::stop((int)$USER->id, $params['pollid']);
+        return null;
+    }
+
+    /**
+     * Returns.
+     *
+     * @return \core_external\external_description|null
+     */
+    public static function execute_returns(): ?\core_external\external_description {
+        return null;
+    }
+}

@@ -8,7 +8,7 @@ This file is part of Moodle - https://moodle.org/
 
 # Private AI checkpoints (`filter_privateai`)
 
-Part of the [Private AI suite](../../README.md). Turns a short code in any course text into an inline
+Part of the [Private AI suite](https://github.com/nexterday/moodle-privateai/blob/main/README.md). Turns a short code in any course text into an inline
 self-check that answers from the course material.
 
 ```
@@ -19,6 +19,17 @@ self-check that answers from the course material.
 - `mode`: `checkpoint` (feedback on the student's answer, the default with a prompt), `tutor`, or
   `socratic` (the default without a prompt).
 - `label`: the button text.
+
+Two more codes put study tools into a text:
+
+```
+[privateai mode="flashcards" prompt="Water cycle"]
+[privateai mode="map" label="Water cycle" map="Sun > warms > Water; Water > becomes > Vapour"]
+```
+
+- `flashcards` makes cards from the course material when a learner asks for them. `prompt` is the topic.
+- `map` draws the concept map you write: idea, connection, idea, separated by `>`, and `;` between two links. Without
+  `map` learners get one made from the course material. A map you wrote is shown to everybody who can read the text.
 
 The widget is shown only to logged-in users with `local/privateai:use` in courses where the teacher
 has not switched checkpoints off. For everyone else the short code is removed, so no raw text shows.

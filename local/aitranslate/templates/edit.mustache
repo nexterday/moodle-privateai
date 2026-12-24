@@ -1,0 +1,85 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aitranslate/edit
+
+    A translation next to its original.
+
+    Context variables required for this template:
+    * actionurl, id, sesskey, backurl, originalurl, previewurl - For the form and links.
+    * title, language, tag, direction - What is translated into which language.
+    * shown - Whether learners can read it.
+    * doubtful, open - Number of passages with a problem and without a translation.
+    * cantranslate - Whether missing passages can be translated now.
+    * rows - Passages: number, hash, original, translation, height, problems, new, unseen.
+
+    Example context (json):
+    {
+        "actionurl": "#", "id": 3, "sesskey": "abc", "backurl": "#", "originalurl": "#", "previewurl": "#", "title": "Coral reefs",
+        "language": "German", "tag": "de", "direction": "ltr", "shown": false, "doubtful": 1, "open": 0, "cantranslate": true,
+        "rows": [{"number": 1, "hash": "abc", "original": "Corals are animals.", "translation": "Korallen sind Tiere.", "height": 2,
+            "problems": [{"text": "A figure is different."}], "new": false, "unseen": false}]
+    }
+}}
+<h2>{{title}}: {{language}}</h2>
+<p>
+    <a href="{{backurl}}">{{#str}} edit:back, local_aitranslate {{/str}}</a> · <a href="{{originalurl}}">{{#str}} index:original, local_aitranslate {{/str}}</a> ·
+    <a href="{{previewurl}}">{{#str}} edit:preview, local_aitranslate {{/str}}</a>
+</p>
+<div class="alert alert-warning">{{#str}} edit:warning, local_aitranslate {{/str}}</div>
+<p>{{#str}} edit:marks, local_aitranslate {{/str}}</p>
+<p>
+    {{#shown}}{{#str}} edit:shown, local_aitranslate {{/str}}{{/shown}}{{^shown}}{{#str}} edit:notshown, local_aitranslate {{/str}}{{/shown}}
+    {{#doubtful}}{{#str}} edit:doubtful, local_aitranslate, {{doubtful}} {{/str}}{{/doubtful}}
+    {{#open}}{{#str}} edit:open, local_aitranslate, {{open}} {{/str}}{{/open}}
+</p>
+<form method="post" action="{{actionurl}}">
+    <input type="hidden" name="id" value="{{id}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    {{#rows}}
+        <div class="row border-top py-2" data-region="local-aitranslate-passage">
+            <div class="col-md-6 local-aitranslate-text" id="local-aitranslate-o{{number}}">{{original}}</div>
+            <div class="col-md-6">
+                <label class="visually-hidden" for="local-aitranslate-t{{number}}">{{#str}} edit:passage, local_aitranslate, {{number}} {{/str}}</label>
+                <textarea class="form-control" id="local-aitranslate-t{{number}}" name="texts[{{hash}}]" rows="{{height}}"
+                    lang="{{tag}}" dir="{{direction}}" aria-describedby="local-aitranslate-o{{number}}">{{translation}}</textarea>
+                {{#problems}}<div class="small fw-bold">{{text}}</div>{{/problems}}
+                {{#new}}<div class="small fw-bold">{{#str}} edit:new, local_aitranslate {{/str}}</div>{{/new}}
+                {{#unseen}}<div class="small">{{#str}} edit:unseen, local_aitranslate {{/str}}</div>{{/unseen}}
+            </div>
+        </div>
+    {{/rows}}
+    <div class="border-top pt-3">
+        <div class="form-check mb-3">
+            <input type="checkbox" class="form-check-input" name="compared" value="1" id="local-aitranslate-compared">
+            <label class="form-check-label" for="local-aitranslate-compared">{{#str}} edit:compared, local_aitranslate {{/str}}</label>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            <button type="submit" name="do" value="save" class="btn btn-secondary">{{#str}} edit:save, local_aitranslate {{/str}}</button>
+            <button type="submit" name="do" value="approve" class="btn btn-primary">{{#str}} edit:approve, local_aitranslate {{/str}}</button>
+            {{#open}}{{#cantranslate}}
+                <button type="submit" name="do" value="translate" class="btn btn-secondary">{{#str}} edit:translate, local_aitranslate {{/str}}</button>
+            {{/cantranslate}}{{/open}}
+        </div>
+    </div>
+</form>
+<form method="post" action="{{actionurl}}" class="d-flex flex-wrap gap-2 mt-3">
+    <input type="hidden" name="id" value="{{id}}">
+    <input type="hidden" name="sesskey" value="{{sesskey}}">
+    {{#shown}}<button type="submit" name="do" value="withdraw" class="btn btn-secondary">{{#str}} edit:withdraw, local_aitranslate {{/str}}</button>{{/shown}}
+    <button type="submit" name="do" value="delete" class="btn btn-outline-danger">{{#str}} edit:delete, local_aitranslate {{/str}}</button>
+</form>

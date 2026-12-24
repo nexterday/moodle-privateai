@@ -58,6 +58,8 @@ class explain_attempt extends external_api {
         $context = \context_module::instance((int)$cm->id);
         self::validate_context($context);
         require_capability('local/privateai:use', $context);
+        // The answer can take long. Other pages of the user do not have to wait for it.
+        \core\session\manager::write_close();
         $result = \local_privateai\quiz_tools::explain_attempt((int)$params['attemptid'], (int)$USER->id);
         return ask::format_result($result, $context);
     }

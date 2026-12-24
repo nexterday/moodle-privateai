@@ -1,0 +1,43 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/course_plan_section
+
+    One section on the board of a course plan.
+
+    Context variables required for this template:
+    * key - Key of the section on the page.
+    * name - Title.
+    * cards - Activities, see local_privateai/course_plan_card.
+
+    Example context (json):
+    {
+        "key": "section1",
+        "name": "The water cycle",
+        "cards": [{"key": "card1", "name": "Why does it rain?", "type": "Page"}]
+    }
+}}
+<div class="local-privateai-plan-section border rounded p-3 mb-3" data-item="{{key}}" data-section="{{key}}" data-name="{{name}}">
+    <div class="local-privateai-plan-head mb-2">
+        <span data-handle="section">{{< core/drag_handle }}{{/ core/drag_handle }}</span>
+        <button type="button" class="btn btn-link local-privateai-plan-select" data-action="lpai-select">
+            <strong data-region="lpai-name">{{name}}</strong>
+        </button>
+    </div>
+    <div class="local-privateai-plan-cards" data-region="lpai-cards">{{#cards}}{{> local_privateai/course_plan_card }}{{/cards}}</div>
+    <button type="button" class="btn btn-sm btn-outline-secondary" data-action="lpai-addcard">{{#str}}builder:addcard, local_privateai{{/str}}</button>
+</div>

@@ -1,0 +1,52 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_privateai/discussions
+
+    Long discussions of a course.
+
+    Context variables required for this template:
+    * hasdiscussions, discussions - List of name, url, forum, posts, time and args.
+    * least - Posts a discussion needs to be listed.
+    * obstacle, obstacleurl - Whether the model can be asked, or why not.
+
+    Example context (json):
+    {
+        "hasdiscussions": true, "least": 5, "obstacle": "", "obstacleurl": "",
+        "discussions": [{"name": "Median or mean?", "url": "#", "forum": "Questions", "posts": 9, "time": "4/03/26, 10:15", "args": "[]"}]
+    }
+}}
+<div class="block-privateai">
+    <h2>{{#str}}discussions, block_privateai{{/str}}</h2>
+    <p>{{#str}}discussions:about, block_privateai, {{least}}{{/str}}</p>
+    {{#obstacle}}
+    <p class="small text-body-secondary">{{obstacle}} {{#obstacleurl}}<a href="{{obstacleurl}}">{{#str}}setup, block_privateai{{/str}}</a>{{/obstacleurl}}</p>
+    {{/obstacle}}
+    {{^hasdiscussions}}<p class="fw-bold">{{#str}}discussions:none, block_privateai{{/str}}</p>{{/hasdiscussions}}
+    {{#discussions}}
+    <div class="card mb-3"><div class="card-body" data-region="lpaib-assist">
+        <h3 class="h5"><a href="{{url}}">{{name}}</a></h3>
+        <p class="small text-body-secondary">{{{forum}}} · {{#str}}discussions:posts, block_privateai, {{posts}}{{/str}} · {{time}}</p>
+        {{^obstacle}}
+        <button type="button" class="btn btn-secondary" data-action="lpaib-assist" data-method="block_privateai_summarise" data-template="block_privateai/summary" data-args="{{args}}" aria-label="{{#str}}discussions:name, block_privateai, {{name}}{{/str}}">{{#str}}discussions:ask, block_privateai{{/str}}</button>
+        <p class="mt-2 mb-0" data-region="status" role="status"></p>
+        <div class="alert alert-danger" data-region="problem" role="alert" hidden></div>
+        <div class="mt-3" data-region="result"></div>
+        {{/obstacle}}
+    </div></div>
+    {{/discussions}}
+</div>

@@ -22,10 +22,14 @@ use local_privateai\backend\backend_interface;
 use local_privateai\backend\factory;
 use local_privateai\local\clients;
 use local_privateai\local\context_settings;
+use local_privateai\local\desk\question_facts;
 use local_privateai\local\policy;
+use local_privateai\local\passages;
 use local_privateai\local\request_limit;
 use local_privateai\local\scrubber;
+use local_privateai\local\stated_facts;
 use local_privateai\local\tracer;
+use local_privateai\local\waiting_line;
 
 /**
  * The question answering pipeline shared by the chat page, the drawer, streaming, web services and the filter.
@@ -116,13 +120,58 @@ class assistant {
      *
      * @param string $question Question.
      * @param array $options See normalise().
-     * @param callable|null $onevent Receives (string $type, mixed $data) for "sources", "token", "tool" and "done" when
-     *                               streaming; null for a blocking answer.
-     * @return array Keys: answer, sources (list of index, label, url), messageid, mode, and traceid when asked for.
+     * @param callable|null $onevent Receives (string $type, mixed $data) for "sources", "cards", "token", "tool" and "done"
+     *                               when streaming; null for a blocking answer.
+     * @return array Keys: answer, sources (list of index, label, url), cards (calculations), messageid, mode, nosource
+     *               (whether the model names none), and traceid when asked for.
      */
     public function answer(string $question, array $options = [], ?callable $onevent = null): array {
         $r = self::normalise($question, $options);
         $context = self::settings_context($r);
+        if ($this->replayedby === null) {
+            return $this->answer_in_line($r, $context, $onevent);
+        }
+        return $this->answer_now($r, $context, $onevent);
+    }
+
+    /**
+     * Answer, and let others know that somebody waits until the first word is there.
+     *
+     * @param array $r Normalised request.
+     * @param \context $context Settings context.
+     * @param callable|null $onevent Event callback.
+     * @return array See answer().
+     */
+    private function answer_in_line(array $r, \context $context, ?callable $onevent): array {
+        waiting_line::enter($r['userid']);
+        $waiting = true;
+        $leave = function () use (&$waiting, $r): void {
+            if ($waiting) {
+                $waiting = false;
+                waiting_line::leave($r['userid']);
+            }
+        };
+        try {
+            return $this->answer_now($r, $context, $onevent ? function (string $type, $data) use ($onevent, $leave): void {
+                if ($type === 'token') {
+                    $leave();
+                }
+                $onevent($type, $data);
+            } : null);
+        } finally {
+            $leave();
+        }
+    }
+
+    /**
+     * Answer inside a trace.
+     *
+     * @param array $r Normalised request.
+     * @param \context $context Settings context.
+     * @param callable|null $onevent Event callback.
+     * @return array See answer().
+     */
+    private function answer_now(array $r, \context $context, ?callable $onevent): array {
         return tracer::run(
             $r['component'],
             $this->replayedby === null ? 'chat' : 'replay',
@@ -182,12 +231,12 @@ class assistant {
                 $onevent('sources', []);
                 $onevent('token', $answer);
             }
-            return $trace->span('record', fn() => $this->finish($r, $context, $answer, [], $onevent));
+            return $trace->span('record', fn() => $this->finish($r, $context, $answer, null, $onevent));
         }
 
         $courseid = $r['courseid'] ?: (int)($context->get_course_context(false)?->instanceid ?? 0);
         $chunks = $trace->span('retrieve', fn() => $this->retrieve($r, $courseid, $settings));
-        $sources = self::sources($chunks);
+        $sources = passages::describe($chunks);
         if ($onevent) {
             $onevent('sources', $sources);
         }
@@ -204,6 +253,11 @@ class assistant {
             tracer::note(['messages' => count($messages)]);
             return $messages;
         });
+        $written = array_filter($messages, static fn(array $message): bool => $message['role'] === 'user');
+        $facts = new stated_facts(array_column($written, 'content'), array_map(static fn(\stdClass $chunk): array
+            => ['name' => $chunk->sourcelabel, 'text' => $chunk->chunktext, 'url' => $chunk->url ?? ''], $chunks));
+        $cards = [];
+        $owndata = null;
         $scrubber = scrubber::is_enabled() ? $trace->span('scrub', function () use (&$messages, $r, $context): scrubber {
             $scrubber = scrubber::for_request($r['userid'], $context);
             $messages = $scrubber->scrub_messages($messages);
@@ -211,24 +265,39 @@ class assistant {
             return $scrubber;
         }) : null;
 
-        $tools = [];
-        if (!empty($settings['feature_chat'])) {
-            $tools = agent_tools::get_available($r['userid'], $courseid);
-            if (empty($settings['feature_teachertools'])) {
-                unset($tools['get_missing_submissions']);
+        $tools = self::tools($r, $courseid, $settings);
+        if (isset($tools['explain_grade']) && question_facts::asks_about_total($r['question'])) {
+            // The card answers this alone. Models that skip the tool make up how the total is calculated.
+            $done = agent_tools::execute(
+                $tools,
+                'explain_grade',
+                ['course' => $r['question']],
+                $r['userid'],
+                $courseid,
+                $facts
+            );
+            $cards[] = $done['card'];
+            $owndata = $done['links'];
+            unset($tools['explain_grade']);
+            $messages[0]['content'] .= "\n" . json_decode($done['content'])->note;
+            if ($onevent) {
+                $onevent('cards', $cards);
             }
         }
         // Under the Grounded-Only Lock an answer needs a source: course material, or the learner's own data from a tool.
-        $needstool = !$chunks && policy::is_grounded_only();
+        $needstool = !$chunks && $owndata === null && policy::is_grounded_only();
         if ($needstool && !$tools) {
             $answer = get_string('notincourse', 'local_privateai');
             if ($onevent) {
                 $onevent('token', $answer);
             }
-            return $trace->span('record', fn() => $this->finish($r, $context, $answer, [], $onevent));
+            return $trace->span('record', fn() => $this->finish($r, $context, $answer, null, $onevent));
         }
-        $backend = $this->backend ?? factory::for_purpose('chat', $r['component']);
+        $backend = $this->backend ?? factory::for_purpose('chat', $r['component'], $courseid);
         $options = $tools ? ['tools' => agent_tools::definitions($tools)] : [];
+        if ($hint = agent_tools::calculation_hint($tools)) {
+            $messages[0]['content'] .= "\n" . $hint;
+        }
 
         $start = microtime(true);
         $result = [];
@@ -262,19 +331,44 @@ class assistant {
                     tracer::note($result);
                     return $result;
                 });
+                if (empty($result['tool_calls']) && $options && trim((string)$result['content']) === '') {
+                    // Small models sometimes fail to write the call of a tool. They answer when there is none.
+                    $options = [];
+                    continue;
+                }
                 if (empty($result['tool_calls']) || !$options) {
                     break;
                 }
-                $needstool = false;
                 $messages[] = ['role' => 'assistant', 'content' => $result['content'], 'tool_calls' => $result['tool_calls']];
-                $answers = $trace->span('tools', function () use ($result, $tools, $r, $courseid, $onevent, $scrubber): array {
+                $answers = $trace->span('tools', function () use (
+                    $result,
+                    $tools,
+                    $r,
+                    $courseid,
+                    $onevent,
+                    $scrubber,
+                    $facts,
+                    &$cards,
+                    &$needstool,
+                    &$owndata
+                ): array {
                     $answers = [];
                     foreach ($result['tool_calls'] as $call) {
                         if ($onevent) {
                             $onevent('tool', $call['name']);
                         }
                         $arguments = $scrubber ? (array)$scrubber->restore_value($call['arguments']) : $call['arguments'];
-                        $content = agent_tools::execute($tools, $call['name'], $arguments, $r['userid'], $courseid);
+                        $done = agent_tools::execute($tools, $call['name'], $arguments, $r['userid'], $courseid, $facts);
+                        $content = $done['content'];
+                        // A calculation is no source: 1 + 1 must not open the way to an answer without one.
+                        $needstool = $needstool && !$done['issource'];
+                        $owndata = $done['issource'] ? array_merge($owndata ?? [], $done['links']) : $owndata;
+                        if ($done['card']) {
+                            // A second try takes the place of the first.
+                            $cards = array_filter($cards, static fn(array $card): bool
+                                => $card['possible'] || $card['title'] !== $done['card']['title']);
+                            $cards[] = $done['card'];
+                        }
                         $answers[] = ['role' => 'tool', 'tool_call_id' => $call['id'], 'name' => $call['name'],
                             'content' => $scrubber ? $scrubber->scrub((string)$content) : $content];
                     }
@@ -282,6 +376,9 @@ class assistant {
                     return $answers;
                 });
                 $messages = array_merge($messages, $answers);
+                if ($cards && !$needstool && $onevent) {
+                    $onevent('cards', array_values($cards));
+                }
             }
             clients::log(
                 $r['component'],
@@ -308,6 +405,7 @@ class assistant {
             );
             throw $e;
         }
+        $cards = $needstool ? [] : array_values($cards);
         $answer = $needstool ? '' : trim((string)($result['content'] ?? ''));
         if ($scrubber && $scrubber->replaced() && $answer !== '') {
             $answer = $trace->span('restore', function () use ($scrubber, $answer): string {
@@ -317,13 +415,40 @@ class assistant {
                 return $answer;
             });
         }
+        if ($owndata !== null) {
+            $sources = array_merge(passages::own_data($owndata), $sources);
+        }
         if ($answer === '') {
+            $sources = null;
             $answer = get_string($needstool ? 'notincourse' : 'emptyanswer', 'local_privateai');
             if ($onevent) {
                 $onevent('token', $answer);
             }
         }
-        return $trace->span('record', fn() => $this->finish($r, $context, $answer, $sources, $onevent));
+        return $trace->span('record', fn() => $this->finish($r, $context, $answer, $sources, $onevent, $cards));
+    }
+
+    /**
+     * Tools for a request.
+     *
+     * @param array $r Request.
+     * @param int $courseid Course, 0 for all courses.
+     * @param array $settings Effective settings.
+     * @return tool\tool_interface[]
+     */
+    private static function tools(array $r, int $courseid, array $settings): array {
+        if (empty($settings['feature_chat'])) {
+            return [];
+        }
+        $tools = agent_tools::get_available($r['userid'], $courseid);
+        if (empty($settings['feature_teachertools'])) {
+            unset($tools['get_missing_submissions']);
+        }
+        if ($r['mode'] !== 'tutor') {
+            // Where learners should find the solution themselves, nothing calculates it for them.
+            unset($tools['calculate']);
+        }
+        return $tools;
     }
 
     /**
@@ -337,9 +462,22 @@ class assistant {
     private function retrieve(array $r, int $courseid, array $settings): array {
         $query = $r['question'] . ($r['prompt'] !== '' ? "\n" . $r['prompt'] : '');
         $chunks = $this->collector->collect($query, $r['userid'], $courseid, $r['mode'] === 'checkpoint' ? $r['cmid'] : 0);
+        if (in_array($r['mode'], ['tutor', 'socratic'], true) && isset(self::tools($r, $courseid, $settings)['get_requirements'])) {
+            $scope = context_collector::resolve_scope($r['userid'], $courseid);
+            // They stand last, next to the question, because small models overlook what stands before a longer text.
+            $chunks = array_merge($chunks, question_facts::find($r['question'], $r['userid'], $scope));
+        }
         $useglobal = !empty($settings['useglobalknowledge']) && config::get('globalknowledge', 1);
         if ($courseid && $courseid !== (int)SITEID && $useglobal) {
             $chunks = array_merge($chunks, $this->collector->collect($query, $r['userid'], (int)SITEID, 0, 2));
+        }
+        if (!$courseid) {
+            // Two courses can both have a lab report, so each text names its course.
+            foreach ($chunks as $chunk) {
+                if ((int)$chunk->courseid && (int)$chunk->courseid !== (int)SITEID) {
+                    $chunk->sourcelabel .= ' (' . format_string(get_course((int)$chunk->courseid)->fullname) . ')';
+                }
+            }
         }
         tracer::note([], $chunks ? null : tracer::EMPTY);
         return $chunks;
@@ -351,14 +489,24 @@ class assistant {
      * @param array $r Request.
      * @param \context $context Settings context.
      * @param string $answer Answer.
-     * @param array $sources Sources.
+     * @param array[]|null $sources Sources, null when the answer is not from the model.
      * @param callable|null $onevent Event callback.
+     * @param array[] $cards Calculations.
      * @return array
      */
-    private function finish(array $r, \context $context, string $answer, array $sources, ?callable $onevent): array {
+    private function finish(
+        array $r,
+        \context $context,
+        string $answer,
+        ?array $sources,
+        ?callable $onevent,
+        array $cards = []
+    ): array {
         global $DB;
+        $result = ['answer' => $answer, 'sources' => $sources ?? [], 'cards' => $cards, 'messageid' => 0, 'mode' => $r['mode'],
+            'nosource' => passages::names_none($answer, $sources, $cards)];
         if ($this->replayedby !== null) {
-            return ['answer' => $answer, 'sources' => $sources, 'messageid' => 0, 'mode' => $r['mode']];
+            return $result;
         }
         $courseid = $r['courseid'] ?: (int)($context->get_course_context(false)?->instanceid ?? 0);
         $now = time();
@@ -367,8 +515,9 @@ class assistant {
             $DB->insert_record(self::TABLE, (object)['userid' => $r['userid'], 'courseid' => $courseid, 'role' => 'user',
                 'mode' => $r['mode'], 'content' => $r['question'], 'sources' => null, 'timecreated' => $now]);
             $messageid = (int)$DB->insert_record(self::TABLE, (object)['userid' => $r['userid'], 'courseid' => $courseid,
-                'role' => 'assistant', 'mode' => $r['mode'], 'content' => $answer, 'sources' => json_encode($sources),
-                'timecreated' => $now]);
+                'role' => 'assistant', 'mode' => $r['mode'], 'content' => $answer,
+                'sources' => $sources === null ? null : json_encode($sources),
+                'cards' => $cards ? json_encode($cards) : null, 'timecreated' => $now]);
         }
         $eventcontext = $courseid && $courseid !== (int)SITEID ? \context_course::instance($courseid)
             : \context_user::instance($r['userid']);
@@ -376,10 +525,10 @@ class assistant {
             'objectid' => $messageid ?: null,
             'context' => $eventcontext,
             'userid' => $r['userid'],
-            'other' => ['mode' => $r['mode'], 'cmid' => $r['cmid'], 'sources' => count($sources),
+            'other' => ['mode' => $r['mode'], 'cmid' => $r['cmid'], 'sources' => count($sources ?? []),
                 'component' => $r['component']],
         ])->trigger();
-        $result = ['answer' => $answer, 'sources' => $sources, 'messageid' => $messageid, 'mode' => $r['mode']];
+        $result['messageid'] = $messageid;
         if ($onevent) {
             $onevent('done', ['messageid' => $messageid]);
         }
@@ -394,7 +543,7 @@ class assistant {
      * @param array $settings Effective settings.
      */
     private function check_allowed(array $r, \context $context, array $settings): void {
-        clients::require_allowed($r['component'], $r['userid']);
+        clients::require_allowed($r['component'], $r['userid'], $context);
         if ($r['question'] === '') {
             throw new \invalid_parameter_exception('Empty question.');
         }
@@ -533,19 +682,5 @@ class assistant {
         $count = $DB->count_records(self::TABLE, ['userid' => $userid, 'courseid' => $courseid]);
         $DB->delete_records(self::TABLE, ['userid' => $userid, 'courseid' => $courseid]);
         return $count;
-    }
-
-    /**
-     * Numbered, de-duplicated source list for the user interface.
-     *
-     * @param \stdClass[] $chunks Chunks in prompt order.
-     * @return array
-     */
-    public static function sources(array $chunks): array {
-        $sources = [];
-        foreach (array_values($chunks) as $i => $chunk) {
-            $sources[] = ['index' => $i + 1, 'label' => (string)$chunk->sourcelabel, 'url' => (string)($chunk->url ?? '')];
-        }
-        return $sources;
     }
 }

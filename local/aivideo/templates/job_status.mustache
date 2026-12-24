@@ -1,0 +1,53 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/job_status
+
+    How far a job is. The page of recordings replaces it while the work goes on.
+
+    Context variables required for this template:
+    * jobid, status, label, progress, error, readylabel, transcripturl, linklabel - See local_aivideo\output\job_status.
+    * active, ready, failed - Which of these applies.
+
+    Example context (json):
+    {
+        "jobid": 7,
+        "status": "ready",
+        "label": "Ready",
+        "active": false,
+        "ready": true,
+        "failed": false,
+        "progress": 100,
+        "error": "",
+        "readylabel": "Captions ready",
+        "transcripturl": "#",
+        "linklabel": "Transcript"
+    }
+}}
+<div data-region="lav-status" data-jobid="{{jobid}}" {{#active}}data-active="1"{{/active}}>
+    {{#ready}}
+    <span class="badge text-bg-success">{{readylabel}}</span>
+    {{#transcripturl}}<a class="ms-2" href="{{transcripturl}}">{{linklabel}}</a>{{/transcripturl}}
+    {{/ready}}
+    {{#active}}
+    <span class="badge text-bg-info">{{label}}</span>
+    <span class="ms-2 small text-body-secondary">{{#str}}status:percent, local_aivideo, {{progress}}{{/str}}</span>
+    {{/active}}
+    {{#failed}}<span class="badge text-bg-danger">{{label}}</span>{{/failed}}
+    {{^ready}}{{^active}}{{^failed}}<span class="badge text-bg-secondary">{{label}}</span>{{/failed}}{{/active}}{{/ready}}
+    {{#error}}<div class="small text-body-secondary">{{error}}</div>{{/error}}
+</div>

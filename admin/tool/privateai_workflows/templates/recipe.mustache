@@ -1,0 +1,53 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_privateai_workflows/recipe
+
+    The blanks of a recipe, with a preview of the last seven days.
+
+    Context variables required for this template:
+    * title, about, warning - Texts. The warning can be empty.
+    * form - The form when an entry is not possible, otherwise it is in the preview.
+    * preview - form, sentence, count, any, busiest, toomany, limit, examples (label, person, time), more. Null when there is none.
+
+    Example context (json):
+    {
+        "title": "Reply to unanswered questions", "about": "Prepares a draft.", "warning": "Read every draft.", "form": "",
+        "preview": {"form": "<form></form>", "sentence": "After 24 hours", "count": 1, "any": true, "busiest": 1, "toomany": false, "limit": 10,
+            "examples": [{"label": "Which format?", "person": "James Carter", "time": "4/03/26, 10:15"}], "more": 0}
+    }
+}}
+<div class="tool-privateai-workflows">
+    <h2>{{title}}</h2>
+    <p>{{about}}</p>
+    {{#warning}}<div class="alert alert-warning">{{warning}}</div>{{/warning}}
+    {{{form}}}
+    {{#preview}}
+    {{{form}}}
+    <section class="card mt-4" data-region="preview"><div class="card-body">
+        <h3 class="h5">{{#str}}preview, tool_privateai_workflows{{/str}}</h3>
+        <p class="border-start ps-2">{{{sentence}}}</p>
+        <p class="fw-bold">{{#str}}preview:count, tool_privateai_workflows, {{count}}{{/str}}</p>
+        {{#any}}
+        <p>{{#str}}preview:busiest, tool_privateai_workflows, {{busiest}}{{/str}}{{#toomany}} {{#str}}preview:toomany, tool_privateai_workflows, {{limit}}{{/str}}{{/toomany}}</p>
+        <ul>{{#examples}}<li class="text-break">{{time}}: {{label}}{{#person}}, {{person}}{{/person}}</li>{{/examples}}</ul>
+        {{#more}}<p>{{#str}}preview:more, tool_privateai_workflows, {{more}}{{/str}}</p>{{/more}}
+        {{/any}}
+        <p class="small text-body-secondary mb-0">{{#str}}preview:about, tool_privateai_workflows{{/str}}</p>
+    </div></section>
+    {{/preview}}
+</div>

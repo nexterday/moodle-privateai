@@ -7,6 +7,9 @@
 #
 # Usage: bin/build-release.sh [output directory, default: dist]
 #
+# The build stops when the page of the Private AI Engine cannot be opened, because the plugins send administrators there.
+# For a test build that nobody else gets: LINK_CHECK=no bin/build-release.sh
+#
 # @copyright  2026 Nexterday {@link https://github.com/Nexterday}
 # @author     Nexterday
 # @license    https://www.gnu.org/copyleft/gpl.html GNU GPL v3 or later
@@ -20,13 +23,41 @@ case "$out" in
     *) out="$root/$out" ;;
 esac
 
+"$root/bin/check-licences.sh"
+
 # Component, path in the suite.
 plugins=(
     "local_privateai local/privateai"
     "aiprovider_privateai ai/provider/privateai"
+    "aiplacement_privateai ai/placement/privateai"
+    "local_aivideo local/aivideo"
+    "local_aitranslate local/aitranslate"
     "filter_privateai filter/privateai"
     "tiny_privateai lib/editor/tiny/plugins/privateai"
+    "tiny_aivideo lib/editor/tiny/plugins/aivideo"
+    "assignfeedback_privateai mod/assign/feedback/privateai"
+    "qbank_privateai question/bank/privateai"
+    "quiz_privateai mod/quiz/report/privateai"
+    "tool_privateai_checkup admin/tool/privateai_checkup"
+    "tool_privateai_workflows admin/tool/privateai_workflows"
+    "tool_privateai_gateway admin/tool/privateai_gateway"
+    "tool_privateai_tune admin/tool/privateai_tune"
+    "block_privateai blocks/privateai"
+    "block_privateai_welcome blocks/privateai_welcome"
+    "local_privateai_mobile local/privateai_mobile"
+    "local_paperexams local/paperexams"
+    "mod_aisimulator mod/aisimulator"
 )
+
+# The engine has to be public before the plugins that link to it.
+engine="$(grep -Eo 'https://github\.com/[^/"]+/privateai-engine' "$root/local/privateai/lang/en/local_privateai.php" | head -n 1 || true)"
+[ -n "$engine" ] || { echo "No link to the Private AI Engine found in the language file." >&2; exit 1; }
+if [ "${LINK_CHECK:-yes}" = no ]; then
+    echo "Test build, do not publish: the link to $engine was not checked." >&2
+elif [ "$(curl --silent --location --retry 2 --max-time 20 --output /dev/null --write-out '%{http_code}' "$engine")" != 200 ]; then
+    echo "$engine cannot be opened without signing in. Publish the engine first, then build the plugins." >&2
+    exit 1
+fi
 
 command -v zip >/dev/null || { echo "zip is not installed." >&2; exit 1; }
 mkdir -p "$out"
@@ -66,6 +97,14 @@ done
 # All plugins share one release number, so the last one read names the suite.
 zipfile="$out/moodle-privateai-suite_${release}_${version}.zip"
 rm -f "$zipfile"
-cp "$root/LICENSE" "$root/README.md" "$root/CHANGELOG.md" "$work/suite/"
+cp "$root/LICENSE" "$work/suite/"
+# The guides are not in the zip, so relative links lead to the files of this release on GitHub, and pictures to their source.
+repository="nexterday/moodle-privateai"
+for page in README.md CHANGELOG.md UPGRADING.md; do
+    sed -E \
+        -e "s#(!\[[^]]*\]\()(docs/)#\1https://raw.githubusercontent.com/$repository/v$release/\2#g" \
+        -e "s#\]\(([A-Za-z.][A-Za-z0-9_./-]*)(\#[^)]*)?\)#](https://github.com/$repository/blob/v$release/\1\2)#g" \
+        "$root/$page" > "$work/suite/$page"
+done
 (cd "$work/suite" && zip -qr -X "$zipfile" .)
 echo "Built $(basename "$zipfile")"

@@ -19,13 +19,18 @@ declare(strict_types=1);
 namespace local_privateai\task;
 
 use local_privateai\config;
+use local_privateai\local\course_plan;
 use local_privateai\local\evaluation;
+use local_privateai\local\improve;
 use local_privateai\local\index_build;
+use local_privateai\local\model_change;
 use local_privateai\local\policy;
+use local_privateai\local\teacher_questions;
+use local_privateai\server_exception;
 
 /**
- * Removes old conversations, finished jobs, usage records, request traces, test runs and index builds that are no longer
- * used, and closes breakers whose end time has passed.
+ * Removes old conversations, finished jobs, usage records, request traces, test runs, course plans and index builds that
+ * are no longer used, and closes breakers whose end time has passed.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -48,6 +53,7 @@ class cleanup extends \core\task\scheduled_task {
             $params = ['t' => time() - $days * DAYSECS];
             $messages = $DB->count_records_select('local_privateai_messages', 'timecreated < :t', $params);
             $DB->delete_records_select('local_privateai_messages', 'timecreated < :t', $params);
+            teacher_questions::delete_questions('timemodified < :t', $params);
         }
         $jobparams = ['t' => time() - 30 * DAYSECS, 'done' => 2, 'failed' => 3];
         $jobs = $DB->count_records_select('local_privateai_jobs', 'timemodified < :t AND status IN (:done, :failed)', $jobparams);
@@ -59,6 +65,7 @@ class cleanup extends \core\task\scheduled_task {
         $DB->delete_records_select('local_privateai_usage', 'timecreated < :t', $usageparams);
         $DB->delete_records_select('local_privateai_traces', 'timecreated < :t', $usageparams);
         evaluation::delete_where('timecreated < :t', $usageparams);
+        $DB->delete_records_select(improve::TABLE, 'timecreated < :t', $usageparams);
         // Settings of contexts that no longer exist (deleted activities or blocks whose events were missed).
         $orphans = $DB->get_fieldset_sql('SELECT s.id FROM {local_privateai_ctxcfg} s
                                             LEFT JOIN {context} ctx ON ctx.id = s.contextid
@@ -66,13 +73,16 @@ class cleanup extends \core\task\scheduled_task {
         foreach (array_chunk($orphans, 500) as $chunk) {
             $DB->delete_records_list('local_privateai_ctxcfg', 'id', $chunk);
         }
+        model_change::watch();
+        $plans = course_plan::cleanup();
         $ocr = \local_privateai\local\ocr::cleanup();
         try {
+            teacher_questions::remove_ended();
             index_build::drop_old();
         } catch (\Throwable $e) {
-            mtrace('local_privateai: old index builds could not be deleted: ' . $e->getMessage());
+            mtrace('local_privateai: old index builds could not be deleted: ' . server_exception::detail_of($e));
         }
-        mtrace('local_privateai: removed ' . $messages . ' messages, ' . $jobs . ' finished jobs, ' . count($orphans)
-            . ' orphaned context settings and the recognised text of ' . $ocr . ' deleted files.');
+        mtrace('local_privateai: removed ' . $messages . ' messages, ' . $jobs . ' finished jobs, ' . $plans . ' course plans, '
+            . count($orphans) . ' orphaned context settings and the recognised text of ' . $ocr . ' deleted files.');
     }
 }

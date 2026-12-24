@@ -23,6 +23,7 @@ use local_privateai\backend\factory;
 use local_privateai\config;
 use local_privateai\db_manager;
 use local_privateai\indexer;
+use local_privateai\server_exception;
 use local_privateai\store\pgvector_store;
 use local_privateai\task\index_drop;
 use local_privateai\task\index_rebuild;
@@ -300,7 +301,7 @@ final class index_build {
             ));
         } catch (\Throwable $e) {
             // The index in use is up to date, and the next regular run corrects the new one after the swap.
-            mtrace('local_privateai: the new index could not be updated: ' . $e->getMessage());
+            mtrace('local_privateai: the new index could not be updated: ' . server_exception::detail_of($e));
         }
     }
 

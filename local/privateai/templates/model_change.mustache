@@ -1,0 +1,194 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/model_change
+
+    The steps of a model change.
+
+    Context variables required for this template:
+    * notice - Notice that the server has another version of the model, or empty.
+    * before - Model in use, or the one before the switch.
+    * hasmodels, models - Models to choose from while there is no change.
+    * change - The change in progress.
+
+    Example context (json):
+    {
+        "actionurl": "#", "sesskey": "abc", "contextid": 1, "courseid": 5, "enabled": true, "notice": "", "before": "qwen2.5:7b",
+        "modelsurl": "#", "testsurl": "#", "hasmodels": false, "models": [{"key": "0|phi4", "name": "phi4"}],
+        "change": {"after": "qwen2.5:3b", "outside": false, "fixed": true, "switched": false, "trying": 2, "hascourse": true, "form": "",
+            "courses": [{"id": 5, "selected": true, "name": "The water cycle (5 questions)"}], "runs": null,
+            "comparison": {"before": {"id": 3, "model": "qwen2.5:7b", "grounded": 92, "citations": 80, "seconds": "4.2", "url": "#"},
+                "after": {"id": 4, "model": "qwen2.5:3b", "grounded": 61, "citations": 40, "seconds": "2.1", "url": "#"},
+                "warnings": ["Fewer answers are backed by the course material: 61 % instead of 92 %."], "more": 0, "rows": [
+                    {"question": "What are clouds made of?", "expected": "Stages of the water cycle",
+                        "before": {"answerhtml": "<p>Tiny drops of water [1].</p>", "grounded": 100, "citations": 100, "seconds": "4.0"},
+                        "after": {"answerhtml": "<p>Smoke.</p>", "grounded": 0, "citations": 0, "seconds": "2.0"}
+                    }]
+                }
+        }
+    }
+}}
+<div class="local-privateai local-privateai-change" data-region="lpai-evaluation" data-courseid="{{courseid}}" data-contextid="{{contextid}}">
+    <p>{{#str}}change:intro, local_privateai{{/str}}</p>
+    {{^enabled}}<div class="alert alert-info">{{#str}}error:disabled, local_privateai{{/str}}</div>{{/enabled}}
+    {{#notice}}
+    <div class="alert alert-warning">
+        <p>{{notice}}</p>
+        <form method="post" action="{{actionurl}}" class="mb-2">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <button type="submit" class="btn btn-sm btn-secondary" name="action" value="dismiss">{{#str}}change:dismiss, local_privateai{{/str}}</button>
+        </form>
+    </div>
+    {{/notice}}
+    <p>{{#change}}{{#switched}}{{#str}}change:nowafter, local_privateai, {{after}}{{/str}}{{/switched}}{{^switched}}{{#str}}change:nowbefore, local_privateai, {{before}}{{/str}}{{/switched}}{{/change}}{{^change}}{{#str}}change:nowbefore, local_privateai, {{before}}{{/str}}{{/change}}</p>
+
+    {{^change}}
+    {{#enabled}}
+    <section class="local-privateai-breaker" aria-labelledby="lpai-choose">
+        <h3 class="h4" id="lpai-choose">{{#str}}change:step_choose, local_privateai{{/str}}</h3>
+        {{#hasmodels}}
+        <p>{{#str}}change:choose_desc, local_privateai{{/str}}</p>
+        <form method="post" action="{{actionurl}}" class="local-privateai-actions">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <label for="lpai-newmodel">{{#str}}change:newmodel, local_privateai{{/str}}</label>
+            <select id="lpai-newmodel" name="model" class="form-select w-auto">
+                {{#models}}<option value="{{key}}">{{name}}</option>{{/models}}
+            </select>
+            <button type="submit" class="btn btn-primary" name="action" value="choose">{{#str}}change:choose, local_privateai{{/str}}</button>
+        </form>
+        {{/hasmodels}}
+        {{^hasmodels}}<p>{{#str}}change:nomodels, local_privateai{{/str}}</p>{{/hasmodels}}
+        <p class="mt-2 mb-0"><a href="{{modelsurl}}">{{#str}}models:open, local_privateai{{/str}}</a></p>
+    </section>
+    {{/enabled}}
+    {{/change}}
+
+    {{#change}}
+    {{#outside}}<div class="alert alert-danger">{{#str}}change:outside_warning, local_privateai, {{after}}{{/str}}</div>{{/outside}}
+    {{^fixed}}<div class="alert alert-warning">{{#str}}change:notfixed, local_privateai{{/str}}</div>{{/fixed}}
+
+    {{#switched}}
+    <section class="local-privateai-breaker" aria-labelledby="lpai-switched">
+        <h3 class="h4" id="lpai-switched">{{#str}}change:switched, local_privateai, {{after}}{{/str}}</h3>
+        <p>{{#str}}change:switched_desc, local_privateai, {{before}}{{/str}}</p>
+        <div class="local-privateai-actions">
+        <form method="post" action="{{actionurl}}" class="mb-2">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <button type="submit" class="btn btn-warning" name="action" value="back">{{#str}}change:back, local_privateai{{/str}}</button>
+        </form>
+        <form method="post" action="{{actionurl}}" class="mb-2">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <button type="submit" class="btn btn-primary" name="action" value="finish">{{#str}}change:keep, local_privateai{{/str}}</button>
+        </form>
+        </div>
+    </section>
+    {{/switched}}
+
+    <section class="local-privateai-breaker local-privateai-change-test" aria-labelledby="lpai-compare">
+        <h3 class="h4" id="lpai-compare">{{#str}}change:step_test, local_privateai{{/str}}</h3>
+        <p>{{#str}}change:test_desc, local_privateai{{/str}}</p>
+        {{^hascourse}}<p>{{#str}}eval:nocourse, local_privateai{{/str}} <a href="{{testsurl}}">{{#str}}eval:title, local_privateai{{/str}}</a></p>{{/hascourse}}
+        {{#hascourse}}
+        <form method="get" action="{{actionurl}}" class="local-privateai-actions mb-2">
+            <label for="lpai-changecourse">{{#str}}course{{/str}}</label>
+            <select id="lpai-changecourse" name="courseid" class="form-select w-auto">
+                {{#courses}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/courses}}
+            </select>
+            <button type="submit" class="btn btn-secondary">{{#str}}eval:show, local_privateai{{/str}}</button>
+        </form>
+        {{#enabled}}
+        <form method="post" action="{{actionurl}}" class="mb-2">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <button type="submit" class="btn {{#comparison}}btn-secondary{{/comparison}}{{^comparison}}btn-primary{{/comparison}}" name="action" value="test">{{#str}}change:test, local_privateai{{/str}}</button>
+        </form>
+        {{/enabled}}
+        {{#comparison}}
+        {{#warnings}}<div class="alert alert-warning mb-2">{{.}}</div>{{/warnings}}
+        <div class="table-responsive">
+            <table class="table generaltable w-auto">
+                <caption class="visually-hidden">{{#str}}eval:compare, local_privateai{{/str}}</caption>
+                <thead><tr>
+                    <th scope="col">{{#str}}eval:model, local_privateai{{/str}}</th>
+                    <th scope="col">{{#str}}eval:grounded, local_privateai{{/str}}</th>
+                    <th scope="col">{{#str}}eval:citations, local_privateai{{/str}}</th>
+                    <th scope="col">{{#str}}eval:seconds, local_privateai{{/str}}</th>
+                </tr></thead>
+                <tbody>
+                    {{#before}}<tr><th scope="row"><a href="{{url}}">{{model}}</a> <span class="fw-normal">{{#str}}change:old, local_privateai{{/str}}</span></th><td>{{grounded}} %</td><td>{{citations}} %</td><td>{{seconds}}</td></tr>{{/before}}
+                    {{#after}}<tr><th scope="row"><a href="{{url}}">{{model}}</a> <span class="fw-normal">{{#str}}change:new, local_privateai{{/str}}</span></th><td>{{grounded}} %</td><td>{{citations}} %</td><td>{{seconds}}</td></tr>{{/after}}
+                </tbody>
+            </table>
+        </div>
+        <h4 class="h5 mt-3">{{#str}}change:differ, local_privateai{{/str}}</h4>
+        <p>{{#str}}change:differ_desc, local_privateai{{/str}}</p>
+        {{#rows}}
+        <div class="local-privateai-change-row">
+            <h5 class="h6">{{question}}</h5>
+            {{#expected}}<p class="small local-privateai-muted mb-1">{{#str}}eval:expected, local_privateai, {{expected}}{{/str}}</p>{{/expected}}
+            <div class="local-privateai-change-pair">
+                {{#before}}<div><strong>{{#str}}change:old, local_privateai{{/str}}</strong><div class="local-privateai-bubble">{{{answerhtml}}}</div><p class="small mb-0">{{#str}}eval:scores, local_privateai, { "grounded": {{grounded}}, "citations": {{citations}}, "seconds": {{#quote}}{{seconds}}{{/quote}} }{{/str}}</p></div>{{/before}}
+                {{#after}}<div><strong>{{#str}}change:new, local_privateai{{/str}}</strong><div class="local-privateai-bubble">{{{answerhtml}}}</div><p class="small mb-0">{{#str}}eval:scores, local_privateai, { "grounded": {{grounded}}, "citations": {{citations}}, "seconds": {{#quote}}{{seconds}}{{/quote}} }{{/str}}</p></div>{{/after}}
+            </div>
+        </div>
+        {{/rows}}
+        {{#more}}<p>{{#str}}change:more, local_privateai, {{more}}{{/str}}</p>{{/more}}
+        {{/comparison}}
+        {{^comparison}}
+        <div data-region="lpai-evalruns" aria-live="polite">{{#runs}}{{> local_privateai/evaluation_runs }}{{/runs}}</div>
+        <p class="mt-2"><a href="{{actionurl}}?courseid={{courseid}}">{{#str}}change:reload, local_privateai{{/str}}</a></p>
+        {{/comparison}}
+        {{/hascourse}}
+    </section>
+
+    {{^switched}}
+    <section class="local-privateai-breaker" aria-labelledby="lpai-try">
+        <h3 class="h4" id="lpai-try">{{#str}}change:step_try, local_privateai{{/str}}</h3>
+        <p>{{#str}}change:try_desc, local_privateai{{/str}}</p>
+        {{#trying}}<div class="alert alert-info">{{#str}}change:trying, local_privateai, { "model": {{#quote}}{{after}}{{/quote}}, "courses": {{trying}} }{{/str}}</div>{{/trying}}
+        {{{form}}}
+    </section>
+    {{#enabled}}
+    <section class="local-privateai-breaker" aria-labelledby="lpai-switch">
+        <h3 class="h4" id="lpai-switch">{{#str}}change:step_switch, local_privateai{{/str}}</h3>
+        <p>{{#str}}change:switch_desc, local_privateai, {{before}}{{/str}}</p>
+        {{^comparison}}<div class="alert alert-warning">{{#str}}change:untested, local_privateai{{/str}}</div>{{/comparison}}
+        {{^trying}}<div class="alert alert-warning">{{#str}}change:untried, local_privateai{{/str}}</div>{{/trying}}
+        <form method="post" action="{{actionurl}}" class="mb-2">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            {{#outside}}
+            <div class="form-check mb-2">
+                <input type="checkbox" class="form-check-input" id="lpai-outside" name="outside" value="1" required>
+                <label class="form-check-label" for="lpai-outside">{{#str}}change:outside_tick, local_privateai{{/str}}</label>
+            </div>
+            {{/outside}}
+            <button type="submit" class="btn btn-primary" name="action" value="switch">{{#str}}change:switch, local_privateai{{/str}}</button>
+        </form>
+    </section>
+    {{/enabled}}
+    <form method="post" action="{{actionurl}}" class="mb-2">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <button type="submit" class="btn btn-outline-secondary" name="action" value="finish">{{#str}}change:stop, local_privateai{{/str}}</button>
+        </form>
+    {{/switched}}
+    {{/change}}
+</div>

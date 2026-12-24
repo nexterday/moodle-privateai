@@ -25,6 +25,7 @@ use core_external\external_value;
 use local_privateai\local\diagnostics;
 use local_privateai\local\index_build;
 use local_privateai\local\model_manager;
+use local_privateai\server_exception;
 
 /**
  * Buttons of the Model Manager (local_privateai_model_action).
@@ -104,7 +105,7 @@ class model_action extends external_api {
             throw $e;
         } catch (\moodle_exception $e) {
             $clear = in_array($e->errorcode, self::CLEAR_ERRORS, true);
-            return self::result(false, $clear ? $e->getMessage() : diagnostics::explain($e));
+            return self::result(false, $clear ? server_exception::detail_of($e) : diagnostics::explain($e));
         }
         throw new \invalid_parameter_exception('Unknown action.');
     }

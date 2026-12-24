@@ -21,7 +21,9 @@ namespace local_privateai\local;
 use local_privateai\backend\factory;
 use local_privateai\config;
 use local_privateai\db_manager;
+use local_privateai\engine\client;
 use local_privateai\node_guard;
+use local_privateai\server_exception;
 
 /**
  * Health checks and plain-language explanations for administrators who are not technical.
@@ -84,12 +86,12 @@ final class diagnostics {
      */
     public static function explain(\Throwable $e): string {
         if ($e instanceof \local_privateai\policy_exception) {
-            return $e->getMessage();
+            return server_exception::detail_of($e);
         }
         $code = self::code($e);
         return in_array($code, self::CAUSES, true)
             ? get_string('explain:' . $code, 'local_privateai')
-            : get_string('explain:other', 'local_privateai', s($e->getMessage()));
+            : get_string('explain:other', 'local_privateai', s(server_exception::detail_of($e)));
     }
 
     /**
@@ -103,7 +105,7 @@ final class diagnostics {
         if ($e instanceof \local_privateai\policy_exception) {
             return $errorcode;
         }
-        $message = $e->getMessage();
+        $message = server_exception::detail_of($e);
         $mentions = fn(string ...$needles): bool => (bool)array_filter($needles, fn($n) => stripos($message, $n) !== false);
         if ($errorcode === 'error:blocked' || $mentions('blocked')) {
             return 'blocked';
@@ -179,9 +181,11 @@ final class diagnostics {
                 $installed = in_array($model, $models, true) || in_array($model . ':latest', $models, true);
                 $add(
                     'model_' . $purpose,
-                    $installed ? self::OK : self::ERROR,
+                    // Only image descriptions need the image model. Everything else works without it.
+                    $installed ? self::OK : ($purpose === 'vision' ? self::WARN : self::ERROR),
                     get_string($installed ? 'check:modelok' : 'check:modelmissing', 'local_privateai', s($model)),
-                    $installed ? '' : get_string('fix:pull', 'local_privateai', s($model))
+                    $installed ? ''
+                        : get_string($purpose === 'vision' ? 'fix:pullvision' : 'fix:pull', 'local_privateai', s($model))
                 );
             } catch (\Throwable $e) {
                 $add('model_' . $purpose, self::ERROR, self::explain($e), get_string('fix:server', 'local_privateai'));
@@ -189,6 +193,9 @@ final class diagnostics {
             if (!$backend->is_local()) {
                 $add('remote_' . $purpose, self::WARN, get_string('check:remote', 'local_privateai'), '');
             }
+        }
+        if ($notice = model_change::notice()) {
+            $add('modelversion', self::WARN, $notice, get_string('fix:modelversion', 'local_privateai'));
         }
         if (http_security::is_blocked(config::endpoint() . '/api/version')) {
             $add(
@@ -216,6 +223,10 @@ final class diagnostics {
                 $count > config::scan_limit() * 5 ? get_string('fix:pgvector', 'local_privateai') : ''
             );
         }
+
+        self::check_care($add);
+        self::check_media($add);
+        self::check_engine($add);
 
         $lastrun = (int)config::get('lastindexrun', 0);
         $add('indexrun', $lastrun > time() - 2 * DAYSECS ? self::OK : self::WARN, $lastrun
@@ -252,5 +263,98 @@ final class diagnostics {
             ['queued' => $queued, 'failed' => $failed]
         ));
         return $checks;
+    }
+
+    /**
+     * Check choices and conditions that somebody should know about: what leaves the network, what is kept, and whether the
+     * site and the AI server keep up.
+     *
+     * @param callable $add Adds a check: name, status, message, fix.
+     */
+    private static function check_care(callable $add): void {
+        global $DB;
+        $warn = static fn(string $name, mixed $a = null) => $add(
+            $name,
+            self::WARN,
+            get_string('check:' . $name . '_about', 'local_privateai', $a),
+            get_string('fix:' . $name, 'local_privateai')
+        );
+        $lastcron = (int)get_config('tool_task', 'lastcronstart');
+        if ($lastcron < time() - HOURSECS) {
+            $warn('cron', $lastcron ? userdate($lastcron) : get_string('never'));
+        }
+        $open = [];
+        foreach (connections::get_all('backend', true) as $connection) {
+            try {
+                $url = (string)($connection->config['endpoint'] ?? '');
+                if (client::is_outside($url) && !client::is_encrypted($url)) {
+                    $open[] = format_string($connection->name);
+                }
+            } catch (\moodle_exception) {
+                // A wrong address is reported by the check of its models.
+                continue;
+            }
+        }
+        if ($open) {
+            $warn('unencrypted', implode(', ', $open));
+        }
+        if (!scrubber::is_enabled()) {
+            $warn('filteroff');
+        }
+        if ((int)config::get('historyretention', 90) <= 0 && config::get('storehistory', 1)) {
+            $warn('keepforever');
+        }
+        // One slow answer says nothing, so there have to be some.
+        $speed = $DB->get_record_sql(
+            'SELECT COUNT(1) AS calls, AVG(durationms) AS ms FROM {local_privateai_usage}
+              WHERE purpose = :p AND success = 1 AND timecreated > :t',
+            ['p' => 'chat', 't' => time() - WEEKSECS]
+        );
+        if ($speed->calls >= 20 && $speed->ms > 45000) {
+            $warn('slow', (int)round($speed->ms / 1000));
+        }
+    }
+
+    /**
+     * Check the media workers. A site without one is fine, so nothing is shown then.
+     *
+     * @param callable $add Adds a check: name, status, message, fix.
+     */
+    private static function check_media(callable $add): void {
+        $used = media::in_use();
+        foreach ($used as $purpose => $connection) {
+            $result = media::check($connection);
+            $id = match (true) {
+                // A voice of its own is a second worker, when there is one for recordings.
+                $purpose === 'speak' && isset($used['transcribe']) => 'media_speech',
+                $purpose === 'render' => 'media_video',
+                $purpose === 'clip' => 'media_clip',
+                default => 'media',
+            };
+            $add($id, $result['ok'] ? self::OK : self::ERROR, $result['message'], $result['ok'] ? ''
+                : get_string('fix:media', 'local_privateai', format_string($connection->name)));
+        }
+        if (!media::is_local()) {
+            $add('remote_media', self::WARN, get_string('check:remote', 'local_privateai'));
+        }
+    }
+
+    /**
+     * Check the engine. A site without one is complete, so nothing is shown then.
+     *
+     * @param callable $add Adds a check: name, status, message, fix.
+     */
+    private static function check_engine(callable $add): void {
+        $connection = engine::connection();
+        if (!$connection) {
+            return;
+        }
+        $result = engine::check($connection);
+        $add('engine', $result['ok'] ? self::OK : self::ERROR, $result['message'], $result['ok'] ? ''
+            : get_string('fix:engine', 'local_privateai', format_string($connection->name)));
+        if ($connection->allowremote) {
+            $info = get_string('check:remote_engine_info', 'local_privateai');
+            $add('remote_engine', self::WARN, $info, get_string('fix:remote_engine', 'local_privateai'));
+        }
     }
 }

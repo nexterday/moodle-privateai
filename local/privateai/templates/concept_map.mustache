@@ -1,0 +1,74 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/concept_map
+
+    A concept map: a picture with a button for every idea, and the same links as text.
+
+    Classes required for JS:
+    * local-privateai-map-link - A line. Everything else uses data-region and data-action attributes.
+
+    Context variables required for this template:
+    * uniqid - Unique id.
+    * title - Name of the map.
+    * width, height, boxwidth, boxheight - Sizes.
+    * ideas - List of id, name, x, y, central, lines (text, x, y).
+    * links - List of fromid, toid, from, label, to, path, labelx, labely.
+
+    Example context (json):
+    {
+        "uniqid": "lpaimap1", "title": "Concept map", "width": 486, "height": 72, "boxwidth": 150, "boxheight": 56,
+        "ideas": [
+            {"id": 0, "name": "Sun", "x": 8, "y": 8, "central": true, "lines": [{"text": "Sun", "x": 83, "y": 41}]},
+            {"id": 1, "name": "Water", "x": 328, "y": 8, "central": false, "lines": [{"text": "Water", "x": 403, "y": 41}]}
+        ],
+        "links": [{"fromid": 0, "toid": 1, "from": "Sun", "label": "warms", "to": "Water",
+            "path": "M158 36 C241 36 241 36 325 36", "labelx": 241, "labely": 32}]
+    }
+}}
+<div class="local-privateai local-privateai-map" data-region="lpai-map">
+    <p class="small mb-1" id="{{uniqid}}-help">{{#str}}map:help, local_privateai{{/str}}</p>
+    <div class="local-privateai-map-scroll">
+        <svg xmlns="http://www.w3.org/2000/svg" width="{{width}}" height="{{height}}" viewBox="0 0 {{width}} {{height}}" role="group" aria-label="{{title}}" aria-describedby="{{uniqid}}-help">
+            <defs>
+                <marker id="{{uniqid}}-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto">
+                    <path class="local-privateai-map-arrow" d="M0 0 L10 5 L0 10 z"></path>
+                </marker>
+            </defs>
+            {{#links}}
+            <g class="local-privateai-map-link" data-from="{{fromid}}" data-to="{{toid}}" aria-hidden="true">
+                <path d="{{path}}" marker-end="url(#{{uniqid}}-arrow)"></path>
+                <text x="{{labelx}}" y="{{labely}}">{{label}}</text>
+            </g>
+            {{/links}}
+            {{#ideas}}
+            <g class="local-privateai-map-idea{{#central}} local-privateai-map-central{{/central}}" data-action="lpai-map-idea" data-id="{{id}}" role="button" tabindex="0" aria-pressed="false" aria-label="{{name}}">
+                <title>{{name}}</title>
+                <rect x="{{x}}" y="{{y}}" width="{{boxwidth}}" height="{{boxheight}}" rx="8"></rect>
+                {{#lines}}<text x="{{x}}" y="{{y}}">{{text}}</text>{{/lines}}
+            </g>
+            {{/ideas}}
+        </svg>
+    </div>
+    <div class="local-privateai-map-about" data-region="lpai-map-about" aria-live="polite"></div>
+    <details>
+        <summary>{{#str}}map:astext, local_privateai{{/str}}</summary>
+        <ul class="mb-0" data-region="lpai-map-links">
+            {{#links}}<li data-from="{{fromid}}" data-to="{{toid}}"><strong>{{from}}</strong> {{#label}}{{label}}{{/label}}{{^label}}&rarr;{{/label}} <strong>{{to}}</strong></li>{{/links}}
+        </ul>
+    </details>
+</div>

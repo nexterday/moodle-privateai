@@ -25,6 +25,7 @@ use core_privacy\local\request\approved_userlist;
 use core_privacy\local\request\userlist;
 use core_privacy\local\request\writer;
 use core_privacy\tests\provider_testcase;
+use local_privateai\local\teacher_questions;
 
 #[\PHPUnit\Framework\Attributes\CoversClass(provider::class)]
 /**
@@ -176,6 +177,36 @@ final class provider_test extends provider_testcase {
     }
 
     /**
+     * Course plans belong to one teacher and are exported and deleted with their syllabus.
+     */
+    public function test_course_plans(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->pai()->setup_mock();
+        [$course, , $teacher] = $this->course_with_page();
+        $context = \context_course::instance($course->id);
+        $other = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        foreach ([$teacher, $other] as $user) {
+            $this->setUser($user);
+            $id = \local_privateai\local\course_plan::start($context, 'Weather', 'Water and wind.');
+        }
+        $userlist = new userlist($context, 'local_privateai');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing([$teacher->id, $other->id], $userlist->get_userids());
+        $this->assertContains((int)$context->id, array_map('intval', provider::get_contexts_for_userid((int)$other->id)
+            ->get_contextids()));
+        $this->export_context_data_for_user((int)$other->id, $context, 'local_privateai');
+        $data = writer::with_context($context)->get_data([get_string('pluginname', 'local_privateai'),
+            get_string('builder:plans', 'local_privateai'), "Weather ($id)"]);
+        $this->assertSame('Water and wind.', $data->syllabus);
+
+        provider::delete_data_for_user(new approved_contextlist($other, 'local_privateai', [$context->id]));
+        $this->assertSame([(int)$teacher->id], array_map('intval', $DB->get_fieldset('local_privateai_plans', 'userid')));
+        provider::delete_data_for_all_users_in_context($context);
+        $this->assertSame(0, $DB->count_records('local_privateai_plans'));
+    }
+
+    /**
      * Test questions and test runs belong to the course. Deleting a person's data keeps them without the name.
      */
     public function test_evaluation(): void {
@@ -208,5 +239,65 @@ final class provider_test extends provider_testcase {
         $this->assertSame(1, $DB->count_records('local_privateai_evalruns', ['userid' => $admin->id]));
         provider::delete_data_for_all_users_in_context($context);
         $this->assertSame(1, $DB->count_records('local_privateai_evalruns', ['userid' => 0]));
+    }
+
+    /**
+     * Questions to the teacher belong to the learner. Shared answers belong to the course and lose the name of the teacher.
+     */
+    public function test_teacher_questions(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->pai()->setup_mock();
+        [$course, , $teacher, $student] = $this->course_with_page();
+        $context = \context_course::instance($course->id);
+        $id = teacher_questions::ask($context, (int)$student->id, 'When is it due?');
+        teacher_questions::answer($context, (int)$teacher->id, (object)['question' => 'When?', 'answer' => 'On Friday.',
+            'audience' => teacher_questions::COURSE, 'timeend' => 0], [$id]);
+
+        $userlist = new userlist($context, 'local_privateai');
+        provider::get_users_in_context($userlist);
+        $this->assertEqualsCanonicalizing([(int)$teacher->id, (int)$student->id], array_map('intval', $userlist->get_userids()));
+        $path = [get_string('pluginname', 'local_privateai'), get_string('asked:title', 'local_privateai')];
+        foreach ([[$student, 'asked', 'When is it due?'], [$teacher, 'answered', 'When?']] as [$user, $list, $question]) {
+            $contexts = array_map('intval', provider::get_contexts_for_userid((int)$user->id)->get_contextids());
+            $this->assertContains((int)$context->id, $contexts);
+            writer::reset();
+            $this->export_context_data_for_user((int)$user->id, $context, 'local_privateai');
+            $rows = writer::with_context($context)->get_data($path)->$list;
+            $this->assertSame([[$question, 'On Friday.']], array_map(fn($r) => [$r['question'], $r['answer']], $rows));
+        }
+
+        provider::delete_data_for_user(new approved_contextlist($teacher, 'local_privateai', [$context->id]));
+        $this->assertSame(1, $DB->count_records(teacher_questions::ANSWERS, ['usermodified' => 0]));
+        provider::delete_data_for_all_users_in_context($context);
+        $this->assertSame(0, $DB->count_records(teacher_questions::TABLE));
+        $this->assertSame(1, $DB->count_records(teacher_questions::ANSWERS));
+    }
+
+    /**
+     * Approved papers belong to the course. Deleting a person's data keeps them without the name.
+     */
+    public function test_papers(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->pai()->setup_mock();
+        [$course, , $teacher] = $this->course_with_page();
+        $context = \context_course::instance($course->id);
+        $this->pai()->import_library($this->pai()->create_library());
+        $this->setUser($teacher);
+        $paperid = (int)array_key_first(\local_privateai\library\papers::search((int)$course->id, 'reservoir', false)['papers']);
+        \local_privateai\library\papers::approve((int)$course->id, $paperid);
+
+        $userlist = new userlist($context, 'local_privateai');
+        provider::get_users_in_context($userlist);
+        $this->assertEquals([$teacher->id], $userlist->get_userids());
+        $this->assertEquals([$context->id], provider::get_contexts_for_userid((int)$teacher->id)->get_contextids());
+        $this->export_context_data_for_user((int)$teacher->id, $context, 'local_privateai');
+        $data = writer::with_context($context)->get_data([get_string('pluginname', 'local_privateai'),
+            get_string('library:title', 'local_privateai')]);
+        $this->assertStringContainsString('reservoir', $data->papers[0]['title']);
+
+        provider::delete_data_for_user(new approved_contextlist($teacher, 'local_privateai', [$context->id]));
+        $this->assertEquals(0, $DB->get_field('local_privateai_paperuse', 'usermodified', ['courseid' => $course->id]));
     }
 }

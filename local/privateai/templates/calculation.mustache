@@ -1,0 +1,45 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai/calculation
+
+    A calculation made by code, shown before the words of the model.
+
+    Context variables required for this template:
+    * title - What was calculated.
+    * result - Result, or the reason why there is none.
+    * possible - Whether there is a result.
+    * rows - Inputs and steps: label, value.
+    * wording, source, url - Where the figures come from.
+    * plain - Whether it stands alone, without an answer of a model.
+
+    Example context (json):
+    {
+        "title": "Late work", "result": "30 percentage points", "possible": true, "rows": [{"label": "Late by", "value": "2 days and 1 hour"}],
+        "wording": "Late reports lose 10 percentage points for each day that has started.", "source": "Rules for the lab report", "url": "#"
+    }
+}}
+<div class="local-privateai-calc mb-2" role="group" aria-label="{{title}}">
+    <div class="small text-body-secondary">{{title}}</div>
+    <div class="{{#possible}}local-privateai-calc-result{{/possible}}">{{result}}</div>
+    {{#rows.0}}
+        <dl class="local-privateai-calc-rows small">{{#rows}}<dt>{{label}}</dt><dd>{{value}}</dd>{{/rows}}</dl>
+    {{/rows.0}}
+    {{#wording}}<p class="local-privateai-calc-rule small">{{wording}}</p>{{/wording}}
+    {{#source}}<div class="small">{{#url}}<a href="{{url}}">{{source}}</a>{{/url}}{{^url}}{{source}}{{/url}}</div>{{/source}}
+    {{#possible}}<div class="small text-body-secondary">{{^plain}}{{#str}}calc:bycode, local_privateai{{/str}}{{/plain}}{{#plain}}{{#str}}why:bymoodle, local_privateai{{/str}}{{/plain}}</div>{{/possible}}
+</div>

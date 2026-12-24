@@ -131,7 +131,7 @@ final class db_manager {
         $db->connect(
             (string)config::get('ext_host', '127.0.0.1'),
             (string)config::get('ext_user', ''),
-            (string)config::get('ext_pass', ''),
+            config::get_secret('ext_pass'),
             (string)config::get('ext_dbname', 'moodle_vectors'),
             $prefix,
             ['dbport' => (int)config::get('ext_port', 5432), 'connecttimeout' => 5],

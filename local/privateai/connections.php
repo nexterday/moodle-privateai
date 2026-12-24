@@ -15,7 +15,7 @@
 // along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
 
 /**
- * Additional AI backends, external knowledge sources and text recognition services.
+ * Additional AI backends, external knowledge sources, text recognition services, media workers and the engine.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -28,7 +28,9 @@ require_once($CFG->libdir . '/adminlib.php');
 
 use local_privateai\form\connection_form;
 use local_privateai\local\connections;
+use local_privateai\local\engine;
 use local_privateai\local\index_build;
+use local_privateai\local\media;
 
 admin_externalpage_setup('local_privateai_connections');
 $c = 'local_privateai';
@@ -57,6 +59,10 @@ if ($action === 'delete' && $id) {
 
 if ($action === 'sync' && $id && confirm_sesskey()) {
     $connection = connections::get($id);
+    if ($connection && $connection->driver === connections::LIBRARY) {
+        \local_privateai\task\harvest_library::queue($id);
+        redirect($baseurl, get_string('library:queued', $c), null, \core\output\notification::NOTIFY_SUCCESS);
+    }
     if ($connection && $connection->kind === 'source') {
         core_php_time_limit::raise(3600);
         try {
@@ -64,7 +70,7 @@ if ($action === 'sync' && $id && confirm_sesskey()) {
             connections::set_status($id, get_string('conn:syncstatus', $c, $stats), true);
             redirect($baseurl, get_string('conn:syncstatus', $c, $stats), null, \core\output\notification::NOTIFY_SUCCESS);
         } catch (\Throwable $e) {
-            connections::set_status($id, get_string('conn:syncfailed', $c, $e->getMessage()));
+            connections::set_status($id, get_string('conn:syncfailed', $c, \local_privateai\server_exception::detail_of($e)));
             redirect(
                 $baseurl,
                 get_string('conn:syncfailed', $c, \local_privateai\local\diagnostics::explain($e)),
@@ -75,8 +81,34 @@ if ($action === 'sync' && $id && confirm_sesskey()) {
     }
 }
 
+if ($action === 'test' && $id && confirm_sesskey()) {
+    $connection = connections::get($id);
+    if ($connection && in_array($connection->kind, ['media', engine::KIND], true)) {
+        $result = $connection->kind === 'media' ? media::test($connection) : engine::test($connection);
+        redirect(
+            $baseurl,
+            $result['message'],
+            null,
+            $result['ok'] ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_ERROR
+        );
+    }
+}
+
+if ($action === 'try' && confirm_sesskey()) {
+    $result = engine::try_out();
+    redirect(
+        $baseurl,
+        $result['message'],
+        null,
+        $result['ok'] ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_ERROR
+    );
+}
+
 if ($action === 'edit') {
     $existing = $id ? connections::get($id) : null;
+    if ($existing && $existing->driver === connections::LIBRARY) {
+        redirect(new moodle_url('/local/privateai/library_connection.php', ['id' => $id]));
+    }
     $kind = $existing->kind ?? (in_array($kind, array_keys(connections::DRIVERS), true) ? $kind : 'backend');
     $form = new connection_form(
         new moodle_url($baseurl, ['action' => 'edit', 'id' => $id, 'kind' => $kind]),
@@ -113,6 +145,17 @@ if ($action === 'edit') {
             index_build::route($newid, !empty($data->route_embed) && !empty($data->enabled), (string)$data->embedmodel);
         }
         \local_privateai\backend\factory::reset();
+        if (in_array($kind, ['media', engine::KIND], true)) {
+            // Saved in any case; the administrator learns at once whether the other side answers.
+            $saved = connections::get($newid);
+            $result = $kind === 'media' ? media::test($saved) : engine::test($saved);
+            redirect(
+                $baseurl,
+                get_string('conn:media_saved', $c, $result['message']),
+                null,
+                $result['ok'] ? \core\output\notification::NOTIFY_SUCCESS : \core\output\notification::NOTIFY_WARNING
+            );
+        }
         redirect(
             new moodle_url($baseurl, ['action' => 'edit', 'id' => $newid]),
             get_string('changessaved'),
@@ -142,9 +185,9 @@ echo $OUTPUT->heading(get_string('conn:title', $c));
 echo \local_privateai\local\admin_nav::top('connections');
 echo html_writer::div(get_string('conn:intro', $c), 'alert alert-info');
 foreach (array_keys(connections::DRIVERS) as $k) {
-    echo $OUTPUT->heading(get_string('conn:heading_' . $k, $c), 3);
-    if ($k === 'ocr') {
-        echo html_writer::tag('p', get_string('conn:ocr_about', $c));
+    echo $OUTPUT->heading(get_string('conn:heading_' . $k, $c), 3, null, 'lpai-' . $k);
+    if (in_array($k, ['ocr', 'media', engine::KIND], true)) {
+        echo html_writer::tag('p', get_string('conn:' . $k . '_about', $c));
     }
     $table = new html_table();
     $table->head = [get_string('conn:name', $c), get_string('conn:driver', $c), get_string('conn:where', $c),
@@ -167,21 +210,36 @@ foreach (array_keys(connections::DRIVERS) as $k) {
             $conn->driver === 'vision' => get_string('conn:ocr_where_vision', $c),
             default => $conn->config['url'] ?? '',
         };
-        $status = $conn->enabled ? get_string('enabled', $c) : get_string('disabled', 'admin');
+        $status = $conn->enabled ? get_string('enabled', 'admin') : get_string('disabled', 'admin');
         if ($conn->allowremote) {
             $status .= ' · ' . html_writer::span(get_string('conn:remote', $c), 'local-privateai-remote');
         }
         if ($k === 'source' && $conn->lastsync) {
             $status .= html_writer::div(userdate($conn->lastsync), 'small');
         }
-        if ($k === 'ocr' && $conn->laststatus) {
-            $status .= html_writer::div(s(shorten_text((string)$conn->laststatus, 120)), 'small');
+        if (in_array($k, ['ocr', 'media', engine::KIND], true) && $conn->laststatus) {
+            $status .= html_writer::div(s(shorten_text((string)$conn->laststatus, $k === 'ocr' ? 120 : 300)), 'small');
+        }
+        if ($conn->driver === connections::LIBRARY && $conn->laststatus) {
+            $status .= html_writer::div(s(shorten_text((string)$conn->laststatus, 300)), 'small');
         }
         $actions = [html_writer::link(new moodle_url($baseurl, ['action' => 'edit', 'id' => $conn->id]), get_string('edit'))];
         if ($k === 'source') {
             $actions[] = html_writer::link(
                 new moodle_url($baseurl, ['action' => 'sync', 'id' => $conn->id, 'sesskey' => sesskey()]),
                 get_string('conn:syncnow', $c)
+            );
+        }
+        if (in_array($k, ['media', engine::KIND], true)) {
+            $actions[] = html_writer::link(
+                new moodle_url($baseurl, ['action' => 'test', 'id' => $conn->id, 'sesskey' => sesskey()]),
+                get_string('conn:test', $c)
+            );
+        }
+        if ($k === engine::KIND && engine::connection()?->id === $conn->id) {
+            $actions[] = html_writer::link(
+                new moodle_url($baseurl, ['action' => 'try', 'sesskey' => sesskey()]),
+                get_string('engine:try', $c)
             );
         }
         $actions[] = html_writer::link(new moodle_url($baseurl, ['action' => 'delete', 'id' => $conn->id]), get_string('delete'));
@@ -202,6 +260,11 @@ foreach (array_keys(connections::DRIVERS) as $k) {
         get_string('conn:add_' . $k, $c),
         'get'
     );
+    if ($k === 'source') {
+        echo html_writer::tag('p', get_string('library:about', $c), ['class' => 'mt-3']);
+        $libraryurl = new moodle_url('/local/privateai/library_connection.php');
+        echo $OUTPUT->single_button($libraryurl, get_string('library:add', $c), 'get');
+    }
 }
 echo \local_privateai\local\admin_nav::bottom('connections');
 echo $OUTPUT->footer();

@@ -46,6 +46,14 @@ $map = [
     '\mod_book\event\chapter_created' => 'module_content_changed',
     '\mod_book\event\chapter_updated' => 'module_content_changed',
     '\mod_book\event\chapter_deleted' => 'module_content_changed',
+    '\core\event\user_graded' => 'desk_changed',
+    '\core\event\group_member_added' => 'desk_changed',
+    '\core\event\course_module_completion_updated' => 'desk_changed',
+    '\mod_assign\event\assessable_submitted' => 'desk_changed',
+    '\mod_assign\event\submission_status_updated' => 'desk_changed',
+    '\mod_assign\event\extension_granted' => 'desk_changed',
+    '\mod_quiz\event\attempt_started' => 'desk_changed',
+    '\mod_quiz\event\attempt_submitted' => 'desk_changed',
 ];
 foreach ($map as $eventname => $method) {
     $observers[] = [

@@ -1,0 +1,112 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+}}
+{{!
+    @template quiz_privateai/groups
+
+    Answers to a question, the same ones together.
+
+    Context variables required for this template:
+    * name, questiontext, notes - Question and notes for people who mark (HTML).
+    * hasright, right, usecase - Right answers in the question, and whether capitals count.
+    * hasgroups, groups - The same answers together: id, text, count, spellings, marks, token, maxmark.
+    * empty - Attempts without an answer.
+    * hasapart, countapart, moreapart, apart - Answers to read one by one.
+    * action, sesskey, backurl, switchurl, showall, gradingurl, paging - Links and the form.
+
+    Example context (json):
+    {
+        "name": "Capital", "questiontext": "<p>What is the capital of France?</p>", "notes": "", "hasright": true, "usecase": false,
+        "right": [{"text": "Paris", "percent": "100"}], "hasgroups": true, "empty": 2, "hasapart": true, "countapart": 1, "moreapart": false,
+        "groups": [{"id": "g0", "text": "Paris", "issingle": false, "count": 12, "differs": true, "marks": ["12 not marked yet"],
+            "spellings": [{"id": "a", "text": "Paris", "count": 9}, {"id": "b", "text": "paris.", "count": 3}],
+            "marked": 0, "allmarked": false, "token": "abc", "maxmark": "2"}],
+        "apart": [{"number": 1, "reason": "has files", "url": "#"}],
+        "action": "#", "sesskey": "x", "backurl": "#", "switchurl": "#", "showall": false, "gradingurl": "#", "paging": ""
+    }
+}}
+<div class="quiz-privateai">
+    <p><a href="{{backurl}}">{{#str}}back, quiz_privateai{{/str}}</a></p>
+    <h2 class="h3">{{{name}}}</h2>
+    <div class="border rounded p-3 mb-3">
+        {{{questiontext}}}
+        {{#hasright}}
+        <h3 class="h6 mt-3">{{#str}}right, quiz_privateai{{/str}}</h3>
+        <ul class="mb-0">{{#right}}<li>{{text}} ({{percent}} %)</li>{{/right}}</ul>
+        {{/hasright}}
+        {{#notes}}
+        <h3 class="h6 mt-3">{{#str}}notes, quiz_privateai{{/str}}</h3>
+        {{{notes}}}
+        {{/notes}}
+    </div>
+    <p>{{#str}}intro, quiz_privateai{{/str}}</p>
+    {{#usecase}}<p>{{#str}}match, quiz_privateai{{/str}}</p>{{/usecase}}
+    <p><a href="{{switchurl}}">{{#showall}}{{#str}}showopen, quiz_privateai{{/str}}{{/showall}}{{^showall}}{{#str}}showall, quiz_privateai{{/str}}{{/showall}}</a></p>
+    {{^hasgroups}}<p>{{#str}}nogroups, quiz_privateai{{/str}}</p>{{/hasgroups}}
+    {{#groups}}
+    <form method="post" action="{{action}}" class="card mb-3" aria-labelledby="{{id}}">
+        <div class="card-body">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="save" value="1">
+            <input type="hidden" name="token" value="{{token}}">
+            <h3 class="h5 quiz-privateai-answer" id="{{id}}">{{text}}</h3>
+            <p class="small mb-2">
+                <strong>{{#issingle}}{{#str}}count_one, quiz_privateai{{/str}}{{/issingle}}{{^issingle}}{{#str}}count, quiz_privateai, {{count}}{{/str}}{{/issingle}}</strong>
+                {{#marks}}<span class="ms-2">{{.}}</span>{{/marks}}
+            </p>
+            {{#differs}}
+            <fieldset class="mb-3">
+                <legend class="h6">{{#str}}spellings, quiz_privateai{{/str}}</legend>
+                <p class="small mb-1">{{#str}}spellings_warning, quiz_privateai{{/str}}</p>
+                {{#spellings}}
+                <div class="form-check">
+                    <input class="form-check-input" type="checkbox" checked name="spellings[]" value="{{id}}" id="{{token}}-{{id}}">
+                    <label class="form-check-label" for="{{token}}-{{id}}"><span class="quiz-privateai-answer">{{text}}</span>
+                        <span class="small text-body-secondary">{{#str}}times, quiz_privateai, {{count}}{{/str}}</span></label>
+                </div>
+                {{/spellings}}
+            </fieldset>
+            {{/differs}}
+            {{^differs}}{{#spellings}}<input type="hidden" name="spellings[]" value="{{id}}">{{/spellings}}{{/differs}}
+            <div class="row g-3">
+                <div class="col-md-4">
+                    <label class="form-label" for="{{id}}-mark">{{#str}}mark, quiz_privateai, {{maxmark}}{{/str}}</label>
+                    <input class="form-control" type="text" inputmode="decimal" autocomplete="off" required name="mark" id="{{id}}-mark">
+                </div>
+                <div class="col-md-8">
+                    <label class="form-label" for="{{id}}-comment">{{#str}}comment, quiz_privateai{{/str}}</label>
+                    <textarea class="form-control" name="comment" rows="2" id="{{id}}-comment"></textarea>
+                </div>
+            </div>
+            {{#marked}}
+            <div class="form-check mt-2">
+                <input class="form-check-input" type="checkbox" name="changemarked" value="1" id="{{id}}-marked">
+                <label class="form-check-label" for="{{id}}-marked">{{#str}}changemarked, quiz_privateai, {{marked}}{{/str}}</label>
+            </div>
+            {{/marked}}
+            <button type="submit" class="btn btn-primary mt-3" aria-describedby="{{id}}">{{#str}}save, quiz_privateai{{/str}}</button>
+        </div>
+    </form>
+    {{/groups}}
+    {{{paging}}}
+    {{#empty}}<p>{{#str}}empty, quiz_privateai, {{empty}}{{/str}}</p>{{/empty}}
+    {{#hasapart}}
+    <h3 class="h4">{{#str}}apart, quiz_privateai, {{countapart}}{{/str}}</h3>
+    <ul>
+        {{#apart}}<li><a href="{{url}}">{{#str}}apart_open, quiz_privateai, {{number}}{{/str}}</a>: {{reason}}</li>{{/apart}}
+    </ul>
+    {{#moreapart}}<p><a href="{{gradingurl}}">{{#str}}apart_more, quiz_privateai{{/str}}</a></p>{{/moreapart}}
+    {{/hasapart}}
+</div>

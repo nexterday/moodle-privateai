@@ -73,6 +73,12 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
         'local/privateai:manage'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_modelchange',
+        new lang_string('change:title', $c),
+        new moodle_url('/local/privateai/modelchange.php'),
+        'local/privateai:manage'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_connections',
         new lang_string('conn:title', $c),
         new moodle_url('/local/privateai/connections.php'),
@@ -83,6 +89,12 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
         new lang_string('clients:title', $c),
         new moodle_url('/local/privateai/clients.php'),
         'moodle/site:config'
+    ));
+    $ADMIN->add('local_privateai', new admin_externalpage(
+        'local_privateai_usage',
+        new lang_string('usage:title', $c),
+        new moodle_url('/local/privateai/usage.php'),
+        'local/privateai:manage'
     ));
     $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_jobs',
@@ -164,6 +176,7 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
         $page->hide_if('local_privateai/streamtransport', 'local_privateai/streaming', 'notchecked');
         $page->add(new \local_privateai\admin\setting_toggle('showdrawer', 1));
         $page->add(new \local_privateai\admin\setting_toggle('drawerdashboard', 1));
+        $page->add(new \local_privateai\admin\setting_toggle('desk', 1));
         $page->add(new admin_setting_configtext(
             'local_privateai/contextchunks',
             new lang_string('contextchunks', $c),
@@ -324,7 +337,7 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
             $page->add($setting);
             $page->hide_if('local_privateai/' . $name, 'local_privateai/backend', 'neq', 'external');
         }
-        $setting = new admin_setting_configpasswordunmask(
+        $setting = new \local_privateai\admin\setting_password(
             'local_privateai/ext_pass',
             new lang_string('ext_pass', $c),
             new lang_string('ext_pass_desc', $c),
@@ -456,7 +469,9 @@ if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::inst
     $page = new admin_settingpage('local_privateai_tools', new lang_string('settings:tools', $c));
     if ($ADMIN->fulltree) {
         $page->add(new \local_privateai\admin\setting_toggle('toolsenabled', 1));
-        foreach (['deadlines', 'grades', 'missing'] as $tool) {
+        $tools = ['deadlines', 'whatsnew', 'requirements', 'places', 'grades', 'explain', 'missing', 'penalty', 'needed', 'time',
+            'calculate'];
+        foreach ($tools as $tool) {
             $page->add(new \local_privateai\admin\setting_toggle('tool_' . $tool, 1));
             $page->hide_if('local_privateai/tool_' . $tool, 'local_privateai/toolsenabled', 'notchecked');
         }

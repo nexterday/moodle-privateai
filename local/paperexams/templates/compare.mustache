@@ -1,0 +1,152 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_paperexams/compare
+
+    How often suggested points were those of the teacher.
+
+    Example context (json):
+    {
+        "backurl": "#",
+        "comparing": true,
+        "model": "qwen2.5:32b",
+        "has": true,
+        "booklets": 12,
+        "few": true,
+        "totals": 10,
+        "sum": {
+            "count": 24,
+            "same": 22,
+            "percent": 91,
+            "different": 2,
+            "full": 15,
+            "doubtful": 0
+        },
+        "criteria": [
+            {
+                "name": "Current with unit",
+                "count": 12,
+                "same": 11,
+                "percent": 91,
+                "more": 1,
+                "fewer": 0,
+                "none": 0
+            }
+        ],
+        "hasdifferences": true,
+        "cut": 0,
+        "differences": [
+            {
+                "booklet": 3,
+                "url": "#",
+                "criterion": "Current with unit",
+                "given": "0",
+                "none": false,
+                "suggested": "1",
+                "reason": "The value is right."
+            }
+        ],
+        "left": true,
+        "seen": 2,
+        "unmarked": 1,
+        "outdated": 0,
+        "other": 0
+    }
+}}
+<div data-region="local-paperexams-compare">
+<h2>{{#str}} compare, local_paperexams {{/str}}</h2>
+<p><a href="{{backurl}}">{{#str}} compare:back, local_paperexams {{/str}}</a></p>
+<p>{{#str}} compare:about, local_paperexams {{/str}}</p>
+{{^comparing}}<div class="alert alert-info">{{#str}} compare:shown, local_paperexams {{/str}}</div>{{/comparing}}
+{{^has}}<div class="alert alert-info">{{#str}} compare:nothing, local_paperexams {{/str}}</div>{{/has}}
+{{#has}}
+    <p>{{#str}} compare:model, local_paperexams, {{model}} {{/str}}</p>
+    {{#few}}<div class="alert alert-warning">{{#str}} compare:few, local_paperexams, {{booklets}} {{/str}}</div>{{/few}}
+    {{#sum}}
+        <ul>
+            <li><strong>{{#str}} compare:same, local_paperexams, {"same": "{{same}}", "count": "{{count}}", "percent": "{{percent}}"} {{/str}}</strong></li>
+            <li>{{#str}} compare:totals, local_paperexams, {"same": "{{totals}}", "count": "{{booklets}}"} {{/str}}</li>
+            <li>{{#str}} compare:full, local_paperexams, {"same": "{{full}}", "count": "{{count}}"} {{/str}}</li>
+            {{#different}}<li>{{#str}} compare:doubtful, local_paperexams, {"doubtful": "{{doubtful}}", "count": "{{different}}"} {{/str}}</li>{{/different}}
+        </ul>
+    {{/sum}}
+    <div class="table-responsive" tabindex="0">
+        <table class="table">
+            <caption>{{#str}} compare:criteria, local_paperexams {{/str}}</caption>
+            <thead>
+                <tr>
+                    <th scope="col">{{#str}} compare:criterion, local_paperexams {{/str}}</th>
+                    <th scope="col">{{#str}} compare:col_same, local_paperexams {{/str}}</th>
+                    <th scope="col">{{#str}} compare:col_more, local_paperexams {{/str}}</th>
+                    <th scope="col">{{#str}} compare:col_fewer, local_paperexams {{/str}}</th>
+                    <th scope="col">{{#str}} compare:col_none, local_paperexams {{/str}}</th>
+                </tr>
+            </thead>
+            <tbody>
+                {{#criteria}}
+                    <tr>
+                        <th scope="row" class="local-paperexams-text">{{name}}</th>
+                        <td>{{#str}} compare:share, local_paperexams, {"same": "{{same}}", "count": "{{count}}", "percent": "{{percent}}"} {{/str}}</td>
+                        <td>{{more}}</td>
+                        <td>{{fewer}}</td>
+                        <td>{{none}}</td>
+                    </tr>
+                {{/criteria}}
+            </tbody>
+        </table>
+    </div>
+    <h3 class="h4 mt-4">{{#str}} compare:differences, local_paperexams {{/str}}</h3>
+    {{^hasdifferences}}<p>{{#str}} compare:nodifferences, local_paperexams {{/str}}</p>{{/hasdifferences}}
+    {{#hasdifferences}}
+        <p>{{#str}} compare:look, local_paperexams {{/str}}</p>
+        <div class="table-responsive" tabindex="0">
+            <table class="table">
+                <thead>
+                    <tr>
+                        <th scope="col">{{#str}} compare:booklet, local_paperexams {{/str}}</th>
+                        <th scope="col">{{#str}} compare:criterion, local_paperexams {{/str}}</th>
+                        <th scope="col">{{#str}} compare:given, local_paperexams {{/str}}</th>
+                        <th scope="col">{{#str}} compare:suggested, local_paperexams {{/str}}</th>
+                        <th scope="col">{{#str}} compare:reason, local_paperexams {{/str}}</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{#differences}}
+                        <tr>
+                            <td><a class="d-inline-block px-2 py-1" href="{{url}}">{{booklet}}</a></td>
+                            <td class="local-paperexams-text">{{criterion}}</td>
+                            <td>{{given}}</td>
+                            <td>{{^none}}{{suggested}}{{/none}}{{#none}}{{#str}} compare:nosuggestion, local_paperexams {{/str}}{{/none}}</td>
+                            <td class="local-paperexams-text">{{reason}}</td>
+                        </tr>
+                    {{/differences}}
+                </tbody>
+            </table>
+        </div>
+        {{#cut}}<p>{{#str}} compare:cut, local_paperexams, {{cut}} {{/str}}</p>{{/cut}}
+    {{/hasdifferences}}
+{{/has}}
+{{#left}}
+    <h3 class="h4 mt-4">{{#str}} compare:left, local_paperexams {{/str}}</h3>
+    <ul>
+        {{#seen}}<li>{{#str}} compare:seen, local_paperexams, {{seen}} {{/str}}</li>{{/seen}}
+        {{#unmarked}}<li>{{#str}} compare:unmarked, local_paperexams, {{unmarked}} {{/str}}</li>{{/unmarked}}
+        {{#outdated}}<li>{{#str}} compare:outdated, local_paperexams, {{outdated}} {{/str}}</li>{{/outdated}}
+        {{#other}}<li>{{#str}} compare:other, local_paperexams, {{other}} {{/str}}</li>{{/other}}
+    </ul>
+{{/left}}
+</div>

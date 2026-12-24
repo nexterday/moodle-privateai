@@ -25,7 +25,7 @@ use local_privateai\study_tools;
  * How often a person may ask in an hour and in a day.
  *
  * Requests are counted by their traces, which are kept also when conversations are not stored or were deleted. A request that
- * was refused or failed does not count.
+ * was refused or failed does not count. One that was stopped does, because most of the answer was there.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -53,6 +53,25 @@ final class request_limit {
     }
 
     /**
+     * Throw when a plugin has worked for a person too often in the last hour.
+     *
+     * @param string $component Plugin.
+     * @param int $userid User.
+     * @param int $most Calls of models in an hour.
+     */
+    public static function require_calls_left(string $component, int $userid, int $most): void {
+        global $DB;
+        $count = $DB->count_records_select(
+            'local_privateai_traces',
+            'component = :component AND userid = :userid AND timecreated > :since AND status <> :refused',
+            ['component' => $component, 'userid' => $userid, 'since' => time() - HOURSECS, 'refused' => tracer::REFUSED]
+        );
+        if ($count >= $most) {
+            throw new \moodle_exception('error:ratelimit', 'local_privateai');
+        }
+    }
+
+    /**
      * Questions and study tools of a person.
      *
      * @param int $userid User.
@@ -63,7 +82,7 @@ final class request_limit {
     private static function count(int $userid, int $seconds, ?\context $course = null): int {
         global $DB;
         [$insql, $params] = $DB->get_in_or_equal(array_merge(['chat'], study_tools::TOOLS), SQL_PARAMS_NAMED, 'purpose');
-        $params += ['userid' => $userid, 'since' => time() - $seconds, 'ok' => tracer::OK];
+        $params += ['userid' => $userid, 'since' => time() - $seconds, 'ok' => tracer::OK, 'stopped' => 'error:answerstopped'];
         $join = $where = '';
         if ($course) {
             $join = 'JOIN {context} ctx ON ctx.id = t.contextid';
@@ -73,7 +92,7 @@ final class request_limit {
         return $DB->count_records_sql("SELECT COUNT(1)
                                          FROM {local_privateai_traces} t $join
                                         WHERE t.userid = :userid AND t.timecreated > :since
-                                              AND t.status = :ok
+                                              AND (t.status = :ok OR t.errorcode = :stopped)
                                               AND t.purpose $insql $where", $params);
     }
 }

@@ -142,4 +142,37 @@ final class schedule_guard_test extends \advanced_testcase {
         $this->expectException(\coding_exception::class);
         api::enqueue_job('local_privateai', 'complete', [], null, ['heavy' => 'party']);
     }
+
+    /**
+     * Tasks of other plugins ask the API whether they may run, and wait for a pause, a worker node or Night-Shift.
+     */
+    public function test_may_run(): void {
+        global $DB;
+        $this->resetAfterTest();
+        $this->pai()->setup_mock();
+        $this->expectOutputRegex('/task queued again/');
+        $task = new task\ocr_run();
+        $task->set_component('mod_example');
+        $task->set_custom_data(['x' => 1]);
+        $this->assertTrue(api::may_run($task));
+        $this->assertSame(0, $DB->count_records('task_adhoc', ['component' => 'mod_example']));
+
+        local\policy::set('pause', true);
+        $this->assertFalse(api::may_run($task));
+        $copy = $DB->get_record('task_adhoc', ['component' => 'mod_example'], '*', MUST_EXIST);
+        $this->assertSame('{"x":1}', $copy->customdata);
+        local\policy::set('pause', false);
+
+        set_config('allowed_worker_nodes', 'some-other-node', 'local_privateai');
+        $this->assertFalse(api::may_run($task));
+        set_config('allowed_worker_nodes', '', 'local_privateai');
+
+        $hour = (int)(new \DateTimeImmutable('now', \core_date::get_server_timezone_object()))->format('G');
+        set_config('nightshift', 1, 'local_privateai');
+        set_config('nightshiftstart', ($hour + 2) % 24, 'local_privateai');
+        set_config('nightshiftend', ($hour + 3) % 24, 'local_privateai');
+        $this->assertTrue(api::may_run($task), 'Light work does not wait.');
+        $this->assertFalse(api::may_run($task, ['heavy' => 'video']));
+        $this->assertSame(3, $DB->count_records('task_adhoc', ['component' => 'mod_example']));
+    }
 }

@@ -1,0 +1,61 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template aiplacement_privateai/bar
+
+    Study buttons above the content of an activity, and the place for the result.
+
+    Context variables required for this template:
+    * uniqid - Unique id.
+    * contextid - Context of the activity.
+    * userid - User.
+    * resting - Message in place of the buttons while AI is paused, or empty.
+    * tools - List of {tool, name, help}.
+
+    Example context (json):
+    {
+        "uniqid": "a1", "contextid": 12, "userid": 3, "resting": "",
+        "tools": [{"tool": "summary", "name": "Summary", "help": "The key points of this activity, with sources"}]
+    }
+}}
+<section class="aiplacement-privateai local-privateai mb-3" id="{{uniqid}}" aria-label="{{#str}}bar:label, aiplacement_privateai{{/str}}" data-region="aiplacement-privateai" data-contextid="{{contextid}}" data-userid="{{userid}}">
+    {{#resting}}<p class="mb-0 text-body-secondary">{{resting}}</p>{{/resting}}
+    {{^resting}}
+    <div class="d-flex flex-wrap gap-2 align-items-center">
+        <span class="text-body-secondary">{{#str}}bar:label, aiplacement_privateai{{/str}}</span>
+        {{#tools}}
+        <button type="button" class="btn btn-outline-secondary btn-sm" data-action="study" data-tool="{{tool}}" title="{{help}}" aria-controls="{{uniqid}}-panel" aria-expanded="false">{{name}}</button>
+        {{/tools}}
+    </div>
+    <div class="border rounded p-3 mt-2 bg-body" id="{{uniqid}}-panel" data-region="panel" hidden>
+        <div class="d-flex justify-content-between align-items-start gap-2">
+            <h3 class="h5 mb-2" tabindex="-1" data-region="title"></h3>
+            <button type="button" class="btn-close" data-action="close" aria-label="{{#str}}closebuttontitle{{/str}}"></button>
+        </div>
+        <div role="status" data-region="status"></div>
+        <div data-region="content"></div>
+        <p class="small text-body-secondary mt-3 mb-0" data-region="note" hidden>{{#str}}note, aiplacement_privateai{{/str}}</p>
+    </div>
+    {{/resting}}
+</section>
+{{^resting}}
+{{#js}}
+require(['aiplacement_privateai/bar'], function(bar) {
+    bar.init('{{uniqid}}');
+});
+{{/js}}
+{{/resting}}

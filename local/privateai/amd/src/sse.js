@@ -28,9 +28,10 @@ import Config from 'core/config';
  * Send a request to the streaming endpoint.
  *
  * @param {Object} params Parameters.
+ * @param {AbortSignal|undefined} signal Ends the request early.
  * @returns {Promise<ReadableStream|null>} Body, or null when the request was refused.
  */
-export const open = async(params) => {
+export const open = async(params, signal = undefined) => {
     const body = new FormData();
     body.append('sesskey', Config.sesskey);
     Object.keys(params).forEach((key) => body.append(key, params[key]));
@@ -38,6 +39,7 @@ export const open = async(params) => {
         method: 'POST',
         body,
         credentials: 'same-origin',
+        signal,
         headers: {Accept: 'text/event-stream'},
     });
     return response.ok ? response.body : null;

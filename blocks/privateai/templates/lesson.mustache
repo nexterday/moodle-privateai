@@ -1,0 +1,69 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_privateai/lesson
+
+    What a class found difficult in a quiz.
+
+    Context variables required for this template:
+    * actionurl, courseid - For the form.
+    * hasquizzes, quizzes - Quizzes with id, name and selected.
+    * learners, toofew, least, nothing - What is known.
+    * hasquestions, questions - See block_privateai/difficult.
+    * reporturl - Statistics of the quiz.
+    * obstacle, obstacleurl, args - For the model.
+
+    Example context (json):
+    {
+        "actionurl": "#", "courseid": 2, "hasquizzes": true, "quizzes": [{"id": 1, "name": "Quiz 1", "selected": true}], "learners": 20,
+        "toofew": false, "least": 5, "nothing": false, "hasquestions": true, "questions": [{"short": "What is the median?", "count": 12, "of": 20, "percent": 60, "right": "The middle value", "wrong": "The mean", "wrongcount": 9}], "reporturl": "#",
+        "obstacle": "", "obstacleurl": "", "args": "[]"
+    }
+}}
+<div class="block-privateai">
+    <h2>{{#str}}lesson, block_privateai{{/str}}</h2>
+    <p>{{#str}}lesson:about, block_privateai{{/str}}</p>
+    {{^hasquizzes}}<p>{{#str}}lesson:noquizzes, block_privateai{{/str}}</p>{{/hasquizzes}}
+    {{#hasquizzes}}
+    <form method="get" action="{{actionurl}}" class="d-flex flex-wrap align-items-end gap-2 mb-4">
+        <input type="hidden" name="courseid" value="{{courseid}}">
+        <div>
+            <label class="form-label" for="block-privateai-quiz">{{#str}}lesson:quiz, block_privateai{{/str}}</label>
+            <select class="form-select" name="cmid" id="block-privateai-quiz">{{#quizzes}}<option value="{{id}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/quizzes}}</select>
+        </div>
+        <button type="submit" class="btn btn-secondary">{{#str}}lesson:show, block_privateai{{/str}}</button>
+    </form>
+    {{#toofew}}<p>{{#str}}lesson:toofew, block_privateai, {"learners": {{learners}}, "least": {{least}} }{{/str}}</p>{{/toofew}}
+    {{#nothing}}<p>{{#str}}lesson:nothing, block_privateai{{/str}}</p>{{/nothing}}
+    {{/hasquizzes}}
+    {{#hasquestions}}
+    <h3 class="h4">{{#str}}lesson:difficult, block_privateai, {{learners}}{{/str}}</h3>
+    {{> block_privateai/difficult }}
+    <p><a href="{{reporturl}}">{{#str}}lesson:statistics, block_privateai{{/str}}</a></p>
+    {{#obstacle}}
+    <p class="small text-body-secondary">{{obstacle}} {{#obstacleurl}}<a href="{{obstacleurl}}">{{#str}}setup, block_privateai{{/str}}</a>{{/obstacleurl}}</p>
+    {{/obstacle}}
+    {{^obstacle}}
+    <div data-region="lpaib-assist">
+        <button type="button" class="btn btn-primary" data-action="lpaib-assist" data-method="block_privateai_brief" data-template="block_privateai/ideas" data-args="{{args}}">{{#str}}ideas:ask, block_privateai{{/str}}</button>
+        <p class="mt-2" data-region="status" role="status"></p>
+        <div class="alert alert-danger" data-region="problem" role="alert" hidden></div>
+        <div data-region="result"></div>
+    </div>
+    {{/obstacle}}
+    {{/hasquestions}}
+</div>

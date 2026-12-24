@@ -75,4 +75,36 @@ final class text_filter_test extends \advanced_testcase {
         $this->assertSame('<p>Before  after</p>', $filter->filter($text));
         $this->assertSame('no code here', $filter->filter('no code here'));
     }
+
+    /**
+     * Boxes for flashcards and maps need the study tools. A map a teacher wrote is always drawn, also for guests.
+     */
+    public function test_study_codes(): void {
+        $this->resetAfterTest();
+        set_config('enabled', 1, 'local_privateai');
+        $course = $this->getDataGenerator()->create_course();
+        $student = $this->getDataGenerator()->create_and_enrol($course, 'student');
+        $context = \context_course::instance($course->id);
+        $filter = new text_filter($context, []);
+        $map = '<p>[privateai mode="map" label="Weather" map="Sun &gt; warms &gt; Sea; Sea &gt; Cloud"]</p>';
+
+        $this->setUser($student);
+        $cards = $filter->filter('[privateai mode="flashcards" prompt="Median"]');
+        $this->assertStringContainsString('data-tool="flashcards"', $cards);
+        $this->assertStringContainsString('data-topic="Median"', $cards);
+        // A map made on the spot needs an engine, a map in the text does not.
+        $box = $filter->filter('[privateai mode="map"]');
+        $this->assertStringContainsString('data-tool="map"', $box);
+        $this->assertStringContainsString(get_string('engine:missing', 'local_privateai'), $box);
+        $html = $filter->filter($map);
+        $this->assertStringContainsString('<svg', $html);
+        $this->assertStringContainsString('Weather', $html);
+        $this->assertStringContainsString('Cloud', $html);
+
+        \local_privateai\local\context_settings::save_overrides($context, ['feature_studytools' => 0]);
+        $this->assertSame('', $filter->filter('[privateai mode="flashcards"]'));
+        $this->setGuestUser();
+        set_config('enabled', 0, 'local_privateai');
+        $this->assertStringContainsString('<svg', $filter->filter($map));
+    }
 }

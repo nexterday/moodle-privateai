@@ -1,0 +1,92 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aitranslate/index
+
+    The texts of a course and their translations.
+
+    Context variables required for this template:
+    * actionurl, courseid, sesskey - For the forms.
+    * languages - code, name, selected.
+    * lang, language - Chosen language, empty when none was chosen.
+    * unchecked - Whether no speaker has checked how well this language works.
+    * obstacle, obstacleurl - Why nothing can be translated.
+    * canask, hasrows, rows - Texts: key, title, kind, url, status, canask, editurl.
+
+    Example context (json):
+    {
+        "actionurl": "#", "courseid": 2, "sesskey": "abc", "lang": "de", "language": "German", "unchecked": true, "obstacle": "",
+        "languages": [{"code": "de", "name": "German", "selected": true}], "canask": true, "hasrows": true,
+        "rows": [{"key": "5-0", "title": "Coral reefs", "kind": "Page", "url": "#", "status": "Not translated.", "canask": true, "editurl": ""}]
+    }
+}}
+<h2>{{#str}} translations, local_aitranslate {{/str}}</h2>
+<p>{{#str}} index:about, local_aitranslate {{/str}}</p>
+<form method="get" action="{{actionurl}}" class="d-flex flex-wrap gap-2 align-items-center mb-3">
+    <input type="hidden" name="courseid" value="{{courseid}}">
+    <label for="local-aitranslate-to">{{#str}} language, local_aitranslate {{/str}}</label>
+    <select id="local-aitranslate-to" name="to" class="form-select w-auto">
+        <option value="">{{#str}} choosedots, core {{/str}}</option>
+        {{#languages}}<option value="{{code}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/languages}}
+    </select>
+    <button type="submit" class="btn btn-secondary">{{#str}} index:show, local_aitranslate {{/str}}</button>
+</form>
+{{#obstacle}}
+    <div class="alert alert-warning">
+        {{obstacle}} {{#obstacleurl}}<a href="{{obstacleurl}}">{{#str}} index:solve, local_aitranslate {{/str}}</a>{{/obstacleurl}}
+    </div>
+{{/obstacle}}
+{{#lang}}
+    {{#unchecked}}<div class="alert alert-warning">{{#str}} index:unchecked, local_aitranslate, {{language}} {{/str}}</div>{{/unchecked}}
+    {{^hasrows}}<p>{{#str}} index:none, local_aitranslate {{/str}}</p>{{/hasrows}}
+    {{#hasrows}}
+        <form method="post" action="{{actionurl}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <input type="hidden" name="to" value="{{lang}}">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <ul class="list-group mb-3">
+                {{#rows}}
+                    <li class="list-group-item d-flex flex-wrap gap-2 justify-content-between align-items-center">
+                        <div class="form-check">
+                            {{#canask}}
+                                <input type="checkbox" class="form-check-input" name="texts[]" value="{{key}}" id="local-aitranslate-{{key}}">
+                                <label class="form-check-label" for="local-aitranslate-{{key}}">{{title}}</label>
+                            {{/canask}}
+                            {{^canask}}{{title}}{{/canask}}
+                            <div class="small">{{kind}}. {{status}}</div>
+                        </div>
+                        <div class="d-flex gap-3">
+                            {{#editurl}}
+                                <a href="{{editurl}}">{{#str}} index:check, local_aitranslate {{/str}}<span class="visually-hidden"> {{title}}</span></a>
+                            {{/editurl}}
+                            <a href="{{url}}">{{#str}} index:original, local_aitranslate {{/str}}<span class="visually-hidden"> {{title}}</span></a>
+                        </div>
+                    </li>
+                {{/rows}}
+            </ul>
+            {{#canask}}
+                <div class="mb-3">
+                    <label class="form-label" for="local-aitranslate-notes">{{#str}} notes, local_aitranslate {{/str}}</label>
+                    <input type="text" class="form-control" id="local-aitranslate-notes" name="notes" maxlength="1000"
+                        aria-describedby="local-aitranslate-notes-help">
+                    <div class="form-text text-body" id="local-aitranslate-notes-help">{{#str}} notes:help, local_aitranslate {{/str}}</div>
+                </div>
+                <button type="submit" class="btn btn-primary">{{#str}} index:ask, local_aitranslate {{/str}}</button>
+            {{/canask}}
+        </form>
+    {{/hasrows}}
+{{/lang}}

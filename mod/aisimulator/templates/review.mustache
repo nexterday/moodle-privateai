@@ -1,0 +1,77 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_aisimulator/review
+
+    One attempt for graders: what was said, and the form for the result.
+
+    Context variables required for this template:
+    * id, sesskey, backurl, title - The attempt, the key for the forms, and the list of all attempts.
+    * situation, briefing - What the learner and what only the AI knew.
+    * turns - What was said, see turn.
+    * isopen, isassessing, isassessed, isreleased, incomplete, error - How far the attempt is, and what went wrong.
+    * form - Form for the result (HTML), empty while the learner works on the attempt.
+
+    Example context (json):
+    {"id": 7, "sesskey": "abc", "backurl": "#", "title": "Aisha Khan, attempt 1", "situation": "Mrs Weber has chest pain.",
+        "briefing": "She takes tablets for her blood pressure.", "isopen": false, "isassessing": false, "isassessed": true,
+        "isreleased": false, "incomplete": false, "error": "", "form": "<p>Form</p>",
+        "turns": [{"id": 4, "speaker": "Aisha Khan", "text": "How did it begin?", "lang": "", "islearner": true}]}
+}}
+<div data-region="asim-review">
+    <h2 class="h4">{{title}}</h2>
+    {{#isopen}}<div class="alert alert-info">{{#str}}review:open, mod_aisimulator{{/str}}</div>{{/isopen}}
+    {{#isassessing}}<div class="alert alert-info">{{#str}}review:wait, mod_aisimulator{{/str}}</div>{{/isassessing}}
+    {{#isassessed}}{{^error}}<div class="alert alert-info">{{#str}}review:check, mod_aisimulator{{/str}}</div>{{/error}}{{/isassessed}}
+    {{#isreleased}}<div class="alert alert-info">{{#str}}review:isreleased, mod_aisimulator{{/str}}</div>{{/isreleased}}
+    {{#error}}<div class="alert alert-warning">{{#str}}review:error, mod_aisimulator{{/str}} {{error}}</div>{{/error}}
+    {{#incomplete}}<div class="alert alert-warning">{{#str}}review:incomplete, mod_aisimulator{{/str}}</div>{{/incomplete}}
+    <div class="row">
+        <section class="col-lg-6 mb-4" aria-labelledby="asim-conversation">
+            <h3 class="h5" id="asim-conversation">{{#str}}review:attempt, mod_aisimulator{{/str}}</h3>
+            <details class="mb-3">
+                <summary>{{#str}}review:about, mod_aisimulator{{/str}}</summary>
+                {{#situation}}<h4 class="h6 mt-2">{{#str}}form:situation, mod_aisimulator{{/str}}</h4><p class="asim-text" dir="auto">{{situation}}</p>{{/situation}}
+                {{#briefing}}<h4 class="h6">{{#str}}form:briefing, mod_aisimulator{{/str}}</h4><p class="asim-text" dir="auto">{{briefing}}</p>{{/briefing}}
+            </details>
+            {{#turns}}{{> mod_aisimulator/turn }}{{/turns}}
+        </section>
+        <section class="col-lg-6 mb-4" aria-label="{{#str}}result, mod_aisimulator{{/str}}">
+            {{{form}}}
+        </section>
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        <a class="btn btn-secondary" href="{{backurl}}">{{#str}}review:back, mod_aisimulator{{/str}}</a>
+        {{#isassessed}}
+        <form method="post" action="review.php">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="assess">
+            <input type="hidden" name="id" value="{{id}}">
+            <button type="submit" class="btn btn-secondary">{{#str}}review:again, mod_aisimulator{{/str}}</button>
+        </form>
+        {{/isassessed}}
+        <form method="post" action="review.php">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="id" value="{{id}}">
+            <button type="submit" class="btn btn-outline-danger" data-modal="confirmation"
+                data-modal-title-str='["review:delete", "mod_aisimulator"]'
+                data-modal-content-str='["review:delete_confirm", "mod_aisimulator"]'
+                data-modal-yes-button-str='["delete", "core"]'>{{#str}}review:delete, mod_aisimulator{{/str}}</button>
+        </form>
+    </div>
+</div>

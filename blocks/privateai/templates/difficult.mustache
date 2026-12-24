@@ -1,0 +1,42 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_privateai/difficult
+
+    Questions a class found difficult, counted by Moodle.
+
+    Context variables required for this template:
+    * questions - List of short, count, of, percent, right, wrong and wrongcount.
+
+    Example context (json):
+    {
+        "questions": [{"short": "What is the median?", "count": 12, "of": 20, "percent": 60, "right": "The middle value", "wrong": "The mean", "wrongcount": 9}]
+    }
+}}
+<ol class="list-group list-group-numbered mb-3">
+    {{#questions}}
+    <li class="list-group-item d-flex gap-2">
+        <div class="flex-grow-1">
+            <span class="fw-bold block-privateai-text">{{short}}</span>
+            <div class="progress my-2" role="presentation"><div class="progress-bar bg-danger" style="width: {{percent}}%"></div></div>
+            <div>{{#str}}wrong, block_privateai, {"count": {{count}}, "of": {{of}}, "percent": {{percent}} }{{/str}}</div>
+            {{#right}}<div>{{#str}}right, block_privateai{{/str}}: {{right}}</div>{{/right}}
+            {{#wrong}}<div>{{#str}}often, block_privateai, {{wrongcount}}{{/str}}: {{wrong}}</div>{{/wrong}}
+        </div>
+    </li>
+    {{/questions}}
+</ol>

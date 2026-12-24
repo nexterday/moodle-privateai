@@ -77,6 +77,7 @@ final class model_page {
             'choices' => array_map(fn(string $purpose): array => ['purpose' => $purpose, 'name' => $name,
                 'label' => get_string('models:use_' . $purpose, $c)], array_values($choices)),
             'removable' => !model_manager::is_needed($name, $connectionid),
+            'kept' => !$uses && model_change::keeps($name, $connectionid),
         ];
     }
 

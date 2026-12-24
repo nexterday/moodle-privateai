@@ -49,8 +49,22 @@ $definitions = [
         'simpledata' => true,
         'ttl' => 3600,
     ],
+    // Deadlines and news of a user, see local\desk. Deleted when something of theirs changes.
+    'desk' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 180,
+    ],
     // Answers being written, for browsers that ask for the text so far. Deleted once the complete answer was read.
     'partialanswers' => [
+        'mode' => cache_store::MODE_APPLICATION,
+        'simplekeys' => true,
+        'simpledata' => true,
+        'ttl' => 600,
+    ],
+    // Places of people who wait for the first word of an answer, see local\waiting_line. Holds times only.
+    'waitingline' => [
         'mode' => cache_store::MODE_APPLICATION,
         'simplekeys' => true,
         'simpledata' => true,

@@ -34,6 +34,9 @@ final class pgvector_store_test extends \basic_testcase {
     /** @var string[] Statements. */
     private array $statements = [];
 
+    /** @var array Parameters of the last statement. */
+    private array $params = [];
+
     /**
      * A database with the tables of three builds and one of another plugin.
      *
@@ -46,7 +49,11 @@ final class pgvector_store_test extends \basic_testcase {
         $db->method('get_fieldset_sql')->willReturn(['mdl_local_privateai_chunks', 'mdl_local_privateai_chunks_g2',
             'mdl_local_privateai_chunks_g12', 'mdl_local_privateai_chunks_old']);
         $db->method('count_records_sql')->willReturn(2);
-        $db->method('execute')->willReturnCallback(function (string $sql): bool {
+        $db->method('get_in_or_equal')->willReturnCallback(
+            fn(array $items): array => ['NOT IN (' . implode(',', array_fill(0, count($items), '?')) . ')', $items]
+        );
+        $db->method('execute')->willReturnCallback(function (string $sql, ?array $params = null): bool {
+            $this->params = $params ?? [];
             $this->statements[] = preg_replace('/\s+/', ' ', $sql);
             return true;
         });
@@ -81,6 +88,21 @@ final class pgvector_store_test extends \basic_testcase {
     }
 
     /**
+     * The passages of a source come from the current build only, without their vectors.
+     */
+    public function test_source_chunks(): void {
+        $db = $this->database();
+        $db->expects($this->once())->method('get_records_sql')->with(
+            $this->logicalAnd(
+                $this->stringContains('{local_privateai_chunks_g2}'),
+                $this->logicalNot($this->stringContains('embedding'))
+            ),
+            ['page', 7]
+        )->willReturn([(object)['id' => '3', 'sourceid' => '7', 'chunktext' => 'Text']]);
+        $this->assertSame(7, (new pgvector_store($db, 2))->get_source_chunks('page', 7)[0]->sourceid);
+    }
+
+    /**
      * Content that was deleted disappears from every build, stale entries only from their own.
      */
     public function test_delete(): void {
@@ -92,5 +114,11 @@ final class pgvector_store_test extends \basic_testcase {
         $this->assertSame(2, $store->delete_stale(3, 100));
         $this->assertCount(1, $this->statements);
         $this->assertStringContainsString('{local_privateai_chunks_g2}', $this->statements[0]);
+        $this->assertStringNotContainsString('sourcetype', $this->statements[0]);
+
+        // Passages of connected sources are left to their own sync.
+        $store->delete_stale(3, 100, 0, ['conn_4', 'conn_9']);
+        $this->assertStringContainsString('AND cmid = ? AND sourcetype NOT IN (?,?)', $this->statements[1]);
+        $this->assertSame([3, 100, 0, 'conn_4', 'conn_9'], $this->params);
     }
 }

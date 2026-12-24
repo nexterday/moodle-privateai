@@ -21,6 +21,7 @@ namespace local_privateai\local;
 use local_privateai\assistant;
 use local_privateai\event\trace_replayed;
 use local_privateai\external\ask;
+use local_privateai\server_exception;
 
 /**
  * Replay sandbox: ask a question the way a chosen person would, to see what they would get.
@@ -80,7 +81,7 @@ final class replay {
             $result['sources'] = $answer['sources'];
         } catch (\Throwable $e) {
             $result['ok'] = false;
-            $result['message'] = $e instanceof \moodle_exception ? $e->getMessage() : diagnostics::explain($e);
+            $result['message'] = $e instanceof \moodle_exception ? server_exception::detail_of($e) : diagnostics::explain($e);
         }
         $traceid = tracer::last_id();
         $result['traceid'] = $traceid === $before ? '' : $traceid;

@@ -40,7 +40,9 @@ final class admin_nav_test extends \advanced_testcase {
         $this->resetAfterTest();
         $this->setAdminUser();
         $pages = admin_nav::pages('models');
-        $this->assertSame(array_keys(admin_nav::PAGES), array_keys($pages));
+        $addons = array_filter(admin_nav::ADDONS, static fn(array $page): bool
+            => (bool)\core_component::get_component_directory($page[2]));
+        $this->assertSame(array_keys(admin_nav::PAGES + $addons), array_keys($pages));
         $this->assertSame('missioncontrol', array_key_first($pages));
         $this->assertTrue($pages['models']['current']);
         $this->assertFalse($pages['setup']['current']);

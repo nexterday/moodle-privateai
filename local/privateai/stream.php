@@ -79,7 +79,8 @@ core_php_time_limit::raise(\local_privateai\config::timeout() * 4);
 // A proxy may close a silent connection, but the browser still collects the answer with its poll id.
 $partial = \local_privateai\local\partial_answer::is_valid_id($pollid)
     ? new \local_privateai\local\partial_answer($userid, $pollid) : null;
-ignore_user_abort($partial !== null);
+// A question that was stopped, or whose page was closed, ends below instead of in the middle of a word.
+ignore_user_abort(true);
 
 header('Content-Type: text/event-stream; charset=utf-8');
 header('Cache-Control: no-cache, no-store');
@@ -118,22 +119,29 @@ try {
         if ($type === 'done') {
             return;
         }
+        if ($type === 'cards') {
+            $data = \local_privateai\local\calculation::clean_cards($data);
+        }
         if ($type === 'sources') {
-            $data = array_map(fn($s) => ['index' => $s['index'], 'label' => format_string($s['label']),
-                'url' => clean_param($s['url'], PARAM_URL)], $data);
+            $data = \local_privateai\local\passages::clean($data);
         }
         if ($partial) {
             $partial->event($type, $data);
         } else {
             local_privateai_sse($type, $data);
+            if (connection_aborted()) {
+                throw new moodle_exception('error:answerstopped', 'local_privateai');
+            }
         }
     }, ['userid' => $userid, 'courseid' => $courseid, 'cmid' => $cmid, 'mode' => $mode,
         'prompt' => core_text::substr($prompt, 0, 2000)]);
     $html = \local_privateai\local\answer_html::render($result['answer'], $context);
-    $partial?->finish($html);
-    local_privateai_sse('done', ['messageid' => $result['messageid'], 'html' => $html]);
+    $sources = \local_privateai\local\passages::clean($result['sources']);
+    $partial?->finish($html, $sources, $result['nosource']);
+    local_privateai_sse('done', ['messageid' => $result['messageid'], 'html' => $html, 'sources' => $sources,
+        'nosource' => $result['nosource']]);
 } catch (\Throwable $e) {
-    $message = $e instanceof moodle_exception ? $e->getMessage() : get_string('error:generic', 'local_privateai');
+    $message = \local_privateai\server_exception::message_for_user($e);
     if (!$e instanceof moodle_exception) {
         debugging('local_privateai stream: ' . $e->getMessage(), DEBUG_DEVELOPER);
     }

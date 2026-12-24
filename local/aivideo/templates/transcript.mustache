@@ -1,0 +1,155 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_aivideo/transcript
+
+    The transcript of a recording, with the player.
+
+    Context variables required for this template:
+    * player - Rendered player, empty when there is none here.
+    * watchurl - Page to watch the recording of an online class, or empty.
+    * gone - Whether the recording is not there any more.
+    * language - Name of the language, empty when unknown.
+    * captionsurl - Address to download the captions, empty when there are none.
+    * linked - Whether the times lead into the recording.
+    * startat - Time the player opens at, for people. Empty for the beginning.
+    * startseconds - The same in seconds.
+    * foundat - Time of the marked sentence when there is no player.
+    * haschapters - Whether sections have titles.
+    * sections - List of {number, title, time, seconds, url, askat, question, segments}. The question is HTML or empty, askat
+      is the second at which the player stops for it, and segments is a list of {time, seconds, url, text, current}. Times are
+      empty when unknown.
+    * pauses - Whether the player can stop for questions.
+    * chaptersurl - Page to work on the chapters, empty without permission.
+    * drafts - Number of questions learners do not see yet.
+    * deleteurl, courseid, jobid, sesskey - For the button that deletes the transcript; deleteurl is empty without permission.
+
+    Example context (json):
+    {
+        "player": "",
+        "watchurl": "",
+        "gone": false,
+        "language": "English",
+        "captionsurl": "#",
+        "linked": true,
+        "startat": "0:03",
+        "startseconds": 3,
+        "foundat": "",
+        "haschapters": true,
+        "sections": [
+            {"number": 1, "title": "The water cycle", "time": "0:00", "seconds": 0, "url": "#", "askat": 7.5,
+                "question": "<p>Why does it rain?</p>", "segments": [
+                {"time": "0:00", "seconds": 0, "url": "#", "text": "Water evaporates.", "current": false},
+                {"time": "0:03", "seconds": 3, "url": "#", "text": "Then it rains.", "current": true}
+            ]}
+        ],
+        "pauses": true,
+        "chaptersurl": "#",
+        "drafts": 2,
+        "deleteurl": "#",
+        "courseid": 2,
+        "jobid": 7,
+        "sesskey": "abc"
+    }
+}}
+<div class="local-aivideo-transcript" data-region="local_aivideo/transcript"{{#startat}} data-start="{{startseconds}}"{{/startat}}>
+    {{#player}}<div class="mb-3" data-region="player">{{{player}}}</div>{{/player}}
+    {{#watchurl}}
+    <p><a class="btn btn-primary" href="{{watchurl}}">{{#str}}transcript:watch, local_aivideo{{/str}}</a></p>
+    {{/watchurl}}
+    {{#gone}}<div class="alert alert-info">{{#str}}transcript:norecording, local_aivideo{{/str}}</div>{{/gone}}
+    {{#startat}}
+    <p class="alert alert-info">{{#str}}transcript:startat, local_aivideo, {{startat}}{{/str}}</p>
+    {{/startat}}
+    {{#foundat}}
+    <p class="alert alert-info">{{#str}}transcript:foundat, local_aivideo, {{foundat}}{{/str}}</p>
+    {{/foundat}}
+    {{#drafts}}
+    <p class="alert alert-warning">
+        {{#str}}chapters:drafts, local_aivideo, {{drafts}}{{/str}}
+        <a class="alert-link" href="{{chaptersurl}}">{{#str}}chapters:review, local_aivideo{{/str}}</a>
+    </p>
+    {{/drafts}}
+    <p class="text-body-secondary">
+        {{#str}}transcript:automatic, local_aivideo{{/str}}
+        {{#language}}{{#str}}transcript:language, local_aivideo, {{language}}{{/str}}{{/language}}
+    </p>
+    {{#haschapters}}
+    <nav class="mb-3" aria-labelledby="lav-chapters-title">
+        <h3 class="h5" id="lav-chapters-title">{{#str}}chapters:title, local_aivideo{{/str}}</h3>
+        <ul class="list-unstyled mb-0">
+            {{#sections}}
+            {{#title}}
+            <li data-seconds="{{seconds}}">
+                <a href="{{#linked}}{{url}}{{/linked}}{{^linked}}#lav-chapter-{{number}}{{/linked}}"{{#linked}} data-action="play"{{/linked}}>
+                    <span class="font-monospace">{{time}}</span> <span dir="auto">{{title}}</span></a>
+            </li>
+            {{/title}}
+            {{/sections}}
+        </ul>
+    </nav>
+    {{/haschapters}}
+    {{#pauses}}
+    <div class="form-check form-switch mb-2">
+        <input class="form-check-input" type="checkbox" role="switch" id="lav-pause" data-action="pause" checked>
+        <label class="form-check-label" for="lav-pause">{{#str}}transcript:pause, local_aivideo{{/str}}</label>
+    </div>
+    {{/pauses}}
+    <div class="local-aivideo-segments position-relative overflow-auto border rounded p-2 mb-3" data-region="segments"
+        role="region" tabindex="0" aria-label="{{#str}}captions:transcript, local_aivideo{{/str}}">
+        {{#sections}}
+        <section>
+            {{#title}}<h3 class="h6 px-2 mt-3" id="lav-chapter-{{number}}" dir="auto">{{title}}</h3>{{/title}}
+            <dl class="mb-0">
+                {{#segments}}
+                <div class="local-aivideo-segment d-flex gap-3 px-2 py-1 rounded" data-seconds="{{seconds}}"{{#current}} aria-current="true"{{/current}}>
+                    <dt class="fw-normal text-body-secondary font-monospace">
+                        {{#linked}}<a href="{{url}}" data-action="play" aria-label="{{#str}}transcript:playfrom, local_aivideo, {{time}}{{/str}}">{{time}}</a>{{/linked}}
+                        {{^linked}}{{time}}{{/linked}}
+                    </dt>
+                    <dd class="mb-0" dir="auto">{{text}}</dd>
+                </div>
+                {{/segments}}
+            </dl>
+            {{#question}}
+            <div class="px-2" data-region="question" data-ask-at="{{askat}}" tabindex="-1" role="group"
+                aria-label="{{#str}}chapters:question, local_aivideo{{/str}}">{{{question}}}</div>
+            {{/question}}
+        </section>
+        {{/sections}}
+    </div>
+    <div class="d-flex flex-wrap gap-2">
+        {{#captionsurl}}
+        <a class="btn btn-secondary" href="{{captionsurl}}">{{#str}}transcript:download, local_aivideo{{/str}}</a>
+        {{/captionsurl}}
+        {{#chaptersurl}}
+        <a class="btn btn-secondary" href="{{chaptersurl}}">{{#str}}chapters:edit, local_aivideo{{/str}}</a>
+        {{/chaptersurl}}
+        {{#deleteurl}}
+        <form method="post" action="{{deleteurl}}">
+            <input type="hidden" name="courseid" value="{{courseid}}">
+            <input type="hidden" name="jobid" value="{{jobid}}">
+            <input type="hidden" name="action" value="delete">
+            <input type="hidden" name="sesskey" value="{{sesskey}}">
+            <button type="submit" class="btn btn-outline-danger" data-modal="confirmation"
+                data-modal-title-str='["transcript:delete", "local_aivideo"]'
+                data-modal-content-str='["transcript:deletesure", "local_aivideo"]'
+                data-modal-yes-button-str='["delete", "core"]'>{{#str}}transcript:delete, local_aivideo{{/str}}</button>
+        </form>
+        {{/deleteurl}}
+    </div>
+</div>

@@ -1,0 +1,59 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template tool_privateai_workflows/review
+
+    A draft with everything a teacher needs to judge it.
+
+    Context variables required for this template:
+    * title, label, person - What it is about.
+    * question, questionurl - The topic in the forum, cleaned HTML. Empty for other recipes.
+    * missing - What the material does not say. Then there is no draft.
+    * failed, error - Whether no draft could be written, and why.
+    * hold - Why it must not go out yet, or empty.
+    * outdated - Whether the reason is gone, for example because somebody has replied.
+    * exercise, unsupported - Reasons to look closely.
+    * hasevidence, evidence - text, label, url.
+    * issheet - Whether it is a study sheet.
+    * form - The form.
+
+    Example context (json):
+    {
+        "title": "Check a reply", "label": "Which format?", "person": "James Carter", "question": "<p>PDF or Word?</p>", "questionurl": "#",
+        "missing": "", "failed": false, "error": "", "hold": "", "outdated": false, "exercise": false, "unsupported": "14", "hasevidence": true, "issheet": false,
+        "evidence": [{"text": "Hand in the report as a PDF.", "label": "Field report", "url": "#"}], "form": "<form></form>"
+    }
+}}
+<div class="tool-privateai-workflows">
+    <h2>{{title}}</h2>
+    <p><span class="fw-bold">{{label}}</span>, {{person}}{{#questionurl}}. <a href="{{questionurl}}">{{#str}}opentopic, tool_privateai_workflows{{/str}}</a>{{/questionurl}}</p>
+    {{#question}}<div class="border rounded p-3 mb-3" data-region="question">{{{question}}}</div>{{/question}}
+    <div class="alert alert-warning">{{^issheet}}{{#str}}warning:reply, tool_privateai_workflows{{/str}}{{/issheet}}{{#issheet}}{{#str}}warning:sheet, tool_privateai_workflows{{/str}}{{/issheet}}</div>
+    {{#hold}}<div class="alert alert-danger">{{#str}}error:hold, tool_privateai_workflows, {{hold}}{{/str}}</div>{{/hold}}
+    {{#outdated}}<div class="alert alert-info">{{^issheet}}{{#str}}outdated:reply, tool_privateai_workflows{{/str}}{{/issheet}}{{#issheet}}{{#str}}outdated:sheet, tool_privateai_workflows{{/str}}{{/issheet}}</div>{{/outdated}}
+    {{#failed}}<div class="alert alert-danger">{{#str}}failedabout, tool_privateai_workflows{{/str}} {{error}}</div>{{/failed}}
+    {{#missing}}<div class="alert alert-info">{{#str}}missing, tool_privateai_workflows{{/str}} {{missing}}</div>{{/missing}}
+    {{#exercise}}<div class="alert alert-danger">{{#str}}exercise, tool_privateai_workflows{{/str}}</div>{{/exercise}}
+    {{#unsupported}}<div class="alert alert-danger">{{#str}}unsupported, tool_privateai_workflows, {{unsupported}}{{/str}}</div>{{/unsupported}}
+    {{#hasevidence}}
+    <details class="mb-3" open>
+        <summary>{{#str}}evidence, tool_privateai_workflows{{/str}}</summary>
+        <ul>{{#evidence}}<li class="text-break">“{{text}}” {{#url}}<a href="{{url}}">{{label}}</a>{{/url}}{{^url}}{{label}}{{/url}}</li>{{/evidence}}</ul>
+    </details>
+    {{/hasevidence}}
+    {{{form}}}
+</div>

@@ -216,12 +216,17 @@ class pgvector_store implements store_interface {
     }
 
     #[\Override]
-    public function delete_stale(int $courseid, int $before, ?int $cmid = null): int {
+    public function delete_stale(int $courseid, int $before, ?int $cmid = null, array $keep = []): int {
         $where = 'courseid = ? AND timemodified < ?';
         $params = [$courseid, $before];
         if ($cmid !== null) {
             $where .= ' AND cmid = ?';
             $params[] = $cmid;
+        }
+        if ($keep) {
+            [$notin, $keepparams] = $this->db->get_in_or_equal($keep, SQL_PARAMS_QM, 'param', false);
+            $where .= " AND sourcetype $notin";
+            $params = array_merge($params, $keepparams);
         }
         return $this->delete($this->table, $where, $params);
     }
@@ -323,6 +328,13 @@ class pgvector_store implements store_interface {
             array_merge([$sourcetype], $sourceids)
         );
         return array_map('intval', $ids);
+    }
+
+    #[\Override]
+    public function get_source_chunks(string $sourcetype, int $sourceid): array {
+        $rows = $this->db->get_records_sql('SELECT ' . self::FIELDS . ' FROM ' . $this->table . ' c
+            WHERE c.sourcetype = ? AND c.sourceid = ? ORDER BY c.chunkindex', [$sourcetype, $sourceid]);
+        return array_map([moodle_store::class, 'cast'], array_values($rows));
     }
 
     #[\Override]

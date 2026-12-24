@@ -24,7 +24,9 @@ use GuzzleHttp\Psr7\Utils;
 use GuzzleHttp\RequestOptions;
 use local_privateai\config;
 use local_privateai\local\transport;
+use local_privateai\server_exception;
 use Psr\Http\Message\ResponseInterface;
+use Psr\Http\Message\StreamInterface;
 
 /**
  * Shared HTTP handling for backends, including the private network guard.
@@ -43,6 +45,9 @@ abstract class base implements backend_interface {
 
     /** @var int Maximum response size read from a non-streaming call. */
     protected const MAX_RESPONSE_BYTES = 20 * 1024 * 1024;
+
+    /** @var int Bytes read at a time. */
+    private const READ_BYTES = 64 * 1024;
 
     /** @var string Base URL without trailing slash. */
     protected string $endpoint;
@@ -117,17 +122,17 @@ abstract class base implements backend_interface {
         }
         if (filter_var($host, FILTER_VALIDATE_IP)) {
             if (!self::is_private_ip($host)) {
-                throw new \moodle_exception('error:endpointnotlocal', 'local_privateai', '', s($host));
+                throw new server_exception('endpointnotlocal', $host);
             }
             return $host;
         }
         $addresses = gethostbynamel($host) ?: [];
         if (!$addresses) {
-            throw new \moodle_exception('error:endpointunresolved', 'local_privateai', '', s($host));
+            throw new server_exception('endpointunresolved', $host);
         }
         foreach ($addresses as $address) {
             if (!self::is_private_ip($address)) {
-                throw new \moodle_exception('error:endpointnotlocal', 'local_privateai', '', s($host));
+                throw new server_exception('endpointnotlocal', $host);
             }
         }
         return $addresses[0];
@@ -178,9 +183,9 @@ abstract class base implements backend_interface {
      */
     protected function request(string $method, string $path, ?array $body, int $timeout): array {
         $response = $this->send($method, $path, $body, $timeout, false);
-        $data = json_decode($response->getBody()->read(self::MAX_RESPONSE_BYTES), true);
+        $data = json_decode(self::read_body($response->getBody(), self::MAX_RESPONSE_BYTES), true);
         if (!is_array($data)) {
-            throw new \moodle_exception('error:ollamaresponse', 'local_privateai', '', s($path));
+            throw new server_exception('ollamaresponse', $path);
         }
         return $data;
     }
@@ -220,7 +225,7 @@ abstract class base implements backend_interface {
      * @param string $method HTTP method.
      * @param string $url Full URL.
      * @param array $headers Request headers.
-     * @param string|null $body Request body.
+     * @param string|StreamInterface|null $body Request body; a stream for files too large for memory.
      * @param int $timeout Timeout in seconds.
      * @param bool $allowremote Whether a non-private host is allowed (explicit administrator opt-in).
      * @param bool $stream Whether to stream the response body.
@@ -231,7 +236,7 @@ abstract class base implements backend_interface {
         string $method,
         string $url,
         array $headers,
-        ?string $body,
+        string|StreamInterface|null $body,
         int $timeout,
         bool $allowremote,
         bool $stream = false
@@ -245,7 +250,7 @@ abstract class base implements backend_interface {
                 $message = is_array($detail['error']) ? (string)($detail['error']['message'] ?? $message)
                     : (string)$detail['error'];
             }
-            throw new \moodle_exception('error:ollama', 'local_privateai', '', s($message));
+            throw new server_exception('ollama', $message);
         }
         return $response;
     }
@@ -256,10 +261,11 @@ abstract class base implements backend_interface {
      * @param string $method HTTP method.
      * @param string $url Full URL.
      * @param array $headers Request headers.
-     * @param string|null $body Request body.
+     * @param string|StreamInterface|null $body Request body.
      * @param int $timeout Timeout in seconds.
      * @param bool $allowremote Whether a non-private host is allowed (explicit administrator opt-in).
      * @param bool $stream Whether to stream the response body.
+     * @param string $checked Address to connect to when a remote host was checked before.
      * @return ResponseInterface
      * @throws \moodle_exception When the host is not allowed or unreachable.
      */
@@ -267,13 +273,14 @@ abstract class base implements backend_interface {
         string $method,
         string $url,
         array $headers,
-        ?string $body,
+        string|StreamInterface|null $body,
         int $timeout,
         bool $allowremote,
-        bool $stream = false
+        bool $stream = false,
+        string $checked = ''
     ): ResponseInterface {
         $host = self::host_of($url);
-        $address = $allowremote ? '' : self::validate_local_endpoint($url);
+        $address = $allowremote ? $checked : self::validate_local_endpoint($url);
         $parts = parse_url($url);
         $port = (int)($parts['port'] ?? (($parts['scheme'] ?? 'http') === 'https' ? 443 : 80));
         $options = [
@@ -299,13 +306,32 @@ abstract class base implements backend_interface {
         // Check Moodle's HTTP security list first: the client would refuse the request anyway, but with a debugging
         // trace on every call. The diagnostics explain how to allow only this server.
         if ((new \core\files\curl_security_helper())->url_is_blocked($url)) {
-            throw new \moodle_exception('error:blocked', 'local_privateai', '', s($host));
+            throw new server_exception('blocked', $host);
         }
         try {
             return (new http_client())->request($method, $url, $options);
         } catch (GuzzleException $e) {
-            throw new \moodle_exception('error:ollamaunreachable', 'local_privateai', '', s($e->getMessage()));
+            throw new server_exception('ollamaunreachable', $e->getMessage());
         }
+    }
+
+    /**
+     * Read an answer up to a limit. PHP reserves memory for the size it is asked to read, so it is read in small pieces.
+     *
+     * @param StreamInterface $body Body.
+     * @param int $limit Bytes to read at most.
+     * @return string
+     */
+    public static function read_body(StreamInterface $body, int $limit): string {
+        $text = '';
+        while (strlen($text) < $limit && !$body->eof()) {
+            $piece = $body->read(min(self::READ_BYTES, $limit - strlen($text)));
+            if ($piece === '') {
+                break;
+            }
+            $text .= $piece;
+        }
+        return $text;
     }
 
     /**

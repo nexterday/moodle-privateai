@@ -1,0 +1,39 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template block_privateai/ideas
+
+    What a model suggests about difficult questions.
+
+    Context variables required for this template:
+    * ideas - List of question, reason, idea and figures.
+
+    Example context (json):
+    {
+        "ideas": [{"question": "What is the median?", "reason": "Perhaps they mix it up with the mean.", "idea": "Compare both for 20, 21, 22 and 900.", "figures": "240"}]
+    }
+}}
+<h3 class="h4">{{#str}}ideas, block_privateai{{/str}}</h3>
+<div class="alert alert-warning">{{#str}}ideas:warning, block_privateai{{/str}}</div>
+{{#ideas}}
+<div class="card mb-3"><div class="card-body">
+    <h4 class="h6 block-privateai-text">{{question}}</h4>
+    {{#reason}}<p>{{reason}}</p>{{/reason}}
+    <p class="mb-0"><span class="fw-bold">{{#str}}ideas:idea, block_privateai{{/str}}</span> {{idea}}</p>
+    {{#figures}}<p class="mt-2 mb-0 text-body-secondary">{{#str}}ideas:figures, block_privateai{{/str}} {{figures}}</p>{{/figures}}
+</div></div>
+{{/ideas}}

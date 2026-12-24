@@ -28,6 +28,7 @@ use local_privateai\local\index_build;
 use local_privateai\local\policy;
 use local_privateai\local\schedule_guard;
 use local_privateai\node_guard;
+use local_privateai\server_exception;
 use local_privateai\source\connection_source;
 
 /**
@@ -167,7 +168,7 @@ class index_rebuild extends \core\task\adhoc_task {
             $indexer->index_course($course);
             return true;
         } catch (\Throwable $e) {
-            mtrace('  failed: ' . $e->getMessage());
+            mtrace('  failed: ' . server_exception::detail_of($e));
             // This throws when the server or the database is down, and then every other course would fail too.
             $indexer->check();
             return false;
@@ -184,7 +185,7 @@ class index_rebuild extends \core\task\adhoc_task {
             try {
                 (new connection_source($connection))->sync(null, $indexer);
             } catch (\Throwable $e) {
-                mtrace('local_privateai: ' . $connection->name . ' failed: ' . $e->getMessage());
+                mtrace('local_privateai: ' . $connection->name . ' failed: ' . server_exception::detail_of($e));
                 // Due at once, so the regular sync brings the material as soon as the source answers again.
                 connections::set_due($connection->id);
             }
@@ -220,7 +221,7 @@ class index_rebuild extends \core\task\adhoc_task {
      * @param \Throwable $e What went wrong.
      */
     private function wait(int $generation, \Throwable $e): void {
-        mtrace('local_privateai: the new index waits: ' . $e->getMessage());
+        mtrace('local_privateai: the new index waits: ' . server_exception::detail_of($e));
         if (index_build::update($generation, ['status' => index_build::WAITING, 'error' => diagnostics::code($e)])) {
             index_build::queue($generation, self::RETRY_DELAY);
         }

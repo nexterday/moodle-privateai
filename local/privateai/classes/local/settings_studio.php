@@ -211,7 +211,8 @@ final class settings_studio {
             $data = setting_value::decode($setting, $changes[$name]);
             $before = setting_value::canonical($setting, $setting->get_setting());
             $after = setting_value::canonical($setting, $data);
-            if ($before === $after) {
+            if ($before === $after || ($after === '' && $setting instanceof \local_privateai\admin\setting_password)) {
+                // The field of a password is always empty, so an empty one is no change.
                 continue;
             }
             [$section, $risk] = settings_catalogue::SETTINGS[$name];

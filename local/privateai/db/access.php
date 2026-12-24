@@ -48,6 +48,16 @@ $capabilities = [
             'manager' => CAP_ALLOW,
         ],
     ],
+    // Draft course plans from a syllabus. Adding one to the course also needs the capabilities to change the course.
+    'local/privateai:buildcourse' => [
+        'riskbitmask' => RISK_XSS,
+        'captype' => 'write',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
     // Generate Moodle XML question files from course content.
     'local/privateai:generatequiz' => [
         'riskbitmask' => RISK_XSS,
@@ -83,6 +93,17 @@ $capabilities = [
     // See anonymised course insights: popular questions, topics students struggle with, unanswered questions.
     'local/privateai:viewinsights' => [
         'captype' => 'read',
+        'contextlevel' => CONTEXT_COURSE,
+        'archetypes' => [
+            'teacher' => CAP_ALLOW,
+            'editingteacher' => CAP_ALLOW,
+            'manager' => CAP_ALLOW,
+        ],
+    ],
+    // Read questions learners sent to their teachers, with names, answer them and share answers with the course.
+    'local/privateai:answerquestions' => [
+        'riskbitmask' => RISK_PERSONAL | RISK_SPAM,
+        'captype' => 'write',
         'contextlevel' => CONTEXT_COURSE,
         'archetypes' => [
             'teacher' => CAP_ALLOW,

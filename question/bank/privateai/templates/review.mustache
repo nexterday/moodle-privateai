@@ -1,0 +1,118 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template qbank_privateai/review
+
+    Written questions, to choose from and save.
+
+    Example context (json):
+    {
+        "actionurl": "#", "id": 3, "sesskey": "abc", "iswaiting": false, "progress": "", "error": "", "missing": "",
+        "incomplete": false, "empty": "", "canpick": true,
+        "categories": [{"name": "Course: Geography", "options": [{"value": "5,20", "name": "Rivers", "selected": true}]}],
+        "questions": [{
+            "index": 0, "number": 1, "type": "Multiple choice", "question": "What carries sand to the sea?",
+            "answers": [{"text": "A river", "correct": true, "explanation": "Water moves sand."},
+                {"text": "The moon", "correct": false, "explanation": "The moon causes tides."}],
+            "explanation": "", "source": "Rivers", "level": "Remember", "issaved": false,
+            "levels": [{"value": "remember", "name": "Remember", "selected": true}]
+        }]
+    }
+}}
+<div class="local-privateai qpai">
+    {{#iswaiting}}
+        <div class="alert alert-info" role="status">
+            <p class="mb-1">{{#str}} review:waiting, qbank_privateai {{/str}}</p>
+            <p class="mb-0">{{progress}}</p>
+        </div>
+    {{/iswaiting}}
+    {{#error}}
+        <div class="alert alert-danger">
+            <p class="mb-1">{{#str}} review:failed, qbank_privateai {{/str}}</p>
+            <p class="mb-0">{{error}}</p>
+        </div>
+    {{/error}}
+    {{#missing}}<div class="alert alert-warning">{{missing}}</div>{{/missing}}
+    {{#incomplete}}<div class="alert alert-warning">{{#str}} review:incomplete, qbank_privateai {{/str}}</div>{{/incomplete}}
+    {{#empty}}<div class="alert alert-warning">{{#str}} review:empty, qbank_privateai, {{empty}} {{/str}}</div>{{/empty}}
+    <form method="post" action="{{actionurl}}">
+        <input type="hidden" name="id" value="{{id}}">
+        <input type="hidden" name="sesskey" value="{{sesskey}}">
+        {{#canpick}}<p>{{#str}} review:intro, qbank_privateai {{/str}}</p>{{/canpick}}
+        {{#questions}}
+        <section class="card mb-3" aria-labelledby="qpai-question-{{index}}" data-region="qpai-question">
+            <div class="card-body">
+                <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+                    <h3 class="h5 mb-0" id="qpai-question-{{index}}">{{#str}} review:question, qbank_privateai, {{number}} {{/str}}</h3>
+                    <span class="badge text-bg-secondary">{{type}}</span>
+                    {{#issaved}}<span class="badge text-bg-success">{{#str}} review:issaved, qbank_privateai {{/str}}</span>
+                    <span class="badge text-bg-secondary">{{level}}</span>{{/issaved}}
+                </div>
+                <p class="qpai-text">{{question}}</p>
+                <ul class="list-unstyled">
+                    {{#answers}}
+                    <li class="mb-1">
+                        {{#correct}}<span class="text-success-emphasis fw-bold me-1" aria-hidden="true">&#10003;</span><span class="visually-hidden">{{#str}} review:right, qbank_privateai {{/str}}</span>{{/correct}}
+                        {{^correct}}<span class="text-danger-emphasis fw-bold me-1" aria-hidden="true">&#10007;</span><span class="visually-hidden">{{#str}} review:wrong, qbank_privateai {{/str}}</span>{{/correct}}
+                        <span class="qpai-text">{{text}}</span>
+                        {{#explanation}}<div class="small text-body-secondary ms-4 qpai-text">{{explanation}}</div>{{/explanation}}
+                    </li>
+                    {{/answers}}
+                </ul>
+                {{#explanation}}<p class="qpai-text"><strong>{{#str}} review:explanation, qbank_privateai {{/str}}</strong> {{explanation}}</p>{{/explanation}}
+                {{#source}}<p class="small text-body-secondary">{{#str}} review:source, qbank_privateai, {{source}} {{/str}}</p>{{/source}}
+                {{^issaved}}
+                <div class="d-flex flex-wrap align-items-center gap-3">
+                    <div class="form-check">
+                        <input class="form-check-input" type="checkbox" name="pick[{{index}}]" value="1" id="qpai-pick-{{index}}" checked>
+                        <label class="form-check-label" for="qpai-pick-{{index}}">{{#str}} review:pick, qbank_privateai, {{number}} {{/str}}</label>
+                    </div>
+                    <div class="d-flex align-items-center gap-2">
+                        <label for="qpai-level-{{index}}">{{#str}} review:level, qbank_privateai, {{number}} {{/str}}</label>
+                        <select class="form-select w-auto" name="level[{{index}}]" id="qpai-level-{{index}}">
+                            {{#levels}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/levels}}
+                        </select>
+                    </div>
+                </div>
+                {{/issaved}}
+            </div>
+        </section>
+        {{/questions}}
+        {{#canpick}}
+        <div class="mb-3">
+            <label class="form-label" for="qpai-category">{{#str}} review:category, qbank_privateai {{/str}}</label>
+            <select class="form-select w-auto mw-100" name="category" id="qpai-category">
+                {{#categories}}
+                <optgroup label="{{name}}">
+                    {{#options}}<option value="{{value}}"{{#selected}} selected{{/selected}}>{{name}}</option>{{/options}}
+                </optgroup>
+                {{/categories}}
+            </select>
+        </div>
+        <div class="mb-3">
+            <label class="form-label" for="qpai-status">{{#str}} review:status, qbank_privateai {{/str}}</label>
+            <select class="form-select w-auto mw-100" name="status" id="qpai-status" aria-describedby="qpai-status-about">
+                <option value="draft">{{#str}} review:status_draft, qbank_privateai {{/str}}</option>
+                <option value="ready">{{#str}} review:status_ready, qbank_privateai {{/str}}</option>
+            </select>
+            <div class="form-text" id="qpai-status-about">{{#str}} review:status_about, qbank_privateai {{/str}}</div>
+        </div>
+        <button type="submit" class="btn btn-primary" name="action" value="save">{{#str}} review:save, qbank_privateai {{/str}}</button>
+        {{/canpick}}
+        <button type="submit" class="btn btn-secondary" name="action" value="delete">{{#str}} review:delete, qbank_privateai {{/str}}</button>
+    </form>
+</div>

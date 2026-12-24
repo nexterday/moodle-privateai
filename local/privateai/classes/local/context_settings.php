@@ -40,7 +40,7 @@ final class context_settings {
 
     /** @var string[] Features. */
     public const FEATURES = ['chat', 'socratic', 'studytools', 'quizcoach', 'checkpoints', 'editortools', 'teachertools',
-        'insights'];
+        'insights', 'askteacher'];
 
     /**
      * Setting definitions: type, default, group, levels where the key can be set, and choices.

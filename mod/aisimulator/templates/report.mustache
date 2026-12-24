@@ -1,0 +1,58 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template mod_aisimulator/report
+
+    Attempts of learners for graders.
+
+    Context variables required for this template:
+    * hasrows, rows - Attempts: learner, attempt, url, state, needsteacher, time, percent and suggested.
+    * isgraded - Whether there are points.
+    * paging - Links to the other pages (HTML).
+
+    Example context (json):
+    {"hasrows": true, "isgraded": true, "paging": "", "rows": [{"learner": "Aisha Khan", "attempt": 1, "url": "#",
+        "state": "Waits for you", "needsteacher": true, "time": "Monday, 3 May", "percent": "", "suggested": "80%"}]}
+}}
+{{^hasrows}}<div class="alert alert-info">{{#str}}report:none, mod_aisimulator{{/str}}</div>{{/hasrows}}
+{{#hasrows}}
+<div class="table-responsive">
+    <table class="table" data-region="asim-report">
+        <thead>
+            <tr>
+                <th scope="col">{{#str}}report:learner, mod_aisimulator{{/str}}</th>
+                <th scope="col">{{#str}}attempt, mod_aisimulator{{/str}}</th>
+                <th scope="col">{{#str}}state, mod_aisimulator{{/str}}</th>
+                <th scope="col">{{#str}}report:submitted, mod_aisimulator{{/str}}</th>
+                {{#isgraded}}<th scope="col">{{#str}}result, mod_aisimulator{{/str}}</th>{{/isgraded}}
+            </tr>
+        </thead>
+        <tbody>
+            {{#rows}}
+            <tr>
+                <th scope="row">{{learner}}</th>
+                <td><a href="{{url}}" aria-label="{{#str}}report:open, mod_aisimulator, {{#quote}}{{learner}}{{/quote}}{{/str}} {{attempt}}">{{attempt}}</a></td>
+                <td>{{#needsteacher}}<strong>{{state}}</strong>{{/needsteacher}}{{^needsteacher}}{{state}}{{/needsteacher}}</td>
+                <td>{{time}}{{^time}}-{{/time}}</td>
+                {{#isgraded}}<td>{{percent}}{{#suggested}}{{#str}}report:suggested, mod_aisimulator, {{suggested}}{{/str}}{{/suggested}}</td>{{/isgraded}}
+            </tr>
+            {{/rows}}
+        </tbody>
+    </table>
+</div>
+{{{paging}}}
+{{/hasrows}}

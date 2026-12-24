@@ -80,7 +80,7 @@ if ($action !== '') {
                 throw new moodle_exception('invalidaction');
         }
     } catch (moodle_exception $e) {
-        redirect($back, $e->getMessage(), null, notification::NOTIFY_ERROR);
+        redirect($back, \local_privateai\server_exception::detail_of($e), null, notification::NOTIFY_ERROR);
     }
     redirect($back, get_string('eval:did_' . $action, $c), null, notification::NOTIFY_SUCCESS);
 }

@@ -44,11 +44,15 @@ final class partial_answer {
     /** @var string The request failed. */
     public const FAILED = 'failed';
 
+    /** @var string Ending of the key that asks the writer to stop. */
+    private const STOP = '_stop';
+
     /** @var float Seconds between two saves. */
     private const INTERVAL = 0.4;
 
     /** @var array State shared with the reader. */
-    private array $data = ['state' => self::WRITING, 'text' => '', 'html' => '', 'message' => '', 'sources' => []];
+    private array $data = ['state' => self::WRITING, 'text' => '', 'html' => '', 'message' => '', 'sources' => [],
+        'nosource' => false, 'cards' => []];
 
     /** @var float Time of the last save. */
     private float $saved = 0.0;
@@ -80,8 +84,9 @@ final class partial_answer {
     /**
      * Take an event of the answer.
      *
-     * @param string $type Event: sources, token or tool.
+     * @param string $type Event: sources, cards, token or tool.
      * @param mixed $data Data.
+     * @throws \moodle_exception When the owner stopped the answer.
      */
     public function event(string $type, mixed $data): void {
         if ($type === 'token') {
@@ -89,8 +94,12 @@ final class partial_answer {
             if (microtime(true) - $this->saved < self::INTERVAL) {
                 return;
             }
-        } else if ($type === 'sources') {
-            $this->data['sources'] = $data;
+        } else if ($type === 'sources' || $type === 'cards') {
+            $this->data[$type] = $data;
+        }
+        if (self::cache()->get(self::key($this->userid, $this->pollid) . self::STOP)) {
+            self::cache()->delete(self::key($this->userid, $this->pollid) . self::STOP);
+            throw new \moodle_exception('error:answerstopped', 'local_privateai');
         }
         $this->save();
     }
@@ -99,9 +108,11 @@ final class partial_answer {
      * The answer is complete.
      *
      * @param string $html Cleaned HTML.
+     * @param array[] $sources Sources, cleaned.
+     * @param bool $nosource Whether the answer names none.
      */
-    public function finish(string $html): void {
-        $this->data = ['state' => self::DONE, 'html' => $html] + $this->data;
+    public function finish(string $html, array $sources = [], bool $nosource = false): void {
+        $this->data = ['state' => self::DONE, 'html' => $html, 'sources' => $sources, 'nosource' => $nosource] + $this->data;
         $this->save();
     }
 
@@ -116,24 +127,36 @@ final class partial_answer {
     }
 
     /**
-     * Read an answer. It is forgotten as soon as its last state was read.
+     * Ask the request that writes an answer to end. It does so with the next word of the model.
      *
      * @param int $userid Owner.
      * @param string $pollid Id.
-     * @return array Keys: state, text, html, message, sources.
      */
-    public static function read(int $userid, string $pollid): array {
+    public static function stop(int $userid, string $pollid): void {
+        self::cache()->set(self::key($userid, $pollid) . self::STOP, 1);
+    }
+
+    /**
+     * Read an answer. It is forgotten as soon as its last state was read, or after ten minutes when it is kept.
+     *
+     * @param int $userid Owner.
+     * @param string $pollid Id.
+     * @param bool $keep Keep it for a caller that can lose the answer on its way, such as a phone.
+     * @return array Keys: state, text, html, message, sources, nosource, cards.
+     */
+    public static function read(int $userid, string $pollid, bool $keep = false): array {
         $cache = self::cache();
         $key = self::key($userid, $pollid);
         $data = $cache->get($key);
         if (!is_array($data)) {
-            return ['state' => self::WAITING, 'text' => '', 'html' => '', 'message' => '', 'sources' => []];
+            return ['state' => self::WAITING, 'text' => '', 'html' => '', 'message' => '', 'sources' => [],
+                'nosource' => false, 'cards' => []];
         }
         if ($data['state'] === self::WRITING && $data['time'] < time() - config::timeout() - MINSECS) {
             // The request ended without a word, for example because the web server stopped it.
             $data = ['state' => self::FAILED, 'message' => get_string('error:generic', 'local_privateai')] + $data;
         }
-        if ($data['state'] !== self::WRITING) {
+        if ($data['state'] !== self::WRITING && !$keep) {
             $cache->delete($key);
         }
         unset($data['time']);

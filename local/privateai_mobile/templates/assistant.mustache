@@ -1,0 +1,101 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template local_privateai_mobile/assistant
+
+    The assistant in the Moodle App. Square and pointed brackets are for Angular, which draws the conversation.
+
+    Example context (json):
+    {
+        "name": "Study Buddy", "resting": "", "socratic": true, "study": true, "speakingurl": "#", "outside": false
+    }
+}}
+{{=<% %>=}}
+<ion-list class="local-privateai-mobile">
+    <ion-item class="ion-text-wrap" lines="none">
+        <ion-label>
+            <h2>{{ name }}</h2>
+            <p><%#str%>disclaimer, local_privateai<%/str%><%#outside%> <%#str%>disclaimer:outside, local_privateai<%/str%><%/outside%></p>
+        </ion-label>
+    </ion-item>
+    <div role="log" aria-live="polite">
+        <ion-card *ngFor="let turn of turns" [attr.data-mine]="turn.mine ? 1 : 0">
+            <ion-card-content>
+                <p *ngIf="turn.mine"><strong><%#str%>you, local_privateai_mobile<%/str%></strong></p>
+                <p *ngIf="turn.text &amp;&amp; !turn.html" style="white-space: pre-wrap">{{ turn.text }}</p>
+                <div *ngFor="let card of turn.cards">
+                    <p><strong>{{ card.title }}</strong></p>
+                    <p>{{ card.result }}</p>
+                    <p *ngFor="let row of card.rows">{{ row.label }}: {{ row.value }}</p>
+                    <p *ngIf="card.wording"><em>{{ card.wording }}</em></p>
+                    <p *ngIf="card.source">{{ card.source }}</p>
+                    <p><%#str%>calc:bycode, local_privateai<%/str%></p>
+                </div>
+                <core-format-text *ngIf="turn.html" [text]="turn.html" [filter]="false"></core-format-text>
+                <div *ngFor="let item of turn.items; let i = index">
+                    <ion-button *ngIf="item.front" expand="block" fill="outline" class="ion-text-wrap" (click)="item.open = !item.open"
+                        [attr.aria-expanded]="item.open ? 'true' : 'false'">{{ i + 1 }}. {{ item.front }}</ion-button>
+                    <p *ngIf="item.front &amp;&amp; item.open">{{ item.back }}</p>
+                    <p *ngIf="item.question"><strong>{{ i + 1 }}. {{ item.question }}</strong></p>
+                    <ion-button *ngFor="let option of item.options; let o = index" expand="block" fill="outline" class="ion-text-wrap"
+                        [attr.aria-pressed]="item.chosen === o ? 'true' : 'false'" (click)="item.chosen = o">{{ option }}</ion-button>
+                    <p *ngIf="item.question &amp;&amp; item.chosen === item.correct" role="status"><%#str%>study:correct, local_privateai<%/str%> {{ item.explanation }}</p>
+                    <p *ngIf="item.question &amp;&amp; item.chosen !== undefined &amp;&amp; item.chosen !== item.correct" role="status"><%#str%>study:incorrect, local_privateai<%/str%></p>
+                </div>
+                <p *ngIf="turn.nosource"><%#str%>nosource, local_privateai_mobile<%/str%></p>
+                <div *ngIf="turn.sources.length">
+                    <p><strong><%#str%>sources, local_privateai_mobile<%/str%></strong></p>
+                    <p *ngFor="let source of turn.sources"><span *ngIf="source.index">[{{ source.index }}] </span><a [href]="source.url" core-link [capture]="true">{{ source.label }}</a></p>
+                </div>
+                <p *ngIf="turn.state === 'waiting'" role="status"><ion-spinner aria-hidden="true"></ion-spinner> <%#str%>thinking, local_privateai<%/str%></p>
+                <p *ngIf="turn.message" role="alert">{{ turn.message }}</p>
+            </ion-card-content>
+        </ion-card>
+    </div>
+    <%#resting%>
+        <ion-card><ion-card-content role="status">{{ resting }}</ion-card-content></ion-card>
+    <%/resting%>
+    <%^resting%>
+        <%#study%>
+            <ion-item class="ion-text-wrap" lines="none"><ion-label><h3><%#str%>study:title, local_privateai<%/str%></h3>
+                <p><%#str%>study:about, local_privateai_mobile<%/str%></p></ion-label></ion-item>
+            <div class="ion-padding-horizontal">
+                <ion-button size="small" fill="outline" [disabled]="busy" (click)="send('summary')"><%#str%>study:summary, local_privateai<%/str%></ion-button>
+                <ion-button size="small" fill="outline" [disabled]="busy" (click)="send('explain')"><%#str%>study:explain, local_privateai_mobile<%/str%></ion-button>
+                <ion-button size="small" fill="outline" [disabled]="busy" (click)="send('flashcards')"><%#str%>study:flashcards, local_privateai<%/str%></ion-button>
+                <ion-button size="small" fill="outline" [disabled]="busy" (click)="send('practice')"><%#str%>study:practice, local_privateai<%/str%></ion-button>
+            </div>
+        <%/study%>
+        <%#socratic%>
+            <ion-item><ion-toggle [(ngModel)]="socratic"><%#str%>mode:socratic, local_privateai<%/str%></ion-toggle></ion-item>
+        <%/socratic%>
+        <ion-item>
+            <ion-textarea [(ngModel)]="question" name="question" [autoGrow]="true" [rows]="2" [maxlength]="4000" labelPlacement="stacked"
+                label="<%#str%>askplaceholder, local_privateai<%/str%>"></ion-textarea>
+        </ion-item>
+        <div class="ion-padding-horizontal">
+            <ion-button *ngIf="!busy" expand="block" [disabled]="!question.trim()" (click)="send('ask')"><%#str%>send, local_privateai<%/str%></ion-button>
+            <ion-button *ngIf="busy" expand="block" color="medium" (click)="stop()"><%#str%>chat:stop, local_privateai<%/str%></ion-button>
+            <ion-button *ngIf="!busy &amp;&amp; turns.length" expand="block" fill="clear" (click)="clear()"><%#str%>clearconversation, local_privateai<%/str%></ion-button>
+        </div>
+    <%/resting%>
+    <%#speakingurl%>
+        <ion-item class="ion-text-wrap" button="true" detail="true" href="<%speakingurl%>" core-link [capture]="false">
+            <ion-label><h3><%#str%>speaking, local_privateai_mobile<%/str%></h3><p><%#str%>speaking:about, local_privateai_mobile<%/str%></p></ion-label>
+        </ion-item>
+    <%/speakingurl%>
+</ion-list>

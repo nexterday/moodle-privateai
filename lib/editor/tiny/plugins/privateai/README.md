@@ -8,10 +8,13 @@ This file is part of Moodle - https://moodle.org/
 
 # Private AI writing tools (`tiny_privateai`)
 
-Part of the [Private AI suite](../../../../../README.md). Adds a Private AI menu and toolbar button to
+Part of the [Private AI suite](https://github.com/nexterday/moodle-privateai/blob/main/README.md). Adds a Private AI menu and toolbar button to
 the TinyMCE editor.
 
 - Improve, simplify or shorten the selected text, or translate it into an installed language.
+- Adapt a text for learners with different needs: a step-by-step checklist, clear and literal wording, easy to read (A2)
+  or plain language (B1). The original stays above it unless you choose to replace it.
+- Draw a concept map from a text. This needs `filter_privateai`.
 - Draft a marking rubric from an assignment description.
 - Draft alt text for an image in the editor, using the local vision model.
 - Every result is shown in a preview first; nothing changes until the author accepts it.

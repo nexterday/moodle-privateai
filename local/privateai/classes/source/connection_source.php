@@ -58,7 +58,11 @@ class connection_source {
      * @return array List of records (arrays).
      */
     public function fetch(int $limit = self::MAX_RECORDS): array {
-        return $this->connection->driver === 'sql' ? $this->fetch_sql($limit) : $this->fetch_rest($limit);
+        return match ($this->connection->driver) {
+            'sql' => $this->fetch_sql($limit),
+            'rest' => $this->fetch_rest($limit),
+            default => [],
+        };
     }
 
     /**
@@ -108,6 +112,10 @@ class connection_source {
      * @return array Counters: records, documents, chunks, embedded, deleted.
      */
     public function sync(?callable $log = null, ?indexer $indexer = null): array {
+        if ($this->connection->driver === connections::LIBRARY) {
+            // Papers reach the index with the courses they are approved for, see paper_provider.
+            return ['records' => 0, 'documents' => 0, 'chunks' => 0, 'embedded' => 0, 'deleted' => 0];
+        }
         $start = time();
         \local_privateai\local\mapper::reset_cache();
         $records = $this->fetch();
@@ -169,7 +177,7 @@ class connection_source {
             if ($response->getStatusCode() !== 200) {
                 throw new \moodle_exception('error:sourcehttp', 'local_privateai', '', $response->getStatusCode());
             }
-            $data = json_decode((string)$response->getBody()->read(50 * 1024 * 1024), true);
+            $data = json_decode(base::read_body($response->getBody(), 50 * 1024 * 1024), true);
             if (!is_array($data)) {
                 throw new \moodle_exception('error:sourcejson', 'local_privateai');
             }

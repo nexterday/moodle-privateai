@@ -20,6 +20,7 @@ namespace local_privateai\tool;
 
 use local_privateai\config;
 use local_privateai\context_collector;
+use local_privateai\local\desk\deadlines;
 
 /**
  * Lists the user's upcoming deadlines from the calendar's action events (the Timeline block's data).
@@ -57,30 +58,23 @@ class upcoming_deadlines implements tool_interface {
 
     #[\Override]
     public function execute(array $arguments, int $userid, int $courseid): array {
-        global $CFG;
-        require_once($CFG->dirroot . '/calendar/lib.php');
         $days = min(90, max(1, (int)($arguments['days'] ?? 14)));
-        $user = \core_user::get_user($userid, '*', MUST_EXIST);
         $now = time();
-        $events = \core_calendar\local\api::get_action_events_by_timesort($now, $now + $days * DAYSECS, null, 50, true, $user);
-        $allowed = array_flip(context_collector::resolve_scope($userid, $courseid));
         $items = [];
-        foreach ($events as $event) {
-            $course = $event->get_course();
-            $eventcourseid = $course ? (int)$course->get('id') : 0;
-            if ($eventcourseid && !isset($allowed[$eventcourseid])) {
+        foreach (deadlines::collect($userid, context_collector::resolve_scope($userid, $courseid)) as $item) {
+            if ($item['time'] > $now + $days * DAYSECS || $item['state'] === deadlines::DONE) {
                 continue;
             }
-            $cm = $event->get_course_module();
             $items[] = [
-                'name' => format_string($event->get_name()),
-                'course' => $course ? format_string((string)$course->get('fullname')) : '',
-                'due' => userdate($event->get_times()->get_sort_time()->getTimestamp(), get_string(
-                    'strftimedatetime',
-                    'langconfig'
-                )),
-                'url' => $cm ? (new \moodle_url('/mod/' . $cm->get('modname') . '/view.php', ['id' => $cm->get('id')]))->out(false)
-                    : '',
+                'name' => $item['name'],
+                'course' => format_string(get_course($item['courseid'])->fullname),
+                'due' => userdate($item['time'], get_string('strftimedatetime', 'langconfig')),
+                'state' => match (true) {
+                    $item['time'] < $now => 'late, can still be handed in',
+                    $item['state'] === deadlines::STARTED => 'started, not handed in',
+                    default => 'open',
+                },
+                'url' => $item['url'],
             ];
         }
         return ['days' => $days, 'count' => count($items), 'deadlines' => $items];

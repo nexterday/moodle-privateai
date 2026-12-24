@@ -25,6 +25,7 @@ use core_external\external_single_structure;
 use core_external\external_value;
 use local_privateai\config;
 use local_privateai\local\http_security;
+use local_privateai\server_exception;
 
 /**
  * One-click fixes of the setup wizard (local_privateai_setup_fix).
@@ -75,7 +76,7 @@ class setup_fix extends external_api {
         } catch (\invalid_parameter_exception $e) {
             throw $e;
         } catch (\moodle_exception $e) {
-            return self::result(false, $e->getMessage());
+            return self::result(false, server_exception::detail_of($e));
         }
     }
 

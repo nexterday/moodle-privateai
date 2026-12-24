@@ -28,6 +28,7 @@ use local_privateai\api;
  * - complete_structured: prompt, schema, system (optional).
  * - vision_analyze: fileid (a stored file in the job's context or a draft file of the job's user), prompt.
  * - reindex_course: courseid.
+ * - plan_course: planid (a course plan of the job's user).
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -70,6 +71,8 @@ class builtin_handler implements handler_interface {
             case 'reindex_course':
                 $course = get_course((int)($p['courseid'] ?? 0));
                 return (new \local_privateai\indexer())->index_course($course);
+            case 'plan_course':
+                return \local_privateai\local\course_planner::work($job);
         }
         throw new \coding_exception('Unknown built-in job type.');
     }

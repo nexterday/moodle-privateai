@@ -26,16 +26,23 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['action_alttext'] = 'Write alt text for the selected image';
+$string['action_checklist'] = 'Step-by-step checklist';
+$string['action_conceptmap'] = 'Draw a concept map';
+$string['action_easyread'] = 'Easy to read (level A2)';
 $string['action_improve'] = 'Improve writing';
+$string['action_literal'] = 'Clear and literal wording';
+$string['action_plainread'] = 'Plain language (level B1)';
 $string['action_rubric'] = 'Draft a marking rubric';
 $string['action_shorten'] = 'Shorten';
 $string['action_simplify'] = 'Simplify language';
 $string['action_translate'] = 'Translate…';
+$string['adapt'] = 'Adapt for learners';
 $string['alttextdone'] = 'Alt text added: {$a}';
 $string['buttontitle'] = 'Private AI';
 $string['emptyselection'] = 'Select some text first.';
 $string['eventtexttransformed'] = 'Editor text changed with Private AI';
 $string['insert'] = 'Insert';
+$string['keeporiginal'] = 'Keep the original text and add this version below it';
 $string['language'] = 'Language';
 $string['noimage'] = 'Select an image you uploaded in this editor first.';
 $string['notdraftimage'] = 'Only images uploaded in this editor can be described.';

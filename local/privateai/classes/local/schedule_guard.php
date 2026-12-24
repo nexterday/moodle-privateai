@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace local_privateai\local;
 
 use local_privateai\config;
+use local_privateai\hook\register_extensions;
 use local_privateai\node_guard;
 
 /**
@@ -36,9 +37,9 @@ use local_privateai\node_guard;
 final class schedule_guard {
     /**
      * @var string[] Kinds of heavy work: full index passes and new indexes, text recognition, model downloads, batch
-     * grading and video. Spokes name theirs when they queue a job, see api::enqueue_job().
+     * grading, video and translation. Spokes name theirs when they queue a job, see api::enqueue_job().
      */
-    public const KINDS = ['index', 'ocr', 'modelpull', 'grading', 'video'];
+    public const KINDS = ['index', 'ocr', 'modelpull', 'grading', 'video', 'translation'];
 
     /** @var int Default start of the window, hour of the day. */
     public const DEFAULT_START = 22;
@@ -200,16 +201,18 @@ final class schedule_guard {
     }
 
     /**
-     * Condition for the tasks that wait for the window.
+     * Condition for the tasks that wait for the window: those of the hub and of the plugins connected to it.
      *
      * @param int $now Time.
      * @return array [select, params]
      */
     private static function waiting_sql(int $now): array {
         global $DB;
+        $components = array_merge(['local_privateai'], array_keys(register_extensions::dispatch_once()->get_clients()));
+        [$insql, $params] = $DB->get_in_or_equal(array_unique($components), SQL_PARAMS_NAMED, 'component');
         return [
-            'component = :component AND nextruntime > :now AND ' . $DB->sql_like('customdata', ':mark'),
-            ['component' => 'local_privateai', 'now' => $now, 'mark' => '%"' . self::MARK . '":%'],
+            "component $insql AND nextruntime > :now AND " . $DB->sql_like('customdata', ':mark'),
+            $params + ['now' => $now, 'mark' => '%"' . self::MARK . '":%'],
         ];
     }
 

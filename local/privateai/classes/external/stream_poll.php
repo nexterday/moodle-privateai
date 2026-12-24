@@ -20,7 +20,6 @@ namespace local_privateai\external;
 
 use core_external\external_api;
 use core_external\external_function_parameters;
-use core_external\external_multiple_structure;
 use core_external\external_single_structure;
 use core_external\external_value;
 use local_privateai\local\partial_answer;
@@ -70,11 +69,9 @@ class stream_poll extends external_api {
             'text' => new external_value(PARAM_RAW, 'Plain text so far'),
             'html' => new external_value(PARAM_RAW, 'Cleaned HTML of the complete answer'),
             'message' => new external_value(PARAM_TEXT, 'Reason when the request failed'),
-            'sources' => new external_multiple_structure(new external_single_structure([
-                'index' => new external_value(PARAM_INT, 'Citation number'),
-                'label' => new external_value(PARAM_TEXT, 'Source title'),
-                'url' => new external_value(PARAM_URL, 'Link to the source'),
-            ])),
+            'sources' => ask::sources_structure(),
+            'nosource' => new external_value(PARAM_BOOL, 'Whether the complete answer names no source'),
+            'cards' => ask::cards_structure(),
         ]);
     }
 }
