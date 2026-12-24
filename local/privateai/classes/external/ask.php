@@ -115,7 +115,7 @@ class ask extends external_api {
     public static function format_result(array $result, \context $context): array {
         return [
             'answer' => $result['answer'],
-            'answerhtml' => format_text($result['answer'], FORMAT_MARKDOWN, ['context' => $context]),
+            'answerhtml' => \local_privateai\local\answer_html::render($result['answer'], $context),
             'mode' => $result['mode'],
             'messageid' => (int)$result['messageid'],
             'sources' => array_map(fn($s) => ['index' => (int)$s['index'], 'label' => format_string($s['label']),

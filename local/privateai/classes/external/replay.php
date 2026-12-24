@@ -77,7 +77,7 @@ class replay extends external_api {
         );
         $response = [
             'ok' => $result['ok'],
-            'answerhtml' => $result['ok'] ? format_text($result['answer'], FORMAT_MARKDOWN, ['context' => $context]) : '',
+            'answerhtml' => $result['ok'] ? \local_privateai\local\answer_html::render($result['answer'], $context) : '',
             'message' => $result['message'],
             'sources' => array_map(fn(array $s) => ['index' => (int)$s['index'], 'label' => format_string($s['label']),
                 'url' => clean_param($s['url'], PARAM_URL)], $result['sources']),

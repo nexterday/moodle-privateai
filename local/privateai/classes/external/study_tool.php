@@ -85,7 +85,7 @@ class study_tool extends external_api {
         }
         return [
             'tool' => $result['tool'],
-            'html' => $result['text'] !== '' ? format_text($result['text'], FORMAT_MARKDOWN, ['context' => $context]) : '',
+            'html' => $result['text'] !== '' ? \local_privateai\local\answer_html::render($result['text'], $context) : '',
             'items' => $items,
             'sources' => array_map(fn($s) => ['index' => (int)$s['index'], 'label' => format_string($s['label']),
                 'url' => clean_param($s['url'], PARAM_URL)], $result['sources']),

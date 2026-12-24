@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace local_privateai\local;
 
+use local_privateai\backend\backend_interface;
 use local_privateai\config;
 
 /**
@@ -27,6 +28,9 @@ use local_privateai\config;
  * and family names of the people who share a course with the asker. Each different detail gets its own placeholder
  * such as [PERSON_1], the same one every time it appears in the request, so the model can still tell people apart.
  * Only the asker gets the answer, so the details are restored for them alone. One scrubber serves one request.
+ *
+ * Search vectors have no answer to restore, and a passage and a question have to look the same to be found. For them
+ * mask() writes [PERSON] without a number. This happens only when the search model runs outside the network of the site.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -86,6 +90,9 @@ final class scrubber {
     /** @var string Streamed text held back because it may be the start of a placeholder. */
     private string $pending = '';
 
+    /** @var bool Whether placeholders are written without a number and not remembered. */
+    private bool $masking = false;
+
     /**
      * Constructor.
      *
@@ -133,6 +140,19 @@ final class scrubber {
         }
         $people = config::get('scrubbernames', 1) ? self::people($userid, $context) : [];
         return new self(self::id_examples(), $people);
+    }
+
+    /**
+     * The scrubber for texts that become search vectors, or null when they may be sent as they are: the filter is off, or
+     * the search model runs in the network of the site, where names help to find passages.
+     *
+     * @param backend_interface $backend Backend that makes the vectors.
+     * @param int $userid Asker, 0 for automatic work.
+     * @param \context|null $context Where the text belongs.
+     * @return self|null
+     */
+    public static function for_vectors(backend_interface $backend, int $userid, ?\context $context): ?self {
+        return self::is_enabled() && !$backend->is_local() ? self::for_request($userid, $context) : null;
     }
 
     /**
@@ -202,6 +222,21 @@ final class scrubber {
             $text = $this->replace($pattern, 'person', $text);
         }
         return $text;
+    }
+
+    /**
+     * Replace the personal details in a text for good, by placeholders without a number such as [PERSON].
+     *
+     * @param string $text Text.
+     * @return string
+     */
+    public function mask(string $text): string {
+        $this->masking = true;
+        try {
+            return $this->scrub($text);
+        } finally {
+            $this->masking = false;
+        }
     }
 
     /**
@@ -413,6 +448,9 @@ final class scrubber {
      * @return string
      */
     private function placeholder(string $kind, string $original): string {
+        if ($this->masking) {
+            return '[' . strtoupper($kind) . ']';
+        }
         $key = $kind . '|' . \core_text::strtolower(preg_replace('/\s+/u', ' ', $original) ?? $original);
         if (!isset($this->placeholders[$key])) {
             $this->numbers[$kind] = ($this->numbers[$kind] ?? 0) + 1;

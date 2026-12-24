@@ -11,9 +11,9 @@ This file is part of Moodle - https://moodle.org/
 
 - **Moodle Support:** Moodle 4.5 LTS to 5.3
 - **License:** GNU General Public License v3.0 (GPLv3)
-- **Cost:** 100% Free, Forever (Zero Subscriptions, Zero Token Fees)
-- **Privacy:** 100% On-Premise & Network-Isolated
-- **Current release:** 1.5.0 (2026122201). Items marked *(Round N)* below are planned, not yet released.
+- **Cost:** Free and open source (GPL v3 or later). No token fees from us.
+- **Privacy:** Stays in your network as long as you connect only servers in your network, which is the default
+- **Current release:** 1.5.1 (2026122202). Items marked *(Round N)* below are planned, not yet released.
 
 ---
 
@@ -25,7 +25,7 @@ As teachers, sysadmins, and tinkerers began testing and shaping it, the mission 
 
 The suite is built on four promises:
 
-1. **100% Free, Forever:** There are no "Enterprise" or "Pro" tiers, no commercial subscriptions, and no hidden API markups. Every feature in this suite—from basic chat to institutional compliance tools—is completely open and free for everyone.
+1. **Free and Open Source:** The suite is released under the GNU GPL v3 or later. You can use, study, change and share it. Running your own models costs no token fees, only hardware and electricity.
 2. **Built for Those Who Can't Afford Commercial AI:** Under-funded public schools, community colleges, non-profits, and institutions in developing regions deserve the exact same capabilities as wealthy organizations—even without expensive GPUs.
 3. **Ethics & Data Sovereignty First:** Your students' questions, essays, grades, and course materials belong to your institution alone. Everything stays on networks you control, protected by strict enrolment and role checks at the exact moment every question is asked.
 4. **Fool-Proof by Design ("Zero Tech-Savvy Required"):** You shouldn't need a DevOps team or an AI engineering degree to run AI in Moodle. Every plugin in this suite is designed to be installed, customized, monitored, and expanded using plain-English wizards, drag-and-drop builders, visual node canvases, self-explaining toggles, and 1-click fixes.
@@ -68,7 +68,7 @@ Private AI uses a **Hub-and-Spoke architecture** delivering 100% coverage across
    └───────────────┬───────────────┘
                    ▼
    [ Your Local AI Server (Ollama / vLLM / LocalAI / Whisper) ]
-        (Runs 100% on your network — zero cloud calls)
+        (In your own network, unless an administrator allows another server)
 ```
 
 ### Core Plugins
@@ -200,10 +200,10 @@ Answers stream smoothly via Server-Sent Events (`local/privateai/stream.php`). F
 
 * **Network Endpoint Guard:** Connections are strictly restricted to `localhost`, `127.x`, `::1`, `host.docker.internal`, and RFC 1918 private networks by default. Any external host requires an explicit, clearly labeled admin opt-in.
 * **Query-Time Access Verification:** Every retrieved document chunk is verified against the asking user's current enrolment, group membership, activity visibility, and `readprivate` capabilities *at the exact moment of the query*.
-* **Automatic PII Scrubber:** A built-in filter replaces student names, IDs, emails, and phone numbers before prompts reach the model.
+* **Privacy Filter and Its Limits:** A built-in filter replaces names of people in the course, e-mail addresses, phone numbers, and ids in the formats you set before prompts reach the model. It lowers the risk but does not make a text anonymous: it misses first names on their own, people who are not in the course, unusual spellings, and anything shown in pictures. Text for the search index is filtered only when the search model runs outside your network.
 * **Encrypted Secrets:** API tokens and database credentials are encrypted using Moodle's core encryption API and never exposed to the browser.
 * **Exam Protection:** The student assistant automatically locks during active Moodle quiz attempts and respects teacher-defined availability windows; the exam lockdown covers the whole site or chosen course categories.
-* **Zero Prompt Logging & Full Privacy API:** System events log IDs only (never prompt text). Full GDPR/Privacy API data export and deletion are built in, and student cohorts smaller than three are hidden from aggregate insights.
+* **Logs, Conversations & Privacy API:** System events log IDs only (never prompt text). The conversations of learners with the assistant are stored in Moodle, for 90 days unless you change it. Full GDPR/Privacy API data export and deletion are built in, and student cohorts smaller than three are hidden from aggregate insights.
 
 ---
 
@@ -253,8 +253,9 @@ See [`local/privateai/SDK.md`](local/privateai/SDK.md) for code examples and [`l
 
 ---
 
-## Known Limitations (1.5.0)
+## Known Limitations (1.5.1)
 
+* **Not yet tried with a real AI model.** The automated tests use a stand-in for the AI server, so there are no measured figures for answer quality or speed.
 * Answer quality depends on the model. Small CPU models are good at grounded answers and summaries, less so at long reasoning.
 * Scanned PDFs without a text layer need a text recognition connection (a Tesseract worker or a vision model) before they are indexed.
 * The automated tests (PHPUnit and Behat) use a stand-in for the AI server. Try real models, text recognition workers and pgvector on a test site before you rely on them.
