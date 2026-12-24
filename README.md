@@ -13,10 +13,6 @@ Private AI explores how far openly available language models, run on an institut
 
 This is a personal, non-commercial hobby project. It is experimental, is tested with small language models on local hardware, and comes without any warranty.
 
-- **Moodle versions:** 4.5 LTS to 5.3
-- **Current release:** 1.5.2 (2026122203)
-- **Licence:** GNU GPL v3 or later
-
 > [!NOTE]
 > **About this project**
 >
@@ -27,6 +23,10 @@ This is a personal, non-commercial hobby project. It is experimental, is tested 
 > Some features came out of conversations about AI in academia, in the Moodle community and beyond, so credit goes to everyone who shared a thought.
 >
 > Ideas, feature requests and suggestions for improvement are always welcome.
+
+- **Moodle versions:** 4.5 LTS to 5.3
+- **Current release:** 1.5.2 (2026122203)
+- **Licence:** GNU GPL v3 or later
 
 ## Background
 
