@@ -20,6 +20,10 @@ This file is part of Moodle - https://moodle.org/
 > [!WARNING]
 > **The wrong answer can be marked as right,** above all in true or false questions. In a small test this happened in 3 of 56. Some questions have two right answers, and an explanation can contradict the answer.
 
+Before you see them, the model answers its own multiple choice and true or false questions once more without the key, and those it answers differently are taken out.
+You may therefore get fewer questions than you asked for. This finds many wrong keys, but not a fault the model makes twice, a weak wrong answer or a wrong
+explanation. Short answers, matching and essays are not checked this way.
+
 Saved questions carry tags for `Private AI`, their level and their source, so you find them again.
 
 **Better results:** choose one or two activities instead of the whole course, and ask for fewer questions at a time. Unsaved lists are deleted 90 days after their last change.

@@ -353,6 +353,8 @@ final class evaluation {
             throw new \moodle_exception('error:connectiongone', 'local_privateai');
         }
         $backend = factory::get($connectionid);
+        // Waiting comes before the clock starts, and the request is not given up: its time is part of the result.
+        (new right_of_way())->wait();
         $start = microtime(true);
         $result = [];
         try {

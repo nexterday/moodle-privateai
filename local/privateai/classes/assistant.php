@@ -143,8 +143,7 @@ class assistant {
      * @return array See answer().
      */
     private function answer_in_line(array $r, \context $context, ?callable $onevent): array {
-        waiting_line::enter($r['userid']);
-        $waiting = true;
+        $waiting = waiting_line::enter($r['userid']);
         $leave = function () use (&$waiting, $r): void {
             if ($waiting) {
                 $waiting = false;

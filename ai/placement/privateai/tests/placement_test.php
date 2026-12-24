@@ -165,7 +165,7 @@ final class placement_test extends \advanced_testcase {
         set_config('practice', 1, gate::COMPONENT);
 
         if (method_exists($manager, 'is_action_enabled_in_context')) {
-            $actions = json_encode(['summarise_text' => 1, 'explain_text' => 0]);
+            $actions = json_encode([$action => 1, str_replace('summarise', 'explain', $action) => 0]);
             $DB->set_field('course_modules', 'enabledaiactions', $actions, ['id' => $this->cm->id]);
             $this->assertSame(['summary'], gate::tools($context, $userid));
             $DB->set_field('course_modules', 'enabledaiactions', null, ['id' => $this->cm->id]);

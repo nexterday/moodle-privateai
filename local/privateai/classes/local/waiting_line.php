@@ -42,10 +42,17 @@ final class waiting_line {
      * An answer waits for its first word.
      *
      * @param int $userid Person who asked.
+     * @return bool Whether the mark is new. Who finds one already there leaves it to the other request.
      */
-    public static function enter(int $userid): void {
+    public static function enter(int $userid): bool {
+        // Nobody sits in front of a background task, even when it asks in the name of a person.
+        if (right_of_way::is_background()) {
+            return false;
+        }
+        $new = (int)self::cache()->get($userid % self::PLACES) <= time();
         // The mark runs out by itself, in case the request ends without a word.
         self::cache()->set($userid % self::PLACES, time() + config::timeout());
+        return $new;
     }
 
     /**
@@ -66,6 +73,16 @@ final class waiting_line {
     public static function is_long(int $userid): bool {
         $marks = self::cache()->get_many(array_diff(range(0, self::PLACES - 1), [$userid % self::PLACES]));
         return count(array_filter($marks, fn($until): bool => (int)$until > time())) >= self::MANY;
+    }
+
+    /**
+     * Whether anybody waits at this moment.
+     *
+     * @return bool
+     */
+    public static function is_anybody(): bool {
+        $marks = self::cache()->get_many(range(0, self::PLACES - 1));
+        return (bool)array_filter($marks, fn($until): bool => (int)$until > time());
     }
 
     /**

@@ -15,5 +15,5 @@ From choosing the hardware to large sites.
 - [Streaming](streaming.md): answers that appear word by word.
 - [Where the index lives](index-storage.md): Moodle database or pgvector.
 - [Text recognition for scans](text-recognition.md): make scanned files searchable.
-- [Night-Shift](night-shift.md): let heavy work wait for the night.
+- [Night-Shift and background work](night-shift.md): people go first, and heavy work waits for the night.
 - [Clusters](clusters.md): more than one server.
