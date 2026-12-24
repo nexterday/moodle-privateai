@@ -17,6 +17,17 @@ This is a personal, non-commercial hobby project. It is experimental, is tested 
 - **Current release:** 1.5.2 (2026122203)
 - **Licence:** GNU GPL v3 or later
 
+> [!NOTE]
+> **About this project**
+>
+> Private AI is a hobby project. The idea goes back to the Covid years, and it is still evolving, as far as my free time allows.
+>
+> Many features began as ideas that came up along the way and seemed worth trying. I am not an AI expert or scientist, so expect some of them to be a bit far-fetched, or not all that useful in Moodle.
+>
+> Some features came out of conversations about AI in academia, in the Moodle community and beyond, so credit goes to everyone who shared a thought.
+>
+> Ideas, feature requests and suggestions for improvement are always welcome.
+
 ## Background
 
 Most capable AI tools for teaching are offered as cloud services. Using them usually means a price for every user and the processing of student work on servers of a third party. For many schools and universities, one or both are difficult. This project looks at an alternative: models that run locally, under the rules of the institution, with source code that anybody can read.
@@ -45,7 +56,7 @@ On Moodle 5.1 and later, plugin folders are under `public/`. Only `local_private
 Private AI is tested in two ways:
 
 - **With real language models.** I run it with `qwen2.5:3b`, `qwen2.5:7b`, the image model `qwen2.5vl:7b` and the search model `nomic-embed-text` on one computer, with invented course material. I read the results, compare them with the material and change the instructions for the models where they fall short. The recorded runs were made with the development version that follows 1.5.2.
-- **With automated tests.** PHPUnit and Behat check access rights, settings and every page on Moodle 4.5 to 5.3. They use a stand-in for the AI server, so that each run gives the same result.
+- **With automated tests.** PHPUnit and Behat check access rights, settings and the main pages on Moodle 4.5 to 5.3. They use a stand-in for the AI server, so that each run gives the same result.
 
 Larger models, ordinary server hardware, many users at once and real courses are the next steps. Results from other sites are very welcome.
 
@@ -168,9 +179,7 @@ Every command has a button in the admin interface. The guide for administrators 
 
 Private AI is still a slightly silly personal hobby. I earn nothing from it. I make it in my own time because I think good learning tools should be within reach of every school and university, and because I hope that, someday, it helps to solve some of the biggest hurdles in academia.
 
-I write code and share it. That is all. I have no idea whether anybody will ever want to use it for real, and I am curious to find out. I am not an AI scientist, so some parts may turn out to be far-fetched, or not all that useful in a real course.
-
-The project owes a lot to open conversations about teaching and AI, in the Moodle community and beyond. Thank you to everyone who shared a thought.
+I write code and share it. That is all. I have no idea whether anybody will ever want to use it for real, and I am curious to find out.
 
 ### Use and responsibility
 
