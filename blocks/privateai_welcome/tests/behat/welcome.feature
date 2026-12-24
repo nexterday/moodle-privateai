@@ -37,6 +37,7 @@ Feature: Know what to do next with Private AI
     Then I should see "Ask a question about your course" in the "Private AI" "block"
     When I log in as "teacher1"
     And I am on site homepage
+    And I change window size to "1366x1600"
     And I click on "Statistics" "text" in the "//details[contains(., 'Draft quiz questions')]" "xpath_element"
     And I click on "Draft quiz questions" "link" in the "Private AI" "block"
     Then I should see "Statistics"
