@@ -12,7 +12,7 @@ This file is part of Moodle - https://moodle.org/
 
 ## What it needs
 
-- **Without AI:** only the plugins. For PDF scans the server needs `pdftoppm` (poppler-utils), the PHP extension Imagick or Ghostscript (`pathtogs`). Otherwise
+- **Without AI:** only the plugins. For PDF scans the server needs `pdftoppm` (poppler-utils), Ghostscript (`pathtogs`) or the PHP extension Imagick. Otherwise
   teachers can upload pictures only.
 - **To read pages:** an image model and the [Private AI Engine](../engine.md) with the tasks `read_page` and `sort_pages`. After an update of the engine, check it
   once under **Connections**.

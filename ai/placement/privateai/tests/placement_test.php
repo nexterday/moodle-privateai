@@ -259,10 +259,10 @@ final class placement_test extends \advanced_testcase {
         }
         \core\plugininfo\aiplacement::enable_plugin('courseassist', 1);
         \core\di::get(manager::class)->create_provider_instance(
-            classname: \aiprovider_privateai\provider::class,
-            name: 'Private AI',
+            classname: \aiprovider_openai\provider::class,
+            name: 'Provider of core',
             enabled: true,
-            config: ['enabled' => true]
+            config: ['apikey' => 'none']
         );
         $names = array_column(manager::get_placement_actions_available($context, false), 'action');
         $this->assertSame($names, array_values(array_unique($names)));

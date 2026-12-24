@@ -331,7 +331,12 @@ class Storyboard {
         this.root.addEventListener('input', (e) => {
             if (e.target === this.title) {
                 this.changed();
-            } else if (e.target.matches('[data-field]')) {
+            } else if (e.target.matches('[data-field]:not(select)')) {
+                this.change(e.target);
+            }
+        });
+        this.root.addEventListener('change', (e) => {
+            if (e.target.matches('select[data-field]')) {
                 this.change(e.target);
             }
         });

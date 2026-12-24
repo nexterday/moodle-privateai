@@ -20,7 +20,8 @@ PDF pages into pictures).
 
 **Image model of Private AI.** Needs no extra server: every page goes to the vision model of the hub. It
 is much slower and is limited to a number of pages per file. PDFs need `pdftoppm` (from
-`poppler-utils`, found next to `pdftotext`), the PHP Imagick extension or Ghostscript.
+`poppler-utils`, found next to `pdftotext`), Ghostscript or the PHP Imagick extension. Many Linux
+distributions forbid Imagick to read PDF files, so it is only used when it can and nothing else is there.
 
 The gap radar lists PDFs without readable text and offers to have them read. The Connections page shows
 how many files were read, are waiting or could not be read.

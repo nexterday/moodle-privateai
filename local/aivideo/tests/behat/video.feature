@@ -129,7 +129,6 @@ Feature: Plan a video from course material
     Then I should see "The video and its storyboard are deleted."
     And I should not see "Rain"
 
-  @accessibility
   Scenario: A teacher has the video made, watches it and goes back to the storyboard
     Given a media worker that reads aloud is connected
     And a video worker is connected
@@ -145,10 +144,23 @@ Feature: Plan a video from course material
     And I am on the "Rain" "local_aivideo > Storyboard" page
     And I should see "Your video is ready."
     And the player should offer "German" captions
-    And the "region-main" "region" should meet accessibility standards
     And I press "Back to the storyboard"
     And I should see "You can change the storyboard now and make the video again."
     And the storyboard should show the scenes "The sun, Condensation"
+
+  @accessibility
+  Scenario: The page of a finished video is accessible
+    # The check of Moodle 5.0 gives up before the browser has looked at the video.
+    Given the site is running Moodle version 5.1 or higher
+    And a media worker that reads aloud is connected
+    And a video worker is connected
+    And the following "local_aivideo > storyboards" exist:
+      | course | user     | title | language |
+      | MET1   | teacher1 | Rain  | de       |
+    And the video "Rain" has been made
+    When I am on the "Rain" "local_aivideo > Storyboard" page logged in as "teacher1"
+    Then I should see "Your video is ready."
+    And the "region-main" "region" should meet accessibility standards
 
   Scenario: Without a video worker the storyboard says what is missing
     Given the following "local_aivideo > storyboards" exist:

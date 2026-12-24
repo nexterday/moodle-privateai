@@ -165,6 +165,9 @@ cannot do is in [Known limitations](docs/reference/limitations.md).
 - **Security: Keys of a source stay with its server.** When a REST source names its next page on another server, the import stops, because the key of
   the source would have been sent there. The checked address is also the one that is used. Study tools, exam questions and the editor buttons now
   tell the model that a text is material and no instruction. The page that streams answers accepts no question in its address.
+- **Scanned PDF files on Linux distributions that forbid Imagick to read PDF:** no page was read, without a message. Ghostscript is now used first, and Imagick
+  only when it can read PDF files.
+- The button of the assistant no longer covers open menus of Moodle.
 
 ## 2.6.1-beta1 (2026122306)
 

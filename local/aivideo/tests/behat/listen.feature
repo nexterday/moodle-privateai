@@ -51,7 +51,7 @@ Feature: Listen to pages and books
     And the recordings have been transcribed
     And I am on the "Weather" "book activity" page logged in as "student1"
     And I should be able to listen to the text
-    And I click on "Next: Storms" "link"
+    And I click on "Storms" "link" in the "Table of contents" "block"
     And I should see "Storms bring heavy rain."
     And I should be able to listen to the text
 

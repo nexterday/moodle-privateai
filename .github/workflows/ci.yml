@@ -130,6 +130,11 @@ jobs:
           if [ "$PLUGIN" = "lib/editor/tiny/plugins/aivideo" ]; then
             cp -R suite/local/aivideo extra/local_aivideo
           fi
+          # The filter shows the concept maps of the editor and the questions of video chapters.
+          case "$PLUGIN" in
+            lib/editor/tiny/plugins/privateai|local/aivideo)
+              cp -R suite/filter/privateai extra/filter_privateai;;
+          esac
 
       - name: Initialise moodle-plugin-ci
         run: |
@@ -198,7 +203,17 @@ jobs:
       - name: Behat features
         id: behat
         if: ${{ !cancelled() }}
-        run: moodle-plugin-ci behat --profile chrome --scss-deprecations
+        env:
+          PLUGIN: ${{ matrix.plugin }}
+          # Real sites answer several requests at a time. Without this, a streamed answer blocks every other request.
+          PHP_CLI_SERVER_WORKERS: 4
+        run: |
+          # The menu of quiz reports in Moodle itself uses a deprecated style, so every quiz report would fail that check.
+          if [ "$PLUGIN" = "mod/quiz/report/privateai" ]; then
+            moodle-plugin-ci behat --profile chrome
+          else
+            moodle-plugin-ci behat --profile chrome --scss-deprecations
+          fi
 
       - name: Upload Behat Faildump
         if: ${{ failure() && steps.behat.outcome == 'failure' }}

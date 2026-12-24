@@ -23,8 +23,9 @@ use local_privateai\ocr\vision;
 /**
  * Pictures of the pages of a PDF.
  *
- * Uses pdftoppm (poppler-utils, next to pdftotext), the PHP extension Imagick, or Ghostscript, which Moodle needs for
- * annotations in assignments anyway. The first one that is there is taken.
+ * Uses pdftoppm (poppler-utils, next to pdftotext), Ghostscript, which Moodle needs for annotations in assignments anyway,
+ * or the PHP extension Imagick. The first one that is there is taken. Many Linux distributions forbid Imagick to read PDF
+ * files, so it comes last and has to show that it can.
  *
  * @package    local_privateai
  * @copyright  2026 Nexterday {@link https://github.com/Nexterday}
@@ -44,16 +45,41 @@ final class pdf_pages {
     /**
      * How pages can be turned into pictures here.
      *
-     * @return string pdftoppm, imagick, ghostscript or an empty string.
+     * @return string pdftoppm, ghostscript, imagick or an empty string.
      */
     public static function renderer(): string {
         if (is_executable(vision::pdftoppm())) {
             return 'pdftoppm';
         }
-        if (class_exists('Imagick')) {
-            return 'imagick';
+        if (is_executable(self::ghostscript())) {
+            return 'ghostscript';
         }
-        return is_executable(self::ghostscript()) ? 'ghostscript' : '';
+        return self::imagick_reads_pdf() ? 'imagick' : '';
+    }
+
+    /**
+     * Whether Imagick is there and the server lets it read PDF files.
+     *
+     * @return bool
+     */
+    private static function imagick_reads_pdf(): bool {
+        static $reads = null;
+        if ($reads === null) {
+            $reads = false;
+            if (class_exists('Imagick')) {
+                try {
+                    $image = new \Imagick();
+                    $image->setResolution(self::PROBE_DPI, self::PROBE_DPI);
+                    $image->readImageBlob("%PDF-1.4\n1 0 obj<</Type/Catalog/Pages 2 0 R>>endobj\n"
+                        . "2 0 obj<</Type/Pages/Kids[3 0 R]/Count 1>>endobj\n"
+                        . "3 0 obj<</Type/Page/Parent 2 0 R/MediaBox[0 0 72 72]>>endobj\ntrailer<</Root 1 0 R>>\n%%EOF\n");
+                    $reads = $image->getNumberImages() > 0;
+                } catch (\ImagickException) {
+                    $reads = false;
+                }
+            }
+        }
+        return $reads;
     }
 
     /**

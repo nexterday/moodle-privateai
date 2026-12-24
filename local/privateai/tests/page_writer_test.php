@@ -63,8 +63,12 @@ final class page_writer_test extends \advanced_testcase {
         $this->assertSame(['Rain & snow', 'Wind'], page_writer::points($outline));
         $outlines = page_writer::outlines($course);
         $this->assertSame(['Weather'], array_column($outlines['pages'], 'name'));
-        $this->assertSame(['Diary'], array_column($outlines['assignments'], 'name'));
-        $this->assertStringContainsString('id=' . $assign->cmid, $outlines['assignments'][0]['url']);
+        // Assignments without a rubric are only listed where the plugin that writes one is installed.
+        $hasdrafts = \core_component::get_component_directory('assignfeedback_privateai') !== null;
+        $this->assertSame($hasdrafts ? ['Diary'] : [], array_column($outlines['assignments'], 'name'));
+        if ($hasdrafts) {
+            $this->assertStringContainsString('id=' . $assign->cmid, $outlines['assignments'][0]['url']);
+        }
         $this->assertTrue(page_writer::is_available($cm->context));
         $this->assertFalse(page_writer::is_available($cm->context, (int)$student->id));
 

@@ -30,8 +30,7 @@ Feature: Change the AI model without a surprise
     And I should see "Answers that differ most"
     And I should not see "There is no comparison yet."
     And the ".local-privateai-change-test" "css_element" should meet accessibility standards
-    And I open the autocomplete suggestions list
-    And I click on "Statistics" item in the autocomplete list
+    And I set the field "Courses" to "Statistics"
     And I press the escape key
     And I press "Try it in these courses"
     And I should see "Courses with answers from other:7b at the moment: 1"
