@@ -12,7 +12,7 @@ This file is part of Moodle - https://moodle.org/
 > [!NOTE]
 > **About this project**
 >
-> Private AI is a hobby project. The ideas behind it have accumulated over more than three years, and it is still evolving, as far as my free time allows.
+> Private AI is a hobby project. The ideas behind it have accumulated over more than three years. Next to a full-time job there is very little personal time for it, so the way from ideas to code has been slow, and it is still evolving.
 >
 > Many features began as ideas that came up along the way and seemed worth trying. I am not an AI expert or scientist, so expect some of them to be a bit far-fetched, or not all that useful in Moodle.
 >
