@@ -7,12 +7,6 @@ This file is part of Moodle - https://moodle.org/
 
 # Private AI
 
-*Course-grounded language models on local hardware: a set of experimental plugins for Moodle™ software.*
-
-Private AI explores how far openly available language models, run on an institution's own server, can support learning and teaching in Moodle. An assistant answers questions from the course material that a learner may see, and names its sources. Further plugins connect the models with Moodle's own AI tools, the text editor and texts in a course. By default, course material and questions stay in the local network.
-
-This is a personal, non-commercial hobby project. It is experimental, is tested with small language models on local hardware, and comes without any warranty.
-
 > [!NOTE]
 > **About this project**
 >
@@ -23,6 +17,12 @@ This is a personal, non-commercial hobby project. It is experimental, is tested 
 > Some features came out of conversations about AI in academia, in the Moodle community and beyond, so credit goes to everyone who shared a thought.
 >
 > Ideas, feature requests and suggestions for improvement are always welcome.
+
+*Course-grounded language models on local hardware: a set of experimental plugins for Moodle™ software.*
+
+Private AI explores how far openly available language models, run on an institution's own server, can support learning and teaching in Moodle. An assistant answers questions from the course material that a learner may see, and names its sources. Further plugins connect the models with Moodle's own AI tools, the text editor and texts in a course. By default, course material and questions stay in the local network.
+
+This is a personal, non-commercial hobby project. It is experimental, is tested with small language models on local hardware, and comes without any warranty.
 
 - **Moodle versions:** 4.5 LTS to 5.3
 - **Current release:** 1.5.2 (2026122203)
