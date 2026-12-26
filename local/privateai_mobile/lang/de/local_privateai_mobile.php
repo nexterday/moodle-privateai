@@ -25,6 +25,7 @@
 
 defined('MOODLE_INTERNAL') || die();
 
+$string['cachedef_items'] = 'Antworten und Fragen, die auf die App warten, für einige Minuten';
 $string['clear:confirm'] = 'Diese Unterhaltung löschen?';
 $string['nosource'] = 'Diese Antwort nennt keine Quelle. Prüfen Sie sie im Kursmaterial.';
 $string['offline'] = 'Es besteht keine Verbindung zur Website. Ihre Antwort kann trotzdem hier stehen, wenn Sie diese Seite wieder öffnen.';

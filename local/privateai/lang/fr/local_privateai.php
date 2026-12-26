@@ -234,9 +234,11 @@ errors.json    Les dernières requêtes refusées et échouées : heure, plugin
 Le fichier ne contient ni noms, ni adresses, ni questions, ni réponses.';
 $string['bundle:title'] = 'Besoin de l\'aide de quelqu\'un d\'autre ?';
 $string['cachedef_accesscourses'] = 'Cours sur lesquels un utilisateur peut poser des questions';
+$string['cachedef_desk'] = 'Échéances et nouveautés d\'une personne, pendant quelques minutes';
 $string['cachedef_models'] = 'Modèles installés sur les serveurs d\'IA';
 $string['cachedef_partialanswers'] = 'Réponses en cours de rédaction, pendant quelques minutes';
 $string['cachedef_queryembeddings'] = 'Vecteurs de recherche des questions récentes';
+$string['cachedef_scrubbernames'] = 'Noms des personnes d\'un cours, pour le filtre de confidentialité';
 $string['cachedef_staff'] = 'Qui voit l\'avis sur les contrôles de sécurité';
 $string['cachedef_waitingline'] = 'Places des personnes qui attendent une réponse';
 $string['calc:allhours'] = 'En heures';

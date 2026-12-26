@@ -26,6 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['ask'] = 'Demander à l\'assistant';
+$string['cachedef_health'] = 'État des serveurs d\'IA et de la file d\'attente, pour les administrateurs';
 $string['health'] = 'Private AI sur ce site';
 $string['health:error'] = 'Une erreur s\'est produite durant la dernière heure, ou les tâches de fond sont arrêtées. Consultez Mission Control.';
 $string['health:idle'] = 'Aucune demande durant la dernière heure, et aucune tâche n\'est en retard.';
