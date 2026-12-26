@@ -21,6 +21,10 @@ For administrators. Changes to the programming interface are in
 Previews (alpha and beta) are for test sites. Moodle cannot go back to an older version of a plugin, so only the backup
 brings you back.
 
+## 3.0.0-beta2 to 3.0.0-beta3
+
+Nothing to do. Only names of caches were added.
+
 ## 3.0.0-beta1 to 3.0.0-beta2
 
 - Background work now waits while people ask. When your AI server answers many requests at the same time, switch off **People go before background work** in the

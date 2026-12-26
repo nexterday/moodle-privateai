@@ -7,7 +7,7 @@ This file is part of Moodle - https://moodle.org/
 
 # Known limitations
 
-For 3.0.0-beta2.
+For 3.0.0-beta3.
 
 * **Tested with small models on one computer.** `qwen2.5:3b` and `qwen2.5:7b` ran once on one fast computer with one invented course in English: setup, 20 questions about the course, written questions, one quiz check and drafted feedback for ten short answers. The figures below come from this small test and are hints, not proof. Everything else was tested with a stand-in for the AI server. Speed on ordinary servers and the number of users are not measured.
 * **The German and French texts were not read by native speakers yet.** Placeholders and tags are checked by a test, the wording is not. A text without a translation appears in English. The guides are in English only. Please report wrong or unclear texts.

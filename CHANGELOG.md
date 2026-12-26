@@ -9,6 +9,11 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## 3.0.0-beta3 (2026122600)
+
+- The caches of the course desk, the privacy filter, the welcome block and the app have a name on the page **Cache configuration** of Moodle, in English, German and
+  French. Moodle showed a placeholder before.
+
 ## 3.0.0-beta2 (2026122413)
 
 A test release that fixes what the first real use of 3.0.0-beta1 showed. For the better questions and hints, update the

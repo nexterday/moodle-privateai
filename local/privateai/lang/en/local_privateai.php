@@ -234,9 +234,11 @@ errors.json    The latest refused and failed requests: time, plugin, stage and e
 The file contains no names, addresses, questions or answers.';
 $string['bundle:title'] = 'Need help from someone else?';
 $string['cachedef_accesscourses'] = 'Courses a user can ask about';
+$string['cachedef_desk'] = 'Deadlines and news of a person, for a few minutes';
 $string['cachedef_models'] = 'Models installed on the AI servers';
 $string['cachedef_partialanswers'] = 'Answers while they are being written, for a few minutes';
 $string['cachedef_queryembeddings'] = 'Search vectors of recent questions';
+$string['cachedef_scrubbernames'] = 'Names of the people in a course, for the privacy filter';
 $string['cachedef_staff'] = 'Who sees the notice about safety controls';
 $string['cachedef_waitingline'] = 'Places of people who wait for an answer';
 $string['calc:allhours'] = 'In hours';

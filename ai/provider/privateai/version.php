@@ -26,9 +26,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'aiprovider_privateai';
-$plugin->version   = 2026122413;
+$plugin->version   = 2026122600;
 $plugin->requires  = 2025041400; // Moodle 5.0: AI provider instances.
 $plugin->supported = [500, 503];
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '3.0.0-beta2';
+$plugin->release   = '3.0.0-beta3';
 $plugin->dependencies = ['local_privateai' => 2026122306];

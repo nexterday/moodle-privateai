@@ -26,6 +26,7 @@
 defined('MOODLE_INTERNAL') || die();
 
 $string['ask'] = 'Den Assistenten fragen';
+$string['cachedef_health'] = 'Zustand der KI-Server und der Warteschlange, für Administratoren';
 $string['health'] = 'Private AI auf dieser Website';
 $string['health:error'] = 'In der letzten Stunde ist etwas fehlgeschlagen, oder Hintergrundaufgaben stehen still. Sehen Sie in Mission Control nach.';
 $string['health:idle'] = 'Keine Anfragen in der letzten Stunde, und keine Aufgabe ist verspätet.';

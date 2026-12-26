@@ -234,9 +234,11 @@ errors.json    Die neuesten abgelehnten und fehlgeschlagenen Anfragen: Zeit, Plu
 Die Datei enthält keine Namen, Adressen, Fragen oder Antworten.';
 $string['bundle:title'] = 'Brauchen Sie Hilfe von jemand anderem?';
 $string['cachedef_accesscourses'] = 'Kurse, zu denen jemand fragen kann';
+$string['cachedef_desk'] = 'Fristen und Neuigkeiten einer Person, für einige Minuten';
 $string['cachedef_models'] = 'Auf den KI-Servern installierte Modelle';
 $string['cachedef_partialanswers'] = 'Antworten, während sie geschrieben werden, für einige Minuten';
 $string['cachedef_queryembeddings'] = 'Suchvektoren der letzten Fragen';
+$string['cachedef_scrubbernames'] = 'Namen der Personen in einem Kurs, für den Datenschutzfilter';
 $string['cachedef_staff'] = 'Wer den Hinweis zu den Sicherheitsschaltern sieht';
 $string['cachedef_waitingline'] = 'Plätze von Personen, die auf eine Antwort warten';
 $string['calc:allhours'] = 'In Stunden';

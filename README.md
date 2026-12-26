@@ -29,7 +29,7 @@ Private AI explores how far openly available language models, run on an institut
 This is a personal, non-commercial hobby project. It is experimental, is tested with small language models on local hardware, and comes without any warranty.
 
 - **Moodle versions:** 4.5 LTS to 5.3
-- **Current version:** 3.0.0-beta2 (2026122413), a test release
+- **Current version:** 3.0.0-beta3 (2026122600), a test release
 - **Licence:** GNU GPL v3 or later for all plugins. The optional engine has [its own terms](#licences).
 
 ## Background
