@@ -13,3 +13,4 @@ Your plugin can use the models, the index and the rules of the hub instead of it
 - [SDK](../../local/privateai/SDK.md): code examples for the API, the hook and the web services.
 - [API changes](../../local/privateai/UPGRADING.md): what changed in each version.
 - [Contributing](../../CONTRIBUTING.md): work on Private AI itself.
+- [Test plan](../TEST_PLAN.md): what to try by hand, with test data and expected results.

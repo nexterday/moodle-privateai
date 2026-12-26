@@ -246,9 +246,10 @@ final class translations_test extends \advanced_testcase {
      */
     public function test_other_texts(): void {
         $generator = $this->getDataGenerator();
-        $book = $generator->create_module('book', ['course' => $this->course->id, 'name' => 'Book']);
+        $book = $generator->create_module('book', ['course' => $this->course->id, 'name' => 'Q & A']);
         $chapters = $generator->get_plugin_generator('mod_book');
-        $one = $chapters->create_chapter(['bookid' => $book->id, 'title' => 'One', 'content' => 'First chapter.', 'pagenum' => 1]);
+        $one = $chapters->create_chapter(['bookid' => $book->id, 'title' => 'Rain & snow', 'content' => 'First chapter.',
+            'pagenum' => 1]);
         $two = $chapters->create_chapter(['bookid' => $book->id, 'title' => 'Two', 'content' => 'x', 'pagenum' => 2,
             'hidden' => 1]);
         $three = $chapters->create_chapter(['bookid' => $book->id, 'title' => 'Three', 'content' => 'x', 'pagenum' => 3]);
@@ -258,6 +259,8 @@ final class translations_test extends \advanced_testcase {
         $rows = page::course($this->course, 'de')['rows'];
         $this->assertCount(5, $rows);
         $this->assertSame([true, true, true, true, false], array_column($rows, 'canask'));
+        // The template escapes the names.
+        $this->assertContains('Q & A: Rain & snow', array_column($rows, 'title'));
 
         $item = $this->translate($this->material((int)$book->cmid, (int)$one->id));
         translations::approve($item, $this->material((int)$book->cmid, (int)$one->id), (int)$this->teacher->id);

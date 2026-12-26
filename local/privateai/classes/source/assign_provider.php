@@ -57,7 +57,7 @@ class assign_provider implements provider_interface {
         if (!$assign) {
             return;
         }
-        $name = $cm->get_formatted_name();
+        $name = $cm->get_formatted_name(['escape' => false]);
         $parts = [$name, helper::plain_text((string)$assign->intro)];
         // With a time limit, these instructions appear when the learner starts.
         if (!empty($assign->activity) && empty($assign->timelimit)) {

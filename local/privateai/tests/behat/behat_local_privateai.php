@@ -111,6 +111,17 @@ class behat_local_privateai extends behat_base {
     }
 
     /**
+     * End the session of a person, as after a long break or when signing out in another tab.
+     *
+     * @Given the session of :username has ended
+     * @param string $username Username.
+     */
+    public function the_session_has_ended(string $username): void {
+        global $DB;
+        $DB->delete_records('sessions', ['userid' => $DB->get_field('user', 'id', ['username' => $username], MUST_EXIST)]);
+    }
+
+    /**
      * Let the stand-in AI server have one more model.
      *
      * @Given the AI server also has the model :model

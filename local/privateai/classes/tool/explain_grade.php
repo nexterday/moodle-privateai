@@ -63,7 +63,7 @@ class explain_grade extends calculation_base {
         );
         $names = [];
         foreach ($courseids as $id) {
-            $names[$id] = format_string(get_course($id)->fullname, true, ['context' => \context_course::instance($id)]);
+            $names[$id] = \local_privateai\helper::name(get_course($id)->fullname, \context_course::instance($id));
         }
         if (count($names) > 1) {
             $names = places::best((string)($arguments['course'] ?? ''), $names);
@@ -89,7 +89,7 @@ class explain_grade extends calculation_base {
      * @return calculation
      */
     public function card(int $courseid, int $userid): calculation {
-        $name = format_string(get_course($courseid)->fullname, true, ['context' => \context_course::instance($courseid)]);
+        $name = \local_privateai\helper::name(get_course($courseid)->fullname, \context_course::instance($courseid));
         $breakdown = grade_breakdown::for_learner($courseid, $userid);
         $card = $breakdown
             ? $this->done(get_string('why:total', 'local_privateai', (object)['course' => $name,

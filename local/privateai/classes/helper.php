@@ -57,6 +57,27 @@ final class helper {
     }
 
     /**
+     * A name as plain text, for templates, messages and models. Output as HTML has to escape it.
+     *
+     * @param string $name Name of a course, group, activity or server.
+     * @param \context|null $context Context, for filters.
+     * @return string
+     */
+    public static function name(string $name, ?\context $context = null): string {
+        return format_string($name, true, ['escape' => false] + ($context ? ['context' => $context] : []));
+    }
+
+    /**
+     * The title of a source as plain text. An index from before version 3.0.0-beta4 holds escaped names.
+     *
+     * @param string $label Title in the index or in a stored answer.
+     * @return string
+     */
+    public static function source_label(string $label): string {
+        return html_entity_decode(self::name($label), ENT_QUOTES | ENT_HTML5, 'UTF-8');
+    }
+
+    /**
      * Shorten text to a maximum length on a word boundary.
      *
      * @param string $text Text.

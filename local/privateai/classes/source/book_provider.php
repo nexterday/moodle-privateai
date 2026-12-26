@@ -54,14 +54,14 @@ class book_provider implements provider_interface {
     public function get_cm_documents(\cm_info $cm, bool $isprivate): iterable {
         global $DB;
         $chapters = $DB->get_records('book_chapters', ['bookid' => $cm->instance], 'pagenum', 'id, title, content, hidden');
-        $bookname = $cm->get_formatted_name();
+        $bookname = $cm->get_formatted_name(['escape' => false]);
         foreach ($chapters as $chapter) {
             // Hidden chapters are only visible to editors, so treat them like hidden activities.
             $hidden = !empty($chapter->hidden);
             if ($hidden && !config::source_enabled('hidden')) {
                 continue;
             }
-            $title = format_string($chapter->title, true, ['context' => $cm->context]);
+            $title = helper::name($chapter->title, $cm->context);
             $text = trim($title . "\n" . helper::plain_text((string)$chapter->content));
             yield new document(
                 'book_chapter',

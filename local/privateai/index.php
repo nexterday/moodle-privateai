@@ -70,7 +70,7 @@ foreach (context_collector::get_accessible_course_ids((int)$USER->id) as $id) {
     if (!context_settings::is_available($ccontext, 'chat')) {
         continue;
     }
-    $courses[] = ['id' => $id, 'name' => format_string(get_course($id)->fullname, true, ['context' => $ccontext]),
+    $courses[] = ['id' => $id, 'name' => \local_privateai\helper::name(get_course($id)->fullname, $ccontext),
         'selected' => $id === $courseid];
 }
 
@@ -86,13 +86,13 @@ $data = array_merge($data, [
     'studytools' => $courseid && !empty($settings['feature_studytools']),
     'maps' => \local_privateai\api::get_engine_state(\local_privateai\local\concept_map::TASK)['ready'],
     'streammode' => config::stream_mode(),
-    'assistantname' => format_string(trim((string)$settings['assistantname'])
+    'assistantname' => \local_privateai\helper::name(trim((string)$settings['assistantname'])
         ?: get_string('assistantdefaultname', 'local_privateai')),
     'resting' => \local_privateai\api::get_policy_state($context)['message'],
     'local' => \local_privateai\backend\factory::for_purpose('chat', 'local_privateai', $courseid)->is_local(),
 ]);
 if (empty($data['welcome'])) {
-    $data['welcome'] = get_string('drawer:welcome', 'local_privateai', $data['assistantname']);
+    $data['welcome'] = get_string('drawer:welcome', 'local_privateai', s($data['assistantname']));
 }
 if (empty($data['suggestions'])) {
     $data['suggestions'] = [['text' => get_string('suggest:deadlines', 'local_privateai')],

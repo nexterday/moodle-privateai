@@ -131,7 +131,7 @@ final class desk {
         $ids = array_map('intval', array_keys($courses));
         $names = [];
         foreach ($courses as $id => $course) {
-            $names[$id] = format_string($course->fullname, true, ['context' => \context_course::instance($id)]);
+            $names[$id] = \local_privateai\helper::name($course->fullname, \context_course::instance($id));
         }
         $deadlines = array_map(static fn(array $item): array => $item + ['rows' => $item['time'] < time() + WEEKSECS
             ? requirements::of(get_fast_modinfo($item['courseid'], $userid)->get_cm($item['cmid']), $userid)

@@ -47,7 +47,7 @@ final class requests_test extends \advanced_testcase {
         global $DB;
         $this->resetAfterTest();
         $this->mock();
-        [$assign, $teacher, $learner] = $this->assignment([], criterion::RUBRIC);
+        [$assign, $teacher, $learner] = $this->assignment(['name' => 'Rivers & lakes'], criterion::RUBRIC);
         $generator = $this->getDataGenerator();
         $second = $generator->create_and_enrol($assign->get_course(), 'student');
         $idle = $generator->create_and_enrol($assign->get_course(), 'student');
@@ -66,7 +66,7 @@ final class requests_test extends \advanced_testcase {
         $this->assertCount(1, $messages->get_messages());
         $message = $messages->get_messages()[0];
         $this->assertEquals($teacher->id, $message->useridto);
-        $this->assertStringContainsString('Rivers', $message->subject);
+        $this->assertStringContainsString('Rivers & lakes', $message->subject);
         $this->assertStringNotContainsString('Zauber', $message->fullmessage);
         $this->assertSame(0, requests::add($assign, $ids, (int)$teacher->id));
     }

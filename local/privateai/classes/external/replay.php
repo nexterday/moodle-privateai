@@ -79,7 +79,8 @@ class replay extends external_api {
             'ok' => $result['ok'],
             'answerhtml' => $result['ok'] ? \local_privateai\local\answer_html::render($result['answer'], $context) : '',
             'message' => $result['message'],
-            'sources' => array_map(fn(array $s) => ['index' => (int)$s['index'], 'label' => format_string($s['label']),
+            'sources' => array_map(fn(array $s) => ['index' => (int)$s['index'],
+                'label' => \local_privateai\helper::source_label($s['label']),
                 'url' => clean_param($s['url'], PARAM_URL)], $result['sources']),
         ];
         $trace = $result['traceid'] === '' ? null : tracer::get($result['traceid']);
@@ -98,7 +99,7 @@ class replay extends external_api {
             'message' => new external_value(PARAM_RAW, 'What the user would read instead of an answer'),
             'sources' => new external_multiple_structure(new external_single_structure([
                 'index' => new external_value(PARAM_INT, 'Citation number'),
-                'label' => new external_value(PARAM_TEXT, 'Source title'),
+                'label' => new external_value(PARAM_RAW, 'Source title, plain text'),
                 'url' => new external_value(PARAM_URL, 'Link to the source'),
             ])),
             'trace' => trace_get::trace_structure(VALUE_OPTIONAL),

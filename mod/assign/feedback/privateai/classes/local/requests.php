@@ -246,7 +246,7 @@ final class requests {
         $language = $user->lang ?: null;
         $text = static fn(string $key, mixed $a = null): string
             => get_string_manager()->get_string($key, gate::COMPONENT, $a, $language);
-        $name = format_string($assign->get_instance()->name, true, ['context' => $context]);
+        $name = format_string($assign->get_instance()->name, true, ['context' => $context, 'escape' => false]);
         $message = new \core\message\message();
         $message->component = gate::COMPONENT;
         $message->name = 'draftsfinished';

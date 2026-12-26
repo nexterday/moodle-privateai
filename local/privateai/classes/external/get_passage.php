@@ -62,7 +62,8 @@ class get_passage extends external_api {
             throw new \require_login_exception('Guests cannot use the assistant.');
         }
         $passage = passages::read($params['type'], $params['id'], $params['hash'], (int)$USER->id);
-        return ['label' => format_string($passage['label']), 'url' => clean_param($passage['url'], PARAM_URL)] + $passage;
+        return ['label' => \local_privateai\helper::source_label($passage['label']),
+            'url' => clean_param($passage['url'], PARAM_URL)] + $passage;
     }
 
     /**
@@ -73,7 +74,7 @@ class get_passage extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'state' => new external_value(PARAM_ALPHA, 'ok, changed or gone'),
-            'label' => new external_value(PARAM_TEXT, 'Title of the source'),
+            'label' => new external_value(PARAM_RAW, 'Title of the source, plain text'),
             'url' => new external_value(PARAM_URL, 'Link to the source'),
             'text' => new external_value(PARAM_RAW, 'Passage as plain text, word for word. Escape it before output'),
         ]);

@@ -74,10 +74,10 @@ class find_place implements tool_interface {
             return ['activities' => [], 'note' => 'No activity has this name.', 'teachers' => places::teachers($courseids)];
         }
         return ['activities' => array_map(static fn(\cm_info $cm): array => [
-            'name' => $cm->get_formatted_name(),
+            'name' => $cm->get_formatted_name(['escape' => false]),
             'kind' => $cm->get_module_type_name()->out(),
             'section' => get_section_name($cm->course, $cm->sectionnum),
-            'course' => format_string($cm->get_course()->fullname),
+            'course' => \local_privateai\helper::name($cm->get_course()->fullname),
             'url' => $cm->url->out(false),
         ], $found)];
     }

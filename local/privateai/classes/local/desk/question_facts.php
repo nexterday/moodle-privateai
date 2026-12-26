@@ -86,7 +86,8 @@ final class question_facts {
             foreach ($rows as $label => $value) {
                 $lines[] = $label . ': ' . $value;
             }
-            $facts[] = (object)['sourcelabel' => get_string('desk:settings', 'local_privateai', $cm->get_formatted_name()),
+            $facts[] = (object)['sourcelabel' =>
+                get_string('desk:settings', 'local_privateai', $cm->get_formatted_name(['escape' => false])),
                 'url' => $cm->url->out(false), 'sourcetype' => self::TYPE, 'sourceid' => (int)$cm->id,
                 'courseid' => (int)$cm->course, 'chunktext' => implode("\n", $lines)];
         }

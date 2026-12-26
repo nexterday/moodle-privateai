@@ -57,7 +57,7 @@ class page_provider implements provider_interface {
         if (!$page) {
             return;
         }
-        $name = $cm->get_formatted_name();
+        $name = $cm->get_formatted_name(['escape' => false]);
         $text = trim($name . "\n" . helper::plain_text((string)$page->intro) . "\n\n" . helper::plain_text((string)$page->content));
         yield new document(
             'page',

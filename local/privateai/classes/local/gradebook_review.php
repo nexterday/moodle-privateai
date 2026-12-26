@@ -43,13 +43,13 @@ final class gradebook_review {
             => !in_array((int)$item->gradetype, [GRADE_TYPE_NONE, GRADE_TYPE_TEXT], true));
         $parent = static fn(\grade_item $item): int => $item->is_category_item()
             ? (int)$categories[$item->iteminstance]->parent : (int)$item->categoryid;
-        $name = static fn(\grade_item $item): string => format_string((string)$item->get_name(), true, ['context' => $context]);
+        $name = static fn(\grade_item $item): string => \local_privateai\helper::name((string)$item->get_name(), $context);
         $notes = [];
         foreach ($categories as $category) {
             $parts = array_filter($items, static fn(\grade_item $item): bool
                 => !$item->is_course_item() && $parent($item) === (int)$category->id);
             $title = $category->is_course_category() ? $say('course')
-                : format_string($category->get_name(), true, ['context' => $context]);
+                : \local_privateai\helper::name($category->get_name(), $context);
             if ((int)$category->aggregation === GRADE_AGGREGATE_WEIGHTED_MEAN && $parts) {
                 $sum = array_sum(array_map(static fn(\grade_item $item): float => (float)$item->aggregationcoef, $parts));
                 if (abs($sum - 100) > 0.01 && abs($sum - 1) > 0.0001) {

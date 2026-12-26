@@ -81,11 +81,8 @@ class forum_provider implements provider_interface {
             if (!$parts) {
                 continue;
             }
-            $label = $cm->get_formatted_name() . ': ' . format_string(
-                $discussion->name,
-                true,
-                ['context' => $cm->context]
-            );
+            $label = $cm->get_formatted_name(['escape' => false]) . ': '
+                . \local_privateai\helper::name($discussion->name, $cm->context);
             $groupid = max(0, (int)$discussion->groupid);
             yield new document(
                 'forum_discussion',

@@ -330,4 +330,42 @@ final class desk_test extends \advanced_testcase {
         $this->expectException(\moodle_exception::class);
         local_privateai_output_fragment_gradecard(['courseid' => $this->course->id]);
     }
+
+    /**
+     * Names reach templates and models as plain text, so that an "&" is not shown as "&amp;amp;".
+     */
+    public function test_names_are_escaped_once(): void {
+        global $PAGE;
+        $PAGE->set_url('/');
+        $gen = $this->getDataGenerator();
+        $gen->create_grade_item(['courseid' => $this->course->id, 'itemname' => 'Talk & poster']);
+        update_course((object)['id' => $this->course->id, 'fullname' => 'Rivers & Lakes']);
+        $group = $gen->create_group(['courseid' => $this->course->id, 'name' => 'Mon & Wed']);
+        $gen->create_group_member(['groupid' => $group->id, 'userid' => $this->student->id]);
+        $assign = $this->assignment('Maps & charts, p < 0.05', DAYSECS);
+        $this->setUser($this->student);
+
+        $html = $PAGE->get_renderer('core')->render_from_template('local_privateai/desk', desk::export());
+        $this->assertStringContainsString('Rivers &amp; Lakes', $html);
+        $this->assertStringContainsString('Maps &amp; charts, p &lt; 0.05', $html);
+        $this->assertStringNotContainsString('&amp;amp;', $html);
+        $this->assertStringNotContainsString('&amp;lt;', $html);
+
+        $groups = local\desk\places::groups((int)$this->student->id, [(int)$this->course->id]);
+        $this->assertSame([['name' => 'Mon & Wed', 'course' => 'Rivers & Lakes']], $groups);
+        $found = local\desk\places::activities('maps charts', (int)$this->student->id, [(int)$this->course->id]);
+        $this->assertSame([(int)$assign->cmid], array_map(static fn(\cm_info $cm): int => (int)$cm->id, array_values($found)));
+    }
+
+    /**
+     * Titles of sources are plain text, also those that an older index holds escaped.
+     */
+    public function test_source_labels_are_plain(): void {
+        foreach (['Rivers & Lakes', 'Rivers &amp; Lakes'] as $label) {
+            $source = ['index' => 1, 'label' => $label, 'url' => 'https://example.com/'];
+            $this->assertSame('Rivers & Lakes', local\passages::clean([$source])[0]['label']);
+        }
+        $this->assertSame('p < 0.05', helper::source_label('p &lt; 0.05'));
+        $this->assertSame('Ann', helper::name('<b>Ann</b>'));
+    }
 }

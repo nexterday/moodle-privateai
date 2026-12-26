@@ -162,7 +162,7 @@ $result = api::query('What is a confidence interval?', [
     'mode' => 'tutor',          // tutor, socratic, checkpoint or coach
     'component' => 'mod_example',
 ]);
-// $result: answer (Markdown), sources (label, url), messageid, mode
+// $result: answer (Markdown), sources (label, url), messageid, mode. A label is plain text: escape it in HTML
 ```
 
 Add `'trace' => true` (since 1.2.0) and the result also has `traceid`, the id of the request on the X-ray
@@ -176,7 +176,7 @@ options plus a callback that receives `sources`, `cards`, `token`, `tool` and `d
 
 ```php
 $hits = api::search('normal distribution', ['courseid' => $course->id, 'limit' => 5]);
-// Each hit: label, url, text, score, courseid, cmid, source, shared
+// Each hit: label (plain text: escape it in HTML), url, text, score, courseid, cmid, source, shared
 ```
 
 Search is hybrid (vector and keyword ranks fused with reciprocal rank fusion) and filtered by what the
@@ -438,7 +438,7 @@ class example_provider implements \local_privateai\source\provider_interface {
             sourceid: (int)$record->id,
             courseid: (int)$cm->course,
             cmid: (int)$cm->id,
-            label: format_string($record->name),
+            label: format_string($record->name, true, ['escape' => false]),
             text: html_to_text(format_text($record->content, $record->contentformat)),
             url: $cm->url->out(false),
         );

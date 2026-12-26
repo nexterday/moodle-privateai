@@ -66,7 +66,7 @@ class tell_trial extends \core\task\adhoc_task {
             $context = \context_course::instance((int)$course->id);
             foreach (get_enrolled_users($context, 'local/privateai:configure', 0, 'u.*', null, 0, 0, true) as $teacher) {
                 self::tell($teacher, $course, $data->started ? 'trialstarted' : 'trialended', [
-                    'course' => format_string($course->fullname, true, ['context' => $context]), 'model' => $model]);
+                    'course' => \local_privateai\helper::name($course->fullname, $context), 'model' => $model]);
             }
         }
     }

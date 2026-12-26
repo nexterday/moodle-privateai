@@ -46,6 +46,8 @@ final class answer_score_test extends \basic_testcase {
             'citation of another passage' => ['Clouds are made of tiny water droplets and ice crystals [2].', 0, 100, 0],
             'invented' => ['Penguins usually prefer chocolate pancakes for breakfast [1].', 0, 0, 0],
             'half invented' => [$good . ' Penguins usually prefer chocolate pancakes for breakfast.', 0, 50, 100],
+            'range behind the full stop' => ['Clouds are made of tiny water droplets and ice crystals. [1-2] '
+                . 'Penguins usually prefer chocolate pancakes for breakfast.', 0, 50, 50],
             'empty' => ['', 0, 0, 0],
         ];
     }
@@ -74,5 +76,16 @@ final class answer_score_test extends \basic_testcase {
      */
     public function test_no_material(): void {
         $this->assertSame(['grounded' => 0, 'citations' => 0], answer_score::score('Clouds are made of water droplets [1].', []));
+    }
+
+    /**
+     * Citations as models write them.
+     */
+    public function test_cited(): void {
+        $this->assertSame([1, 3], answer_score::cited('Rain [1, 3]. Snow [3].'));
+        $this->assertSame([2, 3, 4, 5, 8], answer_score::cited('Rain [2-5, 8].'));
+        $this->assertSame([1, 2], answer_score::cited('Rain [1–2].'));
+        // Intervals, years and turned ranges name no source.
+        $this->assertSame([], answer_score::cited('Values in [0-5], [5-2] and [100-900].'));
     }
 }

@@ -54,7 +54,7 @@ final class messenger {
         $key = $job->status === jobs::FAILED ? 'failed' : $job->kind;
         $text = static fn(string $name, mixed $a = null): string
             => get_string_manager()->get_string($name, gate::COMPONENT, $a, $user->lang ?: null);
-        $name = $context->get_context_name(false);
+        $name = $context->get_context_name(false, false, false);
         $message = new \core\message\message();
         $message->component = gate::COMPONENT;
         $message->name = 'finished';

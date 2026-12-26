@@ -892,6 +892,7 @@ $string['error:resting_lockdown'] = 'L\'IA est au repos pendant les examens, pou
 $string['error:resting_pause'] = 'L\'IA fait une courte pause sur tout le site. Merci de votre patience. {$a}';
 $string['error:reviewnotallowed'] = 'Vous ne pouvez pas encore relire cette tentative.';
 $string['error:serverhttps'] = 'Un serveur hors de votre réseau a besoin d\'une adresse commençant par https, sinon les questions des étudiants circuleraient sans protection.';
+$string['error:signedout'] = 'Vous êtes déconnecté. Votre question est toujours dans le champ. Copiez-la, puis rechargez cette page et connectez-vous.';
 $string['error:sourcehttp'] = 'La source de connaissances a répondu avec le code HTTP {$a}.';
 $string['error:sourcejson'] = 'La source de connaissances n\'a pas renvoyé de JSON valide.';
 $string['error:sourcenext'] = 'Le serveur a indiqué une page suivante sur un autre serveur. Rien n\'y a été lu, car votre clé aurait été envoyée avec la demande.';

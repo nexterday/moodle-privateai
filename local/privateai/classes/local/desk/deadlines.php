@@ -130,7 +130,7 @@ final class deadlines {
         // Marking is a deadline of another kind, so it keeps the name of the event.
         $ismarking = $event->get_type() === 'gradingdue';
         return ['cmid' => (int)$cm->id, 'courseid' => $courseid,
-            'name' => $ismarking ? format_string($event->get_name()) : $cm->get_formatted_name(),
+            'name' => $ismarking ? \local_privateai\helper::name($event->get_name()) : $cm->get_formatted_name(['escape' => false]),
             'url' => $cm->url?->out(false) ?? '', 'time' => $event->get_times()->get_sort_time()->getTimestamp(),
             'state' => $ismarking ? self::UNKNOWN : self::state($cm, $userid)];
     }

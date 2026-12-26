@@ -73,7 +73,7 @@ const loadStrings = async() => {
     if (strings) {
         return strings;
     }
-    const keys = ['thinking', 'error:generic', 'usingtool', 'cleared', 'study:working',
+    const keys = ['thinking', 'error:generic', 'error:signedout', 'usingtool', 'cleared', 'study:working',
         'coach:question', 'chat:slow', 'chat:slowmany', 'chat:stop', 'chat:stopped', 'chat:stoppedlater'];
     const values = await getStrings(keys.map((key) => ({key, component: 'local_privateai'})));
     strings = {};
@@ -82,6 +82,16 @@ const loadStrings = async() => {
     });
     return strings;
 };
+
+/**
+ * Whether the session has ended. Without the fourth parameter, Moodle would open the sign-in page and the question would be lost.
+ *
+ * @returns {Promise<Boolean>}
+ */
+const isSignedOut = () => Promise.race([
+    Promise.resolve(Ajax.call([{methodname: 'local_privateai_waiting', args: {}}], true, true, true)[0]),
+    sleep(3000),
+]).then(() => false).catch((error) => ['servicerequireslogin', 'invalidsesskey', 'requireloginerror'].includes(error.errorcode));
 
 /**
  * Random id for an answer the browser polls.
@@ -117,6 +127,8 @@ class Chat {
         this.form = root.querySelector('[data-region="form"]');
         this.busy = false;
         this.register();
+        // The messages have to be there when the connection is not.
+        loadStrings().catch(() => null);
     }
 
     /**
@@ -267,6 +279,9 @@ class Chat {
         const params = Object.assign(this.scope(), extra, {question});
         this.wait(wrapper, pending);
         try {
+            if (await isSignedOut()) {
+                throw new Error(strings['error:signedout']);
+            }
             if (this.root.dataset.streaming === 'live') {
                 await this.stream(params, wrapper, bubble);
             } else if (this.root.dataset.streaming === 'poll') {
@@ -292,8 +307,11 @@ class Chat {
                     ? 'chat:stopped' : 'chat:stoppedlater'];
                 return;
             }
-            bubble.textContent = error.message || strings['error:generic'];
+            // The browser's own words for a lost connection help nobody.
+            bubble.textContent = error instanceof TypeError ? strings['error:generic'] : error.message || strings['error:generic'];
             wrapper.classList.add('local-privateai-msg-error');
+            // Nobody should have to type a question twice.
+            this.input.value = this.input.value || question;
             if (!error.message) {
                 Notification.exception(error);
             }

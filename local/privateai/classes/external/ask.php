@@ -162,7 +162,7 @@ class ask extends external_api {
     public static function sources_structure(): external_multiple_structure {
         return new external_multiple_structure(new external_single_structure([
             'index' => new external_value(PARAM_INT, 'Number in the text of the answer, 0 for live data of the user'),
-            'label' => new external_value(PARAM_TEXT, 'Source title'),
+            'label' => new external_value(PARAM_RAW, 'Source title, plain text'),
             'url' => new external_value(PARAM_URL, 'Link to the source'),
             'type' => new external_value(PARAM_ALPHANUMEXT, 'For get_passage, empty in old answers', VALUE_DEFAULT, ''),
             'id' => new external_value(PARAM_INT, 'For local_privateai_get_passage', VALUE_DEFAULT, 0),

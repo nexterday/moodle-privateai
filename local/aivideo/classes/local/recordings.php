@@ -317,6 +317,16 @@ final class recordings {
     }
 
     /**
+     * Whether a file is an audio or video file in the teaching material of a course, and not a copy kept by another plugin.
+     *
+     * @param \stored_file $file File.
+     * @return bool
+     */
+    public static function is_material(\stored_file $file): bool {
+        return self::context($file) !== null;
+    }
+
+    /**
      * Context of a file when it is an audio or video file in the teaching material of a course.
      *
      * @param \stored_file $file File.

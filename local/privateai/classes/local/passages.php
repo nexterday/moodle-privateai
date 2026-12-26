@@ -102,7 +102,7 @@ final class passages {
     public static function clean(array $sources): array {
         return array_map(static fn(array $source): array => [
             'index' => (int)$source['index'],
-            'label' => format_string($source['label']),
+            'label' => \local_privateai\helper::source_label($source['label']),
             'url' => clean_param($source['url'], PARAM_URL),
             'type' => clean_param($source['type'] ?? '', PARAM_ALPHANUMEXT),
             'id' => (int)($source['id'] ?? 0),

@@ -87,7 +87,7 @@ $error = null;
 // Plans that are ready can be changed and added without an engine.
 $engine = api::get_engine_state(course_planner::TASK);
 if (!$plan && $engine['ready']) {
-    $form = new course_plan_form($url, ['name' => format_string($course->fullname, true, ['context' => $context])]);
+    $form = new course_plan_form($url, ['name' => \local_privateai\helper::name($course->fullname, $context)]);
     if ($data = $form->get_data()) {
         try {
             $id = course_plan::start($context, $data->name, $data->syllabus, $data->wishes, (int)$data->files);

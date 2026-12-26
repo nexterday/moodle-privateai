@@ -85,7 +85,9 @@ if ($userid) {
         'url' => (new moodle_url('/grade/report/user/index.php', ['id' => $courseid, 'userid' => $userid]))->out(false),
         'learnersees' => (bool)grade_breakdown::for_learner($courseid, $userid)]);
 }
-$select = new single_select($url, 'userid', array_map('fullname', $learners), $userid, ['' => get_string('choosedots')]);
+// The list prints the names as they are.
+$names = array_map(static fn(stdClass $user): string => s(fullname($user)), $learners);
+$select = new single_select($url, 'userid', $names, $userid, ['' => get_string('choosedots')]);
 $select->set_label(get_string('why:learner', 'local_privateai'));
 $data['select'] = $OUTPUT->render($select);
 

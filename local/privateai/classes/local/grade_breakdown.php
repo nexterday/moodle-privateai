@@ -310,7 +310,7 @@ final class grade_breakdown {
      */
     private function name(\grade_item $item, ?\grade_category $category, string $path): string {
         $context = \context_course::instance($this->courseid);
-        $name = format_string((string)($category ?? $item)->get_name(), true, ['context' => $context]);
+        $name = \local_privateai\helper::name((string)($category ?? $item)->get_name(), $context);
         $name = $path === '' ? $name : $path . ' › ' . $name;
         if ($this->seeshidden && ($item->is_hidden() || ($this->grades[(int)$item->id] ?? null)?->is_hidden())) {
             $name .= ' (' . get_string('hidden', 'grades') . ')';

@@ -50,7 +50,7 @@ class course_provider implements provider_interface {
         global $CFG;
         require_once($CFG->libdir . '/filelib.php');
         $context = \context_course::instance((int)$course->id);
-        $parts = [format_string($course->fullname, true, ['context' => $context])];
+        $parts = [helper::name($course->fullname, $context)];
         $parts[] = helper::plain_text(file_rewrite_pluginfile_urls(
             (string)$course->summary,
             'pluginfile.php',
@@ -80,7 +80,7 @@ class course_provider implements provider_interface {
                 (int)$course->id,
                 (int)$course->id,
                 0,
-                format_string($course->fullname, true, ['context' => $context]),
+                helper::name($course->fullname, $context),
                 $text,
                 '/course/view.php?id=' . (int)$course->id
             );

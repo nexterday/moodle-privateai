@@ -443,6 +443,11 @@ final class backup_test extends \advanced_testcase {
             $this->assertFalse(local\course_copy::connect($job->id, 0, 0));
             $this->assertNull(jobs::get($job->id));
         }
+        // A copy that another plugin keeps, as Rewind does to undo changes, is not the recording.
+        get_file_storage()->create_file_from_storedfile(
+            ['component' => 'local_other', 'filearea' => 'snapshot', 'itemid' => 1],
+            $file
+        );
         $file->delete();
         $this->assertFalse(local\course_copy::connect($transcript->id, 0, 0));
         $this->assertSame([], captions::segments($transcript->id));

@@ -128,12 +128,16 @@ final class course_copy {
      */
     private static function has_recording(\stdClass $job, int $sectionid): bool {
         global $DB;
-        $params = ['contextid' => $job->contextid, 'hash' => (string)$job->sourcehash, 'own' => 'local_aivideo'];
-        $select = 'contextid = :contextid AND contenthash = :hash AND component <> :own';
+        $params = ['contextid' => $job->contextid, 'contenthash' => (string)$job->sourcehash];
         if ($sectionid) {
-            $select .= " AND component = 'course' AND filearea = 'section' AND itemid = :sectionid";
-            $params['sectionid'] = $sectionid;
+            $params += ['component' => 'course', 'filearea' => 'section', 'itemid' => $sectionid];
         }
-        return $DB->record_exists_select('files', $select, $params);
+        // Other plugins may keep copies of a deleted file in the same context, for example to undo a change.
+        foreach ($DB->get_records('files', $params, 'id') as $record) {
+            if (recordings::is_material(get_file_storage()->get_file_instance($record))) {
+                return true;
+            }
+        }
+        return false;
     }
 }

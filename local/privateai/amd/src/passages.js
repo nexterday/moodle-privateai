@@ -29,11 +29,23 @@ import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getString} from 'core/str';
 
-/** @type {RegExp} Numbers in square brackets, such as [1] or [1, 3]. */
-const CITATION = /\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/g;
+/** @type {RegExp} Numbers in square brackets, such as [1], [1, 3] or [2-5]. */
+const CITATION = /\[(\d{1,3}(?:\s*[,\-–]\s*\d{1,3})*)\]/g;
 
 /** @type {String} Places where a number in brackets is no citation. */
 const SKIP = 'a, button, code, pre, script, .MathJax, .filter_mathjaxloader_equation';
+
+/**
+ * Plain text for a place that takes HTML, such as the title of a dialogue.
+ *
+ * @param {String} text Text.
+ * @returns {String} HTML.
+ */
+const asHtml = (text) => {
+    const element = document.createElement('span');
+    element.textContent = text;
+    return element.innerHTML;
+};
 
 /**
  * Show a passage.
@@ -54,7 +66,7 @@ const open = async(source, button) => {
             label: passage.label || source.label,
         });
         await Modal.create({
-            title: await getString('passage:title', 'local_privateai', passage.label || source.label),
+            title: await getString('passage:title', 'local_privateai', asHtml(passage.label || source.label)),
             body: html,
             show: true,
             removeOnClose: true,
@@ -65,6 +77,23 @@ const open = async(source, button) => {
     } finally {
         pending.resolve();
     }
+};
+
+/**
+ * The numbers of one part of a citation. Small models write a range, such as 2-5.
+ *
+ * @param {String} part Number or range.
+ * @param {Map} known Sources, by number.
+ * @returns {Number[]} Empty for a range that names no sources, such as an interval in a formula.
+ */
+const expand = (part, known) => {
+    const ends = part.split(/[-–]/).map(Number);
+    if (ends.length === 1) {
+        return ends;
+    }
+    const [first, last] = ends;
+    const isrange = ends.length === 2 && first > 0 && last > first && known.has(first) && known.has(last);
+    return isrange ? Array.from({length: last - first + 1}, (_, i) => first + i) : [];
 };
 
 /**
@@ -87,7 +116,7 @@ const link = (bubble, known) => {
         const parts = document.createDocumentFragment();
         let end = 0;
         for (const match of node.data.matchAll(CITATION)) {
-            const numbers = match[1].split(',').map(Number);
+            const numbers = match[1].split(',').flatMap((part) => expand(part, known));
             numbers.filter((number) => known.has(number)).forEach((number) => cited.add(number));
             if (!numbers.some((number) => known.has(number) && known.get(number).hash)) {
                 // A number without a source stays plain text.

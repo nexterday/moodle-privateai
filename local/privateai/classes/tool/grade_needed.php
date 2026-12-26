@@ -76,7 +76,7 @@ class grade_needed extends calculation_base {
             return $unknown;
         }
         $context = \context_course::instance($courseid);
-        $name = static fn(\grade_item $item): string => format_string((string)$item->get_name(), true, ['context' => $context]);
+        $name = static fn(\grade_item $item): string => \local_privateai\helper::name((string)$item->get_name(), $context);
         $category = \grade_category::fetch_course_category($courseid);
         $items = self::items($category, $userid);
         $url = (new \moodle_url('/grade/report/user/index.php', ['id' => $courseid]))->out(false);

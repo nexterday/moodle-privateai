@@ -193,7 +193,7 @@ final class gap_radar {
         $names = [];
         foreach (connections::get_all('source', true) as $connection) {
             if (str_starts_with((string)$connection->laststatus, $failedprefix)) {
-                $names[] = format_string($connection->name);
+                $names[] = helper::name($connection->name);
             }
         }
         $since = $now - mission_control::WINDOW;
@@ -206,7 +206,7 @@ final class gap_radar {
             );
             $calls = (int)($row->calls ?? 0);
             if ($calls >= mission_control::MIN_CALLS && (int)$row->failures * 2 >= $calls) {
-                $names[] = format_string($connection->name);
+                $names[] = helper::name($connection->name);
             }
         }
         return ['count' => count($names), 'items' => [], 'names' => $names];
@@ -303,7 +303,7 @@ final class gap_radar {
             if ($kind) {
                 $result[$kind]['count']++;
                 $result[$kind]['items'][] = (int)$id;
-                $result[$kind]['names'][] = format_string($row->fullname);
+                $result[$kind]['names'][] = helper::name($row->fullname);
             }
         }
         return $result;

@@ -288,7 +288,7 @@ final class diagnostics {
             try {
                 $url = (string)($connection->config['endpoint'] ?? '');
                 if (client::is_outside($url) && !client::is_encrypted($url)) {
-                    $open[] = format_string($connection->name);
+                    $open[] = \local_privateai\helper::name($connection->name);
                 }
             } catch (\moodle_exception) {
                 // A wrong address is reported by the check of its models.
@@ -332,7 +332,7 @@ final class diagnostics {
                 default => 'media',
             };
             $add($id, $result['ok'] ? self::OK : self::ERROR, $result['message'], $result['ok'] ? ''
-                : get_string('fix:media', 'local_privateai', format_string($connection->name)));
+                : get_string('fix:media', 'local_privateai', \local_privateai\helper::name($connection->name)));
         }
         if (!media::is_local()) {
             $add('remote_media', self::WARN, get_string('check:remote', 'local_privateai'));
@@ -351,7 +351,7 @@ final class diagnostics {
         }
         $result = engine::check($connection);
         $add('engine', $result['ok'] ? self::OK : self::ERROR, $result['message'], $result['ok'] ? ''
-            : get_string('fix:engine', 'local_privateai', format_string($connection->name)));
+            : get_string('fix:engine', 'local_privateai', \local_privateai\helper::name($connection->name)));
         if ($connection->allowremote) {
             $info = get_string('check:remote_engine_info', 'local_privateai');
             $add('remote_engine', self::WARN, $info, get_string('fix:remote_engine', 'local_privateai'));

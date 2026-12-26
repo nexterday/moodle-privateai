@@ -154,7 +154,7 @@ class late_penalty extends calculation_base {
         }
         return $this->done(get_string('calc:percentofmax', 'local_privateai', self::number((float)$percent)), $rows)
             ->from(
-                $found[0]->get_formatted_name(),
+                $found[0]->get_formatted_name(['escape' => false]),
                 get_string('calc:moodlerule', 'local_privateai'),
                 $found[0]->url?->out(false) ?? ''
             );

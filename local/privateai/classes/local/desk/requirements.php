@@ -80,7 +80,7 @@ final class requirements {
         }
         if ($instance->teamsubmission) {
             $group = $assign->get_submission_group($userid);
-            $rows += self::rows(['desk:team' => $group ? format_string($group->name, true, ['context' => $cm->context])
+            $rows += self::rows(['desk:team' => $group ? \local_privateai\helper::name($group->name, $cm->context)
                 : get_string('yes')]);
         }
         $method = get_grading_manager($cm->context, 'mod_assign', 'submissions')->get_active_method();
