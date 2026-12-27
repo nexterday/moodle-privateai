@@ -273,7 +273,8 @@ final class api {
                 return $chunks;
             });
         });
-        return array_map(fn($c) => ['label' => $c->sourcelabel, 'url' => $c->url, 'text' => $c->chunktext,
+        return array_map(fn($c) => ['label' => helper::source_label((string)$c->sourcelabel), 'url' => $c->url,
+            'text' => $c->chunktext,
             'score' => (float)$c->score, 'courseid' => (int)$c->courseid, 'cmid' => (int)$c->cmid, 'source' => $c->sourcetype,
             'shared' => !(int)$c->isprivate && !(int)$c->userid && !(int)$c->groupid], $chunks);
     }

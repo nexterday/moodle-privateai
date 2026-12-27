@@ -29,7 +29,7 @@ Private AI explores how far openly available language models, run on an institut
 This is a personal, non-commercial hobby project. It is experimental, is tested with small language models on local hardware, and comes without any warranty.
 
 - **Moodle versions:** 4.5 LTS to 5.3
-- **Current version:** 3.0.0-beta3 (2026122600), a test release
+- **Current version:** 3.0.0-beta4 (2026122601), a test release
 - **Licence:** GNU GPL v3 or later for all plugins. The optional engine has [its own terms](#licences).
 
 ## Background
@@ -65,6 +65,17 @@ Private AI is tested with real language models on one computer, with invented co
 | Hints on drafts: needless hints on fulfilled criteria | 5 of 10 | 8 of 10 |
 
 Suggested points are not reliable enough for grading. The automated tests (PHPUnit and Behat) use a stand-in for the AI server, so that each run gives the same result. Larger models, ordinary server hardware and real courses are the next steps.
+
+## Quality
+
+| What | How much (version 3.0.0-beta4) |
+| :--- | :--- |
+| Unit tests | 914 tests with 15,691 checks on Moodle 5.3 and 15,686 on Moodle 5.0, with PostgreSQL. On Moodle 4.5 with MariaDB, where four plugins cannot be installed: 740 tests with 13,117 checks, one of them left out because this version has no penalty rules |
+| Browser tests | 128 scenarios with 2,446 steps in Chrome on Moodle 5.3. The same on Moodle 5.0, except for one scenario that needs Moodle 5.1. On Moodle 4.5: 90 scenarios with 1,769 steps |
+| Security | every page opened as administrator, teacher and learner with program code in the names of courses, activities, groups and servers: it was shown as text each time. As a tutor of one group, no learner of another group was found on 200 pages |
+| Real models | see [Preliminary observations](#preliminary-observations) |
+
+Not tested: large sites, larger models, ordinary server hardware and real courses. There was no outside audit. These numbers do not replace a trial on your own site. The [test plan](docs/TEST_PLAN.md) says how to repeat the tests.
 
 ## Limitations
 

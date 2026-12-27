@@ -55,6 +55,15 @@ Feature: Ask the assistant in a course
     And I should see "78.00 / 100. Counts 100 %, adds 78."
     And I should see "The learner can open the same explanation on their desk."
 
+  Scenario: After the end of the session, the question is kept and the message says what to do
+    Given I am on the "C1" "Course" page logged in as "student1"
+    And I click on "Open the AI assistant" "button"
+    And the session of "student1" has ended
+    When I set the field with xpath "//*[@data-region='input']" to "What is the median?"
+    And I click on "Send" "button" in the "[data-region='form']" "css_element"
+    Then I should see "You are signed out." in the "[data-region='messages']" "css_element"
+    And the field with xpath "//*[@data-region='input']" matches value "What is the median?"
+
   Scenario: Insights of a course that hardly anybody has used say so
     Given I am on the "C1" "Course" page logged in as "teacher1"
     When I navigate to "AI insights" in current page administration

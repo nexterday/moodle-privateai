@@ -153,7 +153,7 @@ final class news {
             }
             $items[] = $cm ? self::item('grade', $cm, (int)$grade->timemodified) : [
                 'kind' => 'grade', 'courseid' => $courseid, 'time' => (int)$grade->timemodified,
-                'name' => format_string($item->get_name(), true, ['context' => $context]),
+                'name' => \local_privateai\helper::name($item->get_name(), $context),
                 'url' => (new \moodle_url('/grade/report/user/index.php', ['id' => $courseid]))->out(false),
             ];
         }
@@ -190,7 +190,7 @@ final class news {
                 continue;
             }
             $items[] = ['kind' => 'announcement', 'courseid' => $courseid, 'time' => (int)$record->timemodified,
-                'name' => format_string($record->name, true, ['context' => $cm->context]),
+                'name' => \local_privateai\helper::name($record->name, $cm->context),
                 'url' => (new \moodle_url('/mod/forum/discuss.php', ['d' => $record->id]))->out(false)];
         }
         return $items;
@@ -218,7 +218,8 @@ final class news {
      * @return array
      */
     private static function item(string $kind, \cm_info $cm, int $time): array {
-        return ['kind' => $kind, 'courseid' => (int)$cm->course, 'time' => $time, 'name' => $cm->get_formatted_name(),
+        return ['kind' => $kind, 'courseid' => (int)$cm->course, 'time' => $time,
+            'name' => $cm->get_formatted_name(['escape' => false]),
             'url' => $cm->url?->out(false) ?? ''];
     }
 }

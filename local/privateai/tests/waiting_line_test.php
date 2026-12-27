@@ -25,6 +25,7 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\local\waiting_line::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\local\right_of_way::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\local\endless_text::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\external\waiting::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\external\stop_answer::class)]
 /**
@@ -32,6 +33,7 @@ require_once(__DIR__ . '/fixtures/testcase_trait.php');
  *
  * @covers     \local_privateai\local\waiting_line
  * @covers     \local_privateai\local\right_of_way
+ * @covers     \local_privateai\local\endless_text
  * @covers     \local_privateai\external\waiting
  * @covers     \local_privateai\external\stop_answer
  * @package    local_privateai
@@ -171,6 +173,39 @@ final class waiting_line_test extends \advanced_testcase {
         $mock->answers['/chat/completions'] = new \GuzzleHttp\Psr7\Response(200, [], $piece . "\n\ndata: [DONE]\n");
         $result = $servers['/chat/completions'][0]->chat_stream([['role' => 'user', 'content' => 'Write.']], fn() => null);
         $this->assertSame(['Half', 'stop'], [$result['content'], $result['finishreason']]);
+    }
+
+    /**
+     * A model that says the same thing without end is stopped, and only the first piece stays. JSON is left as it is.
+     */
+    public function test_endless_answers(): void {
+        $this->resetAfterTest();
+        $mock = $this->pai()->setup_mock();
+        $servers = ['/api/chat' => new \local_privateai\ollama_client('http://localhost:1', ['chat' => 'x']),
+            '/chat/completions' => new \local_privateai\backend\openai_compatible('http://localhost:1', ['chat' => 'x'])];
+        $words = array_merge(['The tails [1]. '], array_fill(0, 400, 'Zürich '));
+        foreach ($servers as $path => $backend) {
+            $lines = array_map(static fn(string $word): string => $path === '/api/chat'
+                ? json_encode(['message' => ['content' => $word], 'done' => false])
+                : 'data: ' . json_encode(['choices' => [['delta' => ['content' => $word]]]]), $words);
+            $mock->answers[$path] = new \GuzzleHttp\Psr7\Response(200, [], implode("\n", $lines) . "\n");
+            $pieces = 0;
+            $result = $backend->chat_stream([['role' => 'user', 'content' => 'Write.']], function () use (&$pieces): void {
+                $pieces++;
+            });
+            $this->assertSame(['The tails [1]. Zürich', 'repetition'], [$result['content'], $result['finishreason']]);
+            $this->assertLessThan(80, $pieces);
+        }
+        $this->assertSame(4096, $mock->requests[0]['body']['options']['num_predict']);
+
+        $row = '| --- | ---: ' . str_repeat('| --- ', 90);
+        $song = str_repeat("La la la.\n", 12);
+        foreach (['', 'Short.', $row, $song, '{"a": [' . str_repeat('1, 2, 3, ', 20) . '4]}'] as $text) {
+            $this->assertSame($text, \local_privateai\local\endless_text::cut($text));
+        }
+        $endless = new \local_privateai\local\endless_text(false);
+        $this->assertFalse($endless->add(str_repeat('0, ', 500)));
+        $this->assertSame(1500, strlen($endless->text));
     }
 
     /**

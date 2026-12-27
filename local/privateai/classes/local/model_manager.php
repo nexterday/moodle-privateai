@@ -73,7 +73,7 @@ final class model_manager {
         $servers = [0 => get_string('conn:builtin', 'local_privateai')];
         foreach (connections::get_all('backend', true) as $id => $connection) {
             if ($connection->driver === 'ollama') {
-                $servers[$id] = format_string($connection->name);
+                $servers[$id] = helper::name($connection->name);
             }
         }
         return $servers;

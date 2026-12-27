@@ -95,7 +95,7 @@ $PAGE->set_url($url, $courseid ? ['courseid' => $courseid] : []);
 $options = [];
 foreach ($courses as $course) {
     $options[] = ['id' => (int)$course->id, 'selected' => (int)$course->id === $courseid,
-        'name' => get_string('eval:coursewith', $c, ['course' => format_string($course->fullname),
+        'name' => get_string('eval:coursewith', $c, ['course' => \local_privateai\helper::name($course->fullname),
             'questions' => (int)$course->questions])];
 }
 $models = [];

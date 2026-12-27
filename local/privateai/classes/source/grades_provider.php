@@ -74,7 +74,7 @@ class grades_provider implements provider_interface {
         $total = '';
         $conceals = false;
         $users = 0;
-        $coursename = format_string($course->fullname, true, ['context' => $context]);
+        $coursename = \local_privateai\helper::name($course->fullname, $context);
         foreach ($rs as $row) {
             if ($current !== null && (int)$row->userid !== $current) {
                 if ($totalid) {
@@ -102,7 +102,7 @@ class grades_provider implements provider_interface {
                 continue;
             }
             $line = ($row->itemtype === 'course' ? get_string('coursetotal', 'grades')
-                : format_string((string)$row->itemname, true, ['context' => $context]))
+                : \local_privateai\helper::name((string)$row->itemname, $context))
                 . ': ' . format_float((float)$row->finalgrade, 2) . ' / ' . format_float((float)$row->grademax, 2);
             if ($row->itemtype === 'course') {
                 $total = $line;

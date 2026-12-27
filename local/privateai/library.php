@@ -64,7 +64,7 @@ if ($approve || $withdraw) {
 $found = papers::search($courseid, $query, $approved, $page);
 $list = [];
 foreach ($found['papers'] as $paper) {
-    $list[] = preview::sample($paper) + ['id' => (int)$paper->id, 'library' => format_string($paper->library),
+    $list[] = preview::sample($paper) + ['id' => (int)$paper->id, 'library' => \local_privateai\helper::name($paper->library),
         'approved' => (bool)$paper->useid, 'fulltext' => (int)$paper->textstatus === papers::TEXT_READ];
 }
 $count = papers::count_approved($courseid);

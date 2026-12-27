@@ -75,7 +75,7 @@ class my_grades implements tool_interface {
                 continue;
             }
             $items[] = [
-                'course' => format_string($course->fullname, true, ['context' => $context]),
+                'course' => \local_privateai\helper::name($course->fullname, $context),
                 'grade' => (string)$grade->str_grade,
                 'url' => (new \moodle_url('/grade/report/user/index.php', ['id' => $id]))->out(false),
             ];

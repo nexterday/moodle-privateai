@@ -79,7 +79,7 @@ class file_provider implements provider_interface {
                 $file->get_filepath(),
                 $file->get_filename()
             );
-            $label = $cm->get_formatted_name() . ($cm->modname === 'folder' ? ': ' . $file->get_filename() : '');
+            $label = $cm->get_formatted_name(['escape' => false]) . ($cm->modname === 'folder' ? ': ' . $file->get_filename() : '');
             yield new document(
                 'file',
                 (int)$file->get_id(),

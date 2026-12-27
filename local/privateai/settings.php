@@ -28,7 +28,9 @@ defined('MOODLE_INTERNAL') || die();
 $lpaicapabilities = ['local/privateai:manage', 'local/privateai:breakers', 'local/privateai:missioncontrol'];
 if ($hassiteconfig || has_any_capability($lpaicapabilities, context_system::instance())) {
     $c = 'local_privateai';
-    $ADMIN->add('localplugins', new admin_category('local_privateai', new lang_string('pluginname', $c)));
+    // In older versions of Moodle the category of the local plugins exists only for people who may configure the site.
+    $lpaiparent = $ADMIN->locate('localplugins') ? 'localplugins' : 'modules';
+    $ADMIN->add($lpaiparent, new admin_category('local_privateai', new lang_string('pluginname', $c)));
 
     $ADMIN->add('local_privateai', new admin_externalpage(
         'local_privateai_missioncontrol',

@@ -892,6 +892,7 @@ $string['error:resting_lockdown'] = 'Die KI ruht während der Prüfungen, damit 
 $string['error:resting_pause'] = 'Die KI macht auf der ganzen Website eine kurze Pause. Vielen Dank für Ihre Geduld. {$a}';
 $string['error:reviewnotallowed'] = 'Sie können diesen Versuch noch nicht überprüfen.';
 $string['error:serverhttps'] = 'Ein Server außerhalb Ihres Netzwerks braucht eine Adresse, die mit https beginnt, weil Fragen der Lernenden sonst ungeschützt übertragen würden.';
+$string['error:signedout'] = 'Sie sind abgemeldet. Ihre Frage steht noch im Feld. Kopieren Sie sie, laden Sie dann diese Seite neu und melden Sie sich an.';
 $string['error:sourcehttp'] = 'Die Wissensquelle hat mit dem HTTP-Status {$a} geantwortet.';
 $string['error:sourcejson'] = 'Die Wissensquelle hat kein gültiges JSON geliefert.';
 $string['error:sourcenext'] = 'Der Server nannte eine nächste Seite auf einem anderen Server. Von dort wurde nichts gelesen, weil Ihr Schlüssel mitgeschickt worden wäre.';

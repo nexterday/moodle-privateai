@@ -15,6 +15,12 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## Changes in 3.0.0-beta4
+
+- **The `label` of a source is plain text, no longer escaped.** This concerns `api::ask()`, `api::search()` and the web services that return `sources` or a
+  passage. Escape it when you print it as HTML: `{{label}}` in a template, `s($label)` in PHP, `textContent` in JavaScript. It may contain "<" and "&".
+- A source provider should pass its `label` as plain text too: `format_string($name, true, ['escape' => false])`. Older, escaped labels are still shown correctly.
+
 ## 1.18.0
 
 Released with 3.0.0-beta1.

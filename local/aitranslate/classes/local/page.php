@@ -109,7 +109,7 @@ final class page {
         $title = format_string($material->title, true, ['context' => $material->cm->context, 'escape' => false]);
         $row = [
             'key' => $material->cm->id . '-' . $material->partid,
-            'title' => $material->partid ? $material->cm->get_formatted_name() . ': ' . $title : $title,
+            'title' => $material->partid ? $material->cm->get_formatted_name(['escape' => false]) . ': ' . $title : $title,
             'kind' => $material->cm->get_module_type_name(),
             'url' => $material->url->out(false),
             'editurl' => $item && $item->status !== translations::QUEUED ? self::edit_url((int)$item->id)->out(false) : '',

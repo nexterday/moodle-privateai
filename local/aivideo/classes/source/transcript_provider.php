@@ -77,7 +77,7 @@ final class transcript_provider implements provider_interface {
     #[\Override]
     public function get_cm_documents(\cm_info $cm, bool $isprivate): iterable {
         foreach (recordings::searchable($cm->context) as [$job, $file]) {
-            $name = $cm->get_formatted_name();
+            $name = $cm->get_formatted_name(['escape' => false]);
             // A file activity is the recording, everywhere else there can be several.
             $label = $file->get_component() === 'mod_resource' && $file->get_filearea() === 'content' ? $name
                 : $name . ': ' . $job->title;

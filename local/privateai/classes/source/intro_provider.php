@@ -70,7 +70,7 @@ class intro_provider implements provider_interface {
         if ($text === '') {
             return;
         }
-        $name = $cm->get_formatted_name();
+        $name = $cm->get_formatted_name(['escape' => false]);
         yield new document(
             'intro',
             (int)$cm->id,

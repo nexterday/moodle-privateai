@@ -101,7 +101,7 @@ if ($action = optional_param('action', '', PARAM_ALPHA)) {
 
 $effective = context_settings::resolve($context);
 echo $OUTPUT->header();
-echo $OUTPUT->heading($title . ': ' . s($context->get_context_name(false, true)));
+echo $OUTPUT->heading($title . ': ' . s($context->get_context_name(false, true, false)));
 
 $status = $effective['available'] ? get_string('form:statuson', $c) : get_string('form:statusoff', $c);
 echo $OUTPUT->notification($status, $effective['available'] ? 'success' : 'info', false);
@@ -135,7 +135,8 @@ if ($level === 'course') {
     foreach ($DB->get_records('block_instances', ['parentcontextid' => $coursecontext->id], 'id') as $block) {
         $blockcontext = context_block::instance($block->id, IGNORE_MISSING);
         if ($blockcontext) {
-            $rows[] = [$blockcontext, $OUTPUT->pix_icon('i/block', '') . s($blockcontext->get_context_name(false))];
+            $blockname = s($blockcontext->get_context_name(false, false, false));
+            $rows[] = [$blockcontext, $OUTPUT->pix_icon('i/addblock', '') . $blockname];
         }
     }
     foreach ($rows as [$itemcontext, $name]) {

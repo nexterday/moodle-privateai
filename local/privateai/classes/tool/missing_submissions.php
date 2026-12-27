@@ -76,7 +76,7 @@ class missing_submissions implements tool_interface {
             if (!$cm->uservisible || !has_capability('mod/assign:grade', $cm->context, $userid)) {
                 continue;
             }
-            $name = $cm->get_formatted_name();
+            $name = $cm->get_formatted_name(['escape' => false]);
             if ($filter !== '' && !str_contains(\core_text::strtolower($name), $filter)) {
                 continue;
             }
@@ -123,6 +123,6 @@ class missing_submissions implements tool_interface {
                 'url' => (new \moodle_url('/mod/assign/view.php', ['id' => $cm->id, 'action' => 'grading']))->out(false),
             ];
         }
-        return ['course' => format_string(get_course($courseid)->fullname), 'assignments' => $result];
+        return ['course' => \local_privateai\helper::name(get_course($courseid)->fullname), 'assignments' => $result];
     }
 }

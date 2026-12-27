@@ -155,7 +155,7 @@ final class teacher_questions_page {
             'question' => $answer->question,
             'answer' => answer_html::render($answer->answer, $context),
             'group' => isset($groups[$answer->groupid])
-                ? format_string($groups[$answer->groupid]->name, true, ['context' => $context]) : '',
+                ? \local_privateai\helper::name($groups[$answer->groupid]->name, $context) : '',
             'until' => $answer->timeend ? userdate((int)$answer->timeend, $day) : '',
             'ended' => $answer->timeend && $answer->timeend <= time(),
             'editurl' => teacher_questions::url($context, ['id' => $answer->id])->out(false),

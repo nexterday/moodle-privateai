@@ -56,7 +56,7 @@ class whats_new implements tool_interface {
     public function execute(array $arguments, int $userid, int $courseid): array {
         $items = (new news($userid, context_collector::resolve_scope($userid, $courseid)))->collect();
         $list = array_map(static fn(array $item): array => ['kind' => $item['kind'], 'name' => $item['name'],
-            'course' => format_string(get_course($item['courseid'])->fullname),
+            'course' => \local_privateai\helper::name(get_course($item['courseid'])->fullname),
             'date' => userdate($item['time'], get_string('strftimedatetime', 'langconfig')), 'url' => $item['url']], $items);
         return ['count' => count($list), 'news' => array_slice($list, 0, 15)];
     }

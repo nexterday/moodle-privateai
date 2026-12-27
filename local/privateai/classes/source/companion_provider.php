@@ -66,7 +66,7 @@ class companion_provider implements provider_interface {
                 (int)$file->get_id(),
                 (int)$cm->course,
                 (int)$cm->id,
-                $cm->get_formatted_name(),
+                $cm->get_formatted_name(['escape' => false]),
                 $text,
                 (new \moodle_url('/mod/' . $cm->modname . '/view.php', ['id' => $cm->id]))->out_as_local_url(false),
                 0,

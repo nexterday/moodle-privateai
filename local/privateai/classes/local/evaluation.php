@@ -76,7 +76,7 @@ final class evaluation {
     public static function candidates(): array {
         $servers = [0 => get_string('conn:builtin', 'local_privateai')];
         foreach (connections::get_all('backend', true) as $id => $connection) {
-            $servers[$id] = format_string($connection->name);
+            $servers[$id] = helper::name($connection->name);
         }
         $candidates = [];
         foreach ($servers as $id => $name) {
@@ -524,14 +524,14 @@ final class evaluation {
             $cm = $cms[(int)$result->cmid] ?? null;
             $results[] = [
                 'question' => $result->question,
-                'expected' => $cm ? $cm->get_formatted_name() : '',
+                'expected' => $cm ? $cm->get_formatted_name(['escape' => false]) : '',
                 'scored' => (bool)$result->scored,
                 'answerhtml' => answer_html::render((string)$result->answer, $context),
                 'grounded' => (int)$result->grounded,
                 'citations' => (int)$result->citations,
                 'seconds' => format_float($result->durationms / 1000, 1),
                 'sources' => array_map(
-                    fn(int $i, string $label): array => ['index' => $i + 1, 'label' => $label],
+                    fn(int $i, string $label): array => ['index' => $i + 1, 'label' => helper::source_label($label)],
                     array_keys($labels),
                     $labels
                 ),
@@ -539,7 +539,7 @@ final class evaluation {
             ];
         }
         return ['run' => self::export($run, golden_set::hash(golden_set::get_all((int)$run->courseid))), 'results' => $results,
-            'course' => format_string(get_course((int)$run->courseid)->fullname, true, ['context' => $context]),
+            'course' => helper::name(get_course((int)$run->courseid)->fullname, $context),
             'backurl' => (new \moodle_url('/local/privateai/evaluation.php', ['courseid' => $run->courseid]))->out(false)];
     }
 

@@ -44,7 +44,10 @@ final class answer_score {
     private const MIN_WORDS = 3;
 
     /** @var string One citation, also of several passages. */
-    private const CITATION = '/\[(\d{1,3}(?:\s*,\s*\d{1,3})*)\]/';
+    private const CITATION = '/\[(\d{1,3}(?:\s*[,\-–]\s*\d{1,3})*)\]/u';
+
+    /** @var int Most sources that a range such as [2-5] can name. */
+    private const LONGEST_RANGE = 20;
 
     /**
      * Score an answer.
@@ -116,7 +119,7 @@ final class answer_score {
     }
 
     /**
-     * Numbers cited in a sentence.
+     * Numbers cited in a sentence, such as [1], [1, 3] or [2-5].
      *
      * @param string $sentence Sentence.
      * @return int[]
@@ -125,7 +128,13 @@ final class answer_score {
         preg_match_all(self::CITATION, $sentence, $matches);
         $numbers = [];
         foreach ($matches[1] as $list) {
-            $numbers = array_merge($numbers, array_map('intval', explode(',', $list)));
+            foreach (explode(',', $list) as $part) {
+                $ends = array_map('intval', preg_split('/[\-–]/u', $part));
+                $last = end($ends);
+                // Small models write a range. Anything longer than a list of sources is something else, such as years.
+                $isrange = count($ends) === 2 && $ends[0] > 0 && $last > $ends[0] && $last - $ends[0] < self::LONGEST_RANGE;
+                $numbers = array_merge($numbers, $isrange ? range($ends[0], $last) : (count($ends) === 1 ? $ends : []));
+            }
         }
         return array_values(array_unique($numbers));
     }
@@ -137,7 +146,7 @@ final class answer_score {
      * @return string[]
      */
     private static function sentences(string $answer): array {
-        $answer = preg_replace('/([.!?。！？])((?:\s*\[\d[\d\s,]*\])+)/u', '$2$1', $answer) ?? $answer;
+        $answer = preg_replace('/([.!?。！？])((?:\s*\[\d[\d\s,\-–]*\])+)/u', '$2$1', $answer) ?? $answer;
         return preg_split('/(?<=[.!?。！？])\s+|\R+/u', trim($answer), -1, PREG_SPLIT_NO_EMPTY) ?: [];
     }
 

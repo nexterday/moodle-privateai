@@ -92,7 +92,8 @@ class study_tool extends external_api {
             'tool' => $result['tool'],
             'html' => $ismap ? concept_map::render($result['items']) : $html,
             'items' => $items,
-            'sources' => array_map(fn($s) => ['index' => (int)$s['index'], 'label' => format_string($s['label']),
+            'sources' => array_map(fn($s) => ['index' => (int)$s['index'],
+                'label' => \local_privateai\helper::source_label($s['label']),
                 'url' => clean_param($s['url'], PARAM_URL)], $result['sources']),
         ];
     }
@@ -116,7 +117,7 @@ class study_tool extends external_api {
             ])),
             'sources' => new external_multiple_structure(new external_single_structure([
                 'index' => new external_value(PARAM_INT, 'Citation number'),
-                'label' => new external_value(PARAM_TEXT, 'Source title'),
+                'label' => new external_value(PARAM_RAW, 'Source title, plain text'),
                 'url' => new external_value(PARAM_URL, 'Link'),
             ])),
         ]);

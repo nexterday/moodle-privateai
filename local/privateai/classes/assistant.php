@@ -474,7 +474,7 @@ class assistant {
             // Two courses can both have a lab report, so each text names its course.
             foreach ($chunks as $chunk) {
                 if ((int)$chunk->courseid && (int)$chunk->courseid !== (int)SITEID) {
-                    $chunk->sourcelabel .= ' (' . format_string(get_course((int)$chunk->courseid)->fullname) . ')';
+                    $chunk->sourcelabel .= ' (' . helper::name(get_course((int)$chunk->courseid)->fullname) . ')';
                 }
             }
         }

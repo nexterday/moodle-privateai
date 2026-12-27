@@ -47,7 +47,7 @@ final class places {
                 if (!$cm->uservisible || !$cm->url || $cm->deletioninprogress) {
                     continue;
                 }
-                $words = self::words($cm->get_formatted_name());
+                $words = self::words($cm->get_formatted_name(['escape' => false]));
                 $score = self::overlap($wanted, $words);
                 if ($score && (!$issentence || self::is_named($wanted, $words))) {
                     // Among names with the same words the shorter one fits better.
@@ -87,7 +87,7 @@ final class places {
             $course = get_course($courseid);
             foreach ((new \core_course_list_element($course))->get_course_contacts() as $contact) {
                 $people[] = ['name' => $contact['username'], 'role' => $contact['rolename'],
-                    'course' => format_string($course->fullname, true, ['context' => \context_course::instance($courseid)])];
+                    'course' => \local_privateai\helper::name($course->fullname, \context_course::instance($courseid))];
             }
         }
         return $people;
@@ -107,8 +107,8 @@ final class places {
             foreach (groups_get_all_groups($courseid, $userid) as $group) {
                 // Some groups are secret, even to their members.
                 if ((int)($group->visibility ?? GROUPS_VISIBILITY_ALL) !== GROUPS_VISIBILITY_NONE) {
-                    $groups[] = ['name' => format_string($group->name, true, ['context' => $context]),
-                        'course' => format_string(get_course($courseid)->fullname, true, ['context' => $context])];
+                    $groups[] = ['name' => \local_privateai\helper::name($group->name, $context),
+                        'course' => \local_privateai\helper::name(get_course($courseid)->fullname, $context)];
                 }
             }
         }

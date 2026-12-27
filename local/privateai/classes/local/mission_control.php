@@ -305,7 +305,7 @@ final class mission_control {
         global $DB;
         $servers = ['ollama' => get_string('conn:builtin', 'local_privateai')];
         foreach (connections::get_all('backend', true) as $id => $connection) {
-            $servers['conn' . $id] = format_string($connection->name);
+            $servers['conn' . $id] = \local_privateai\helper::name($connection->name);
         }
         $rows = [];
         foreach ($servers as $backend => $name) {

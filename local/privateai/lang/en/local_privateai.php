@@ -892,6 +892,7 @@ $string['error:resting_lockdown'] = 'AI is resting while exams take place, so th
 $string['error:resting_pause'] = 'AI is taking a short rest on the whole site. Thank you for your patience. {$a}';
 $string['error:reviewnotallowed'] = 'You cannot review this attempt yet.';
 $string['error:serverhttps'] = 'A server outside your network needs an address that begins with https, because questions of learners would travel unprotected otherwise.';
+$string['error:signedout'] = 'You are signed out. Your question is still in the field. Copy it, then reload this page and sign in.';
 $string['error:sourcehttp'] = 'The knowledge source answered with HTTP status {$a}.';
 $string['error:sourcejson'] = 'The knowledge source did not return valid JSON.';
 $string['error:sourcenext'] = 'The server named a next page on another server. Nothing was read from there, because your key would have been sent along.';

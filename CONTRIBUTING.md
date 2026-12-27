@@ -38,6 +38,7 @@ Before opening a pull request:
 - Follow the Moodle coding style. `moodle-plugin-ci phpcs --max-warnings 0` and `phpdoc` must pass.
 - Add or update PHPUnit tests. Run them with
   `vendor/bin/phpunit --testsuite local_privateai_testsuite` (and the other plugins' suites).
+- What to try by hand is in the [test plan](docs/TEST_PLAN.md). Every fixed bug adds or changes a case there.
 - Tests of features that use the engine run with the stand-in `local_privateai\local\mock_engine`, never with a real engine.
 - Rebuild JavaScript with `npx grunt amd --root=public/local/privateai` (and so on) and commit the
   `amd/build` files.

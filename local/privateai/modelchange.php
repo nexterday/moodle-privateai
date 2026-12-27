@@ -110,7 +110,7 @@ if ($change) {
         'comparison' => $courseid ? model_change::compare($courseid) : null,
         'courses' => array_values(array_map(fn(stdClass $course): array => ['id' => (int)$course->id,
             'selected' => (int)$course->id === $courseid, 'name' => get_string('eval:coursewith', $c, [
-                'course' => format_string($course->fullname), 'questions' => (int)$course->questions])], $courses)),
+                'course' => \local_privateai\helper::name($course->fullname), 'questions' => (int)$course->questions])], $courses)),
         'runs' => $courseid ? evaluation::export_runs($courseid) : null,
         'form' => $form ? $form->render() : '',
     ];

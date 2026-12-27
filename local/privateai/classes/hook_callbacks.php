@@ -180,7 +180,7 @@ final class hook_callbacks {
             'desk' => $hasdesk,
             'systemcontextid' => \context_system::instance()->id,
             'attemptid' => $attemptid,
-            'assistantname' => format_string($name),
+            'assistantname' => helper::name($name),
             'welcome' => trim((string)$settings['welcome']) !== '' ? format_text((string)$settings['welcome'], FORMAT_PLAIN)
                 : get_string('drawer:welcome', 'local_privateai', format_string($name)),
             'suggestions' => array_map(fn($s) => ['text' => $s], array_slice($suggestions, 0, 4)),

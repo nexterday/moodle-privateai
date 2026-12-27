@@ -66,8 +66,8 @@ class activity_requirements implements tool_interface {
             return ['error' => 'No activity with this name. Say so.'];
         }
         return ['activities' => array_map(static fn(\cm_info $cm): array => [
-            'name' => $cm->get_formatted_name(),
-            'course' => format_string($cm->get_course()->fullname),
+            'name' => $cm->get_formatted_name(['escape' => false]),
+            'course' => \local_privateai\helper::name($cm->get_course()->fullname),
             'requirements' => requirements::of($cm, $userid),
             'state' => match (deadlines::state($cm, $userid)) {
                 deadlines::DONE => 'handed in or completed',

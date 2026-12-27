@@ -65,7 +65,7 @@ if ($traceid !== '') {
         'backurl' => $url->out(false),
         'time' => userdate($trace->timecreated, get_string('strftimedatetimeaccurate', 'langconfig')),
         'user' => $user ? fullname($user) : get_string('breaker:automatic', $c),
-        'place' => $place ? $place->get_context_name(false) : '',
+        'place' => $place ? $place->get_context_name(false, false, false) : '',
         'trace' => trace_view::export($trace),
     ]);
     echo $OUTPUT->footer();

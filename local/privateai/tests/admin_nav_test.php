@@ -61,6 +61,32 @@ final class admin_nav_test extends \advanced_testcase {
     }
 
     /**
+     * People with one right, but without the right to configure the site, find their page in the administration.
+     */
+    public function test_administration_without_siteconfig(): void {
+        global $CFG;
+        $this->resetAfterTest();
+        require_once($CFG->libdir . '/adminlib.php');
+        $rights = ['manage' => 'models', 'breakers' => 'breakers', 'missioncontrol' => 'missioncontrol'];
+        $context = \context_system::instance();
+        foreach ($rights as $right => $page) {
+            $user = $this->getDataGenerator()->create_user();
+            $role = $this->getDataGenerator()->create_role();
+            assign_capability('local/privateai:' . $right, CAP_ALLOW, $role, $context);
+            $this->getDataGenerator()->role_assign($role, $user->id, $context->id);
+            $this->setUser($user);
+            $root = admin_get_root(true, false);
+            $this->assertDebuggingNotCalled();
+            $found = $root->locate('local_privateai_' . $page);
+            $this->assertNotNull($found);
+            $this->assertTrue($found->check_access());
+            $setup = $root->locate('local_privateai_setup');
+            $this->assertFalse($setup && $setup->check_access());
+        }
+        admin_get_root(true, false);
+    }
+
+    /**
      * Every page leads back to Mission Control; the strip shows running downloads.
      */
     public function test_next_and_running_work(): void {

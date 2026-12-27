@@ -18,6 +18,7 @@ declare(strict_types=1);
 
 namespace local_privateai\backend;
 
+use local_privateai\local\endless_text;
 use local_privateai\server_exception;
 
 /**
@@ -67,14 +68,16 @@ class openai_compatible extends base {
     public function chat(array $messages, array $options = []): array {
         $data = $this->request('POST', '/chat/completions', $this->body($messages, $options, false), $this->timeout());
         $choice = $data['choices'][0] ?? [];
-        return self::result($choice['message'] ?? [], $data, (string)($choice['finish_reason'] ?? 'stop'));
+        $result = self::result($choice['message'] ?? [], $data, (string)($choice['finish_reason'] ?? 'stop'));
+        $result['content'] = empty($options['format']) ? endless_text::cut($result['content']) : $result['content'];
+        return $result;
     }
 
     #[\Override]
     public function chat_stream(array $messages, callable $ontoken, array $options = []): array {
         $response = $this->open_stream($this->body($messages, $options, true));
         $usage = [];
-        $content = '';
+        $answer = new endless_text(empty($options['format']));
         $calls = [];
         $finish = '';
         $model = '';
@@ -97,8 +100,14 @@ class openai_compatible extends base {
             $delta = $chunk['choices'][0]['delta'] ?? [];
             $fragment = (string)($delta['content'] ?? '');
             if ($fragment !== '') {
-                $content .= $fragment;
+                $isendless = $answer->add($fragment);
                 $ontoken($fragment);
+                if ($isendless) {
+                    // Closing the connection lets the server stop.
+                    $response->getBody()->close();
+                    $finish = 'repetition';
+                    break;
+                }
             }
             // Tool call arguments arrive in pieces, keyed by index.
             foreach ($delta['tool_calls'] ?? [] as $call) {
@@ -115,7 +124,7 @@ class openai_compatible extends base {
             throw new server_exception('ollamaresponse', '/chat/completions');
         }
         return self::result(
-            ['content' => $content, 'tool_calls' => array_values($calls)],
+            ['content' => $answer->text, 'tool_calls' => array_values($calls)],
             ['model' => $model, 'usage' => $usage],
             $finish
         );

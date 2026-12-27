@@ -58,7 +58,7 @@ final class study_view {
             ) : [],
             'sources' => array_map(fn(array $source): array => [
                 'index' => (int)$source['index'],
-                'label' => format_string((string)$source['label'], true, ['context' => $context, 'escape' => false]),
+                'label' => \local_privateai\helper::source_label((string)$source['label']),
                 'url' => clean_param((string)$source['url'], PARAM_URL),
             ], array_values($result['sources'])),
         ]);

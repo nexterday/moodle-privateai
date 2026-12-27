@@ -19,6 +19,7 @@ declare(strict_types=1);
 namespace local_privateai;
 
 use local_privateai\backend\base;
+use local_privateai\local\endless_text;
 
 /**
  * Backend for a self-hosted Ollama server (the built-in default).
@@ -38,8 +39,8 @@ class ollama_client extends base {
     /** @var int Tokens kept free for the answer. */
     private const ANSWER_TOKENS = 1024;
 
-    /** @var int Longest structured answer in tokens. Small models sometimes repeat themselves without end. */
-    private const STRUCTURED_TOKENS = 4096;
+    /** @var int Longest answer in tokens. Small models sometimes repeat themselves without end. */
+    private const LONGEST_ANSWER = 4096;
 
     /** @var int Seconds a download may take. */
     private const PULL_TIMEOUT = 12 * HOURSECS;
@@ -188,13 +189,15 @@ class ollama_client extends base {
 
     #[\Override]
     public function chat(array $messages, array $options = []): array {
-        return self::normalise($this->request('POST', '/api/chat', $this->body($messages, $options, false), $this->timeout()));
+        $result = self::normalise($this->request('POST', '/api/chat', $this->body($messages, $options, false), $this->timeout()));
+        $result['content'] = empty($options['format']) ? endless_text::cut($result['content']) : $result['content'];
+        return $result;
     }
 
     #[\Override]
     public function chat_stream(array $messages, callable $ontoken, array $options = []): array {
         $response = $this->send('POST', '/api/chat', $this->body($messages, $options, true), $this->timeout(), true);
-        $content = '';
+        $answer = new endless_text(empty($options['format']));
         $calls = [];
         $last = [];
         foreach (self::lines($response) as $line) {
@@ -207,8 +210,14 @@ class ollama_client extends base {
             }
             $fragment = (string)($chunk['message']['content'] ?? '');
             if ($fragment !== '') {
-                $content .= $fragment;
+                $isendless = $answer->add($fragment);
                 $ontoken($fragment);
+                if ($isendless) {
+                    // Closing the connection lets the server stop.
+                    $response->getBody()->close();
+                    $last = ['done' => true, 'done_reason' => 'repetition'] + $chunk;
+                    break;
+                }
             }
             foreach ($chunk['message']['tool_calls'] ?? [] as $call) {
                 $calls[] = $call;
@@ -219,7 +228,7 @@ class ollama_client extends base {
             // The connection broke. Half a text must not pass for a whole one.
             throw new server_exception('ollamaresponse', '/api/chat');
         }
-        $last['message'] = ['content' => $content, 'tool_calls' => $calls];
+        $last['message'] = ['content' => $answer->text, 'tool_calls' => $calls];
         return self::normalise($last);
     }
 
@@ -251,14 +260,13 @@ class ollama_client extends base {
             'model' => $options['model'] ?? $this->get_model('chat'),
             'messages' => $wire,
             'stream' => $stream,
-            'options' => ['temperature' => $options['temperature'] ?? config::temperature()],
+            'options' => ['temperature' => $options['temperature'] ?? config::temperature(), 'num_predict' => self::LONGEST_ANSWER],
         ];
         if (!empty($options['tools'])) {
             $body['tools'] = array_values($options['tools']);
         }
         if (!empty($options['format'])) {
             $body['format'] = $options['format'];
-            $body['options']['num_predict'] = self::STRUCTURED_TOKENS;
         }
         if (!empty($options['longtext'])) {
             $room = self::context_window($wire);

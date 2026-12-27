@@ -200,7 +200,7 @@ final class teacher_questions {
      */
     private static function notify(\context_course $context, \stdClass $user, string $name, string $key, string $text): void {
         $manager = get_string_manager();
-        $course = format_string(get_course((int)$context->instanceid)->fullname, true, ['context' => $context]);
+        $course = \local_privateai\helper::name(get_course((int)$context->instanceid)->fullname, $context);
         $message = new \core\message\message();
         $message->component = 'local_privateai';
         $message->name = $name;

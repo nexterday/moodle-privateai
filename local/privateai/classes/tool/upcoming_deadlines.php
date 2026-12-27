@@ -67,7 +67,7 @@ class upcoming_deadlines implements tool_interface {
             }
             $items[] = [
                 'name' => $item['name'],
-                'course' => format_string(get_course($item['courseid'])->fullname),
+                'course' => \local_privateai\helper::name(get_course($item['courseid'])->fullname),
                 'due' => userdate($item['time'], get_string('strftimedatetime', 'langconfig')),
                 'state' => match (true) {
                     $item['time'] < $now => 'late, can still be handed in',
