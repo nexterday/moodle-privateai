@@ -71,7 +71,7 @@ Suggested points are not reliable enough for grading. The automated tests (PHPUn
 | What | How much (version 3.0.0-beta4) |
 | :--- | :--- |
 | Unit tests | 914 tests with 15,691 checks on Moodle 5.3 and 15,686 on Moodle 5.0, with PostgreSQL. On Moodle 4.5 with MariaDB, where four plugins cannot be installed: 740 tests with 13,117 checks, one of them left out because this version has no penalty rules |
-| Browser tests | 128 scenarios with 2,446 steps in Chrome, on Moodle 5.0 and 5.3. On Moodle 4.5: 90 scenarios with 1,769 steps |
+| Browser tests | 128 scenarios with 2,446 steps in Chrome on Moodle 5.3. The same on Moodle 5.0, except for one scenario that needs Moodle 5.1. On Moodle 4.5: 90 scenarios with 1,769 steps |
 | Security | every page opened as administrator, teacher and learner with program code in the names of courses, activities, groups and servers: it was shown as text each time. As a tutor of one group, no learner of another group was found on 200 pages |
 | Real models | see [Preliminary observations](#preliminary-observations) |
 
