@@ -20,6 +20,8 @@ A test release with what a trial of all plugins on one site showed, together wit
 - Sources given as a range, such as [2-5], become links as well, also behind the full stop. Small models write them. The answer said before that it names no source.
 - A copy of a course no longer contains the transcript of a recording when another plugin keeps a file in the same course.
 - When the session has ended, the assistant says so and keeps the question. It asked to try again before, which could not help. A lost connection no longer shows the English words of the browser.
+- An answer that says the same thing again and again is stopped after a few lines, and its repetitions are cut off. Small models do that at times, and a text in the course can ask
+  for it. One question then kept the AI server busy for minutes. With Ollama, every answer now has an upper limit as well.
 - On Moodle 5.0, the chapters of a recording stood too close together to be tapped safely on a phone.
 - On Moodle 4.5, the menu of Private AI also works for people who have only one of its rights.
 - The page with the AI settings of a course shows its icon for blocks again.
