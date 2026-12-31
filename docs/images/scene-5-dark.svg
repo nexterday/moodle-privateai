@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. The language model drafts four questions. It answers them once more without the key, and one question with another result is taken out. The teacher reads the three others, chooses two and saves them.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="109" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">1 a draft</text>
+<path d="M60 68h150" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="24" y="59" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M60 100h176" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="24" y="91" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M60 132h128" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="24" y="123" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M60 164h164" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="24" y="155" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The model writes</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">questions from a page.</text>
+<path d="M303 147l-12-9v18z" fill="#9198a1"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="322" y="4" width="170" height="24" fill="#0d1117"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">2 a second look</text>
+<path d="M366 68h150" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="330" y="59" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M366 100h176" fill="none" stroke="#6e7681" stroke-width="9"/>
+<path d="M334 95l11 11m0-11l-11 11" fill="none" stroke="#ff9b8f" stroke-width="3"/>
+<rect x="330" y="91" width="19" height="19" rx="3" fill="none" stroke="#ff9b8f" stroke-width="2.2"/>
+<path d="M366 132h128" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="330" y="123" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M366 164h164" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="330" y="155" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">It answers them again.</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">One does not agree.</text>
+<path d="M609 147l-12-9v18z" fill="#9198a1"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="628" y="4" width="201" height="24" fill="#0d1117"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">3 a person decides</text>
+<path d="M672 68h150" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="636" y="59" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M640 68l5 6 9-13" fill="none" stroke="#5eead4" stroke-width="3"/>
+<path d="M672 100h176" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="636" y="91" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M672 132h128" fill="none" stroke="#6e7681" stroke-width="9"/>
+<rect x="636" y="123" width="19" height="19" rx="3" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M640 132l5 6 9-13" fill="none" stroke="#5eead4" stroke-width="3"/>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The teacher reads all,</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">and saves the good ones.</text>
+</g>
+</svg>

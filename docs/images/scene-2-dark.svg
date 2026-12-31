@@ -1,0 +1,41 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. A teacher hides the page with the solutions. A learner asks for a solution, and Moodle checks what this learner may open: week 3 yes, solutions no. Only the text of week 3 is given to the language model.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="201" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">1 a page is hidden</text>
+<path d="M36 62h170v42h-170z" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="52" y="89" font-size="16" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Week 3</text>
+<path d="M36 118h170v42h-170z" fill="none" stroke="#6e7681" stroke-width="2.2" stroke-dasharray="6 5"/>
+<text x="52" y="145" font-size="16" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">Solutions</text>
+<text x="196" y="145" font-size="14" font-weight="400" fill="#9198a1" text-anchor="end" xml:space="preserve">hidden</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">A teacher hides the page</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">with the solutions.</text>
+<path d="M303 147l-12-9v18z" fill="#9198a1"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="322" y="4" width="181" height="24" fill="#0d1117"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">2 a learner asks</text>
+<path d="M342 62h170v42h-170z" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="358" y="89" font-size="16" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Week 3</text>
+<path d="M532 86l6 7 11-15" fill="none" stroke="#5eead4" stroke-width="3"/>
+<path d="M342 118h170v42h-170z" fill="none" stroke="#6e7681" stroke-width="2.2" stroke-dasharray="6 5"/>
+<text x="358" y="145" font-size="16" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">Solutions</text>
+<path d="M532 134l14 15m0-15l-14 15" fill="none" stroke="#ff9b8f" stroke-width="3"/>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Moodle checks what this</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">learner may open.</text>
+<path d="M609 147l-12-9v18z" fill="#9198a1"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="628" y="4" width="191" height="24" fill="#0d1117"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">3 the model reads</text>
+<path d="M634 76h110v42h-110z" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<text x="648" y="103" font-size="16" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">Week 3</text>
+<path d="M754 97H792" fill="none" stroke="#5eead4" stroke-width="3"/>
+<path d="M802 97l-13-8v16z" fill="#5eead4"/>
+<rect x="816" y="66" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="828" cy="76.5" r="3" fill="#6e7681"/>
+<rect x="816" y="91" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="828" cy="101.5" r="3" fill="#6e7681"/>
+<rect x="816" y="116" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="828" cy="126.5" r="3" fill="#6e7681"/>
+<text x="846" y="161" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">model</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">It gets only text the</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">learner may see.</text>
+</g>
+</svg>

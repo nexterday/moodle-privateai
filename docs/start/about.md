@@ -20,6 +20,19 @@ Four principles guide the work:
 3. **Local control of data:** By default Private AI only talks to servers in your own network. An administrator can allow a server outside it; course material and questions then leave your network. Enrolment and roles are checked every time a question is asked.
 4. **Explained operation:** A setup assistant, explained settings and health checks support setup and daily use. Someone still has to install and look after an AI server, so plan for a person who is comfortable with that.
 
+## Design decisions
+
+Most capable AI tools for teaching are cloud services, so student work is processed on servers of a third party. This project studies an alternative: open models, run locally, with source code anybody can read.
+
+| Decision | Reason | Cost |
+| :--- | :--- | :--- |
+| Answer from course material | Readers can check the source | Answers can still be wrong |
+| Check access at every question | Roles and enrolments change | More work for each question |
+| Replace known names before a model reads a text | Models need no names | The filter misses some, and all in pictures |
+| Treat results as drafts | Models make convincing mistakes | Teachers need time to check |
+
+The plugin `local_privateai` connects to the models. [The other plugins](plugins.md) are optional. Some [functions](features.md) also need the separate [Private AI Engine](../admin/engine.md), which prepares the instructions for a model and checks its answers.
+
 ## A personal project
 
 Private AI is still a slightly silly personal hobby. I earn nothing from it. I make it because I think good learning tools should be within reach of every school and university, and because I hope that, someday, it helps to solve some of the biggest hurdles in academia.

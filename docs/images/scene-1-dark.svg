@@ -1,0 +1,40 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 264" role="img" aria-labelledby="t">
+<title id="t">Three steps. A learner asks what two days late costs. The assistant answers: 5 points, and names passage 1. The learner opens the passage, which says: 10 points for each day. The answer was wrong. The learner chooses This is wrong, and teachers can read the question without a name.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="129" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">1 an answer</text>
+<rect x="22" y="52" width="196" height="38" rx="9" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M40 90l6 11 10-11" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="35" y="76" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Two days late?</text>
+<rect x="68" y="112" width="196" height="60" rx="9" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<path d="M230 172l10 11 6-11" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="81" y="136" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">It costs 5 points.</text>
+<text x="81" y="158" font-size="15" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">Source: [1]</text>
+<text x="20" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">It names the passage it</text>
+<text x="20" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">was taken from.</text>
+<path d="M303 147l-12-9v18z" fill="#9198a1"/>
+<rect x="308" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="322" y="4" width="201" height="24" fill="#0d1117"/>
+<text x="330" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">2 open the passage</text>
+<path d="M342 66h216v96h-216z" fill="none" stroke="#5eead4" stroke-width="2.2"/>
+<text x="356" y="89" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">[1] Rules of the course</text>
+<text x="364" y="116" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Late work loses 10</text>
+<text x="364" y="140" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">points for each day.</text>
+<path d="M353 102v44" fill="none" stroke="#5eead4" stroke-width="4"/>
+<text x="326" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The learner compares:</text>
+<text x="326" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">the answer was wrong.</text>
+<path d="M609 147l-12-9v18z" fill="#9198a1"/>
+<rect x="614" y="16" width="284" height="242" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="628" y="4" width="129" height="24" fill="#0d1117"/>
+<text x="636" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">3 report it</text>
+<rect x="634" y="52" width="196" height="38" rx="9" fill="none" stroke="#ff9b8f" stroke-width="2.2"/>
+<path d="M652 90l6 11 10-11" fill="none" stroke="#ff9b8f" stroke-width="2.2"/>
+<text x="647" y="76" font-size="15" font-weight="700" fill="#ff9b8f" text-anchor="start" xml:space="preserve">This is wrong</text>
+<path d="M680 110h196v66h-196z" fill="none" stroke="#6e7681" stroke-width="2.2"/>
+<text x="694" y="133" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">for teachers</text>
+<text x="702" y="160" font-size="15" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Two days late?</text>
+<text x="632" y="208" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">Teachers read the</text>
+<text x="632" y="231" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">question, without a name.</text>
+</g>
+</svg>
