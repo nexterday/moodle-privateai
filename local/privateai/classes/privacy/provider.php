@@ -225,6 +225,9 @@ class provider implements
         $list->add_from_sql('SELECT ctx.id FROM {context} ctx
             JOIN {local_privateai_modelops} o ON o.userid = :u8
             WHERE ctx.contextlevel = :system', $params);
+        $list->add_from_sql('SELECT ctx.id FROM {context} ctx
+            JOIN {local_privateai_conns} n ON n.usermodified = :u1
+            WHERE ctx.contextlevel = :system', $params);
         foreach (self::COURSE_TABLES + self::PERSONAL_TABLES as $table => $field) {
             $list->add_from_sql("SELECT ctx.id FROM {context} ctx
                 JOIN {{$table}} e ON e.courseid = ctx.instanceid AND ctx.contextlevel = :level
@@ -261,6 +264,11 @@ class provider implements
             }
         } else if ($context->contextlevel == CONTEXT_SYSTEM) {
             $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_modelops} WHERE userid > 0', []);
+            $userlist->add_from_sql(
+                'usermodified',
+                'SELECT usermodified FROM {local_privateai_conns} WHERE usermodified > 0',
+                []
+            );
         }
         $params = ['contextid' => $context->id];
         $userlist->add_from_sql('userid', 'SELECT userid FROM {local_privateai_jobs} WHERE contextid = :contextid', $params);
@@ -357,6 +365,7 @@ class provider implements
             }
             if ($context->contextlevel == CONTEXT_SYSTEM) {
                 self::export_modelops($context, $userid, $subcontext);
+                self::export_connections($context, $userid, $subcontext);
             }
         }
     }
@@ -380,6 +389,29 @@ class provider implements
                 fn($o) => ['model' => $o->model, 'action' => $o->action,
                     'timecreated' => \core_privacy\local\request\transform::datetime($o->timecreated)],
                 array_values($operations)
+            )]
+        );
+    }
+
+    /**
+     * Export which connections a user changed last. Addresses and keys belong to the site and stay out.
+     *
+     * @param \context $context System context.
+     * @param int $userid User id.
+     * @param string[] $subcontext Path of the plugin in the export.
+     */
+    private static function export_connections(\context $context, int $userid, array $subcontext): void {
+        global $DB;
+        $connections = $DB->get_records('local_privateai_conns', ['usermodified' => $userid], 'id', 'id, name, timemodified');
+        if (!$connections) {
+            return;
+        }
+        writer::with_context($context)->export_data(
+            array_merge($subcontext, [get_string('conn:title', 'local_privateai')]),
+            (object)['connections' => array_map(
+                fn($c) => ['name' => $c->name,
+                    'timemodified' => \core_privacy\local\request\transform::datetime($c->timemodified)],
+                array_values($connections)
             )]
         );
     }
@@ -573,6 +605,7 @@ class provider implements
             $DB->delete_records_select('local_privateai_traces', $where, $params);
         } else if ($context->contextlevel == CONTEXT_SYSTEM) {
             $DB->set_field_select('local_privateai_modelops', 'userid', 0, 'userid > 0');
+            $DB->set_field_select('local_privateai_conns', 'usermodified', 0, 'usermodified > 0');
         }
         $DB->delete_records('local_privateai_jobs', ['contextid' => $context->id]);
         $DB->delete_records('local_privateai_usage', ['contextid' => $context->id]);
@@ -622,6 +655,7 @@ class provider implements
         } else if ($context->contextlevel == CONTEXT_SYSTEM) {
             // A running download goes on, but nobody can see any more who asked for it.
             $DB->set_field('local_privateai_modelops', 'userid', 0, ['userid' => $userid]);
+            $DB->set_field('local_privateai_conns', 'usermodified', 0, ['usermodified' => $userid]);
         }
         $DB->delete_records('local_privateai_jobs', ['userid' => $userid, 'contextid' => $context->id]);
         [$where, $params] = self::requests_in($context, $userid);

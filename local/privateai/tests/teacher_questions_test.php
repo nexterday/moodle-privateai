@@ -120,7 +120,8 @@ final class teacher_questions_test extends \advanced_testcase {
         $this->setUser($this->james);
         $result = external\ask_teacher::execute((int)$this->course->id, ' When is <b>the report</b> due? ');
         $row = $DB->get_record(teacher_questions::TABLE, ['id' => $result['id']]);
-        $this->assertSame('When is the report due?', $row->question);
+        // Kept as typed, and escaped where it is shown.
+        $this->assertSame('When is <b>the report</b> due?', $row->question);
         // Sent twice.
         $this->assertSame($result['id'], external\ask_teacher::execute((int)$this->course->id, $row->question)['id']);
         $emma = teacher_questions::ask($this->context, (int)$this->emma->id, 'Is there a second try?');
@@ -180,6 +181,11 @@ final class teacher_questions_test extends \advanced_testcase {
         }
         $james = teacher_questions::ask($this->context, (int)$this->james->id, 'When is it due?');
         $emma = teacher_questions::ask($this->context, (int)$this->emma->id, 'When is it due?');
+        // Everybody is in a group that is only for messages.
+        $chat = $gen->create_group(['courseid' => $this->course->id, 'name' => 'Chat', 'participation' => 0]);
+        foreach ([$assistant, $this->james, $this->emma] as $user) {
+            groups_add_member($chat, $user);
+        }
         $this->assertSame([$james], array_keys(teacher_questions::open($this->context, (int)$assistant->id)));
         $this->assertSame([0, (int)$group->id], array_keys(teacher_questions::audiences($this->context, (int)$assistant->id)));
         $this->assertSame(0, teacher_questions::close($this->context, (int)$assistant->id, [$emma]));

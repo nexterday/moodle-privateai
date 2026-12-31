@@ -239,6 +239,10 @@ final class class_recordings_test extends \advanced_testcase {
         $this->assertSame(['Mine'], $this->names($this->student));
         $loner = $this->getDataGenerator()->create_and_enrol($this->course, 'student');
         $this->assertSame(['Everybody'], $this->names($loner));
+        // A group that is only for messages does not put anybody into a class.
+        $chat = $this->getDataGenerator()->create_group(['courseid' => $this->course->id, 'participation' => 0]);
+        $this->getDataGenerator()->create_group_member(['groupid' => $chat->id, 'userid' => $loner->id]);
+        $this->assertSame(['Everybody'], $this->names($loner));
 
         $id = class_recordings::transcribe((int)$record->id, '', (int)$this->teacher->id);
         $this->setUser($this->teacher);

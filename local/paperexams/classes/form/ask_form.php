@@ -43,7 +43,7 @@ class ask_form extends \moodleform {
         $form->addRule('part', null, 'required');
         $form->addElement('textarea', 'reason', get_string('reviews:reason', $c), ['rows' => 5, 'cols' => 60,
             'maxlength' => reviews::LONGEST]);
-        $form->setType('reason', PARAM_TEXT);
+        $form->setType('reason', PARAM_RAW);
         $form->addRule('reason', null, 'required');
         $this->add_action_buttons(false, get_string('reviews:ask', $c));
     }

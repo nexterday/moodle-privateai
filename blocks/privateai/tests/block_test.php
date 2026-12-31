@@ -426,7 +426,7 @@ final class block_test extends \advanced_testcase {
         $result = brief::execute((int)$this->course->id, (int)$quiz->cmid);
         $result = external_api::clean_returnvalue(brief::execute_returns(), $result);
         $this->assertCount(1, $result['ideas']);
-        $this->assertSame(['Perhaps so.', 'Draw a frog.', '93'], array_slice(array_values($result['ideas'][0]), 1));
+        $this->assertSame(['Perhaps <b>so</b>.', 'Draw a frog.', '93'], array_slice(array_values($result['ideas'][0]), 1));
         $input = end($mock->engine->requests)['input'];
         $this->assertSame([5, 5, 'frog', 'newt'], [$input['questions'][0]['count'], $input['questions'][0]['of'],
             $input['questions'][0]['right'], $input['questions'][0]['wrong']]);

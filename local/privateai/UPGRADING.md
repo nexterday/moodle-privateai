@@ -15,6 +15,13 @@ follows semantic versioning through `\local_privateai\api::VERSION`.
 Deprecations are announced here one minor release before removal and marked with
 `\core\attribute\deprecated`, so calls show a debugging message on developer sites.
 
+## Changes in 3.0.0-beta5
+
+- New JavaScript module `local_privateai/session`. `await requireSession()` before a web service that sends what somebody typed throws an error with a message for people when
+  the session has ended, so that the text can stay in its field. `isSignedOut()` only tells whether it has ended.
+- The errors of an engine that cannot be reached have a neutral message. `server_exception::detail_of($e)` gives the cause for administrators and logs.
+- `external\ask_teacher`, `improve_change`, `improve_try`, `study_tool` and `generate_quiz_xml` keep texts as typed, including "<". Escape them where you print them.
+
 ## Changes in 3.0.0-beta4
 
 - **The `label` of a source is plain text, no longer escaped.** This concerns `api::ask()`, `api::search()` and the web services that return `sources` or a

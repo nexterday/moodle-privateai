@@ -75,9 +75,11 @@ questions. They are not a scientific evaluation and do not predict results in a 
 **Suggested points are not reliable enough for grading.** Do not use any output for grades, exams or decisions about people without
 checking it yourself.
 
-Version 3.0.0-beta4 passes 914 unit tests and 128 browser scenarios on Moodle 5.3. On Moodle 4.5, where four plugins cannot be
-installed, it passes 740 and 90. These tests use a stand-in for the language model. The [test plan](docs/TEST_PLAN.md) describes how
-to repeat them.
+Version 3.0.0-beta5 passes 1,177 unit tests and 151 browser scenarios on Moodle 5.3, and 98 tests of its JavaScript. On Moodle 4.5,
+where four plugins cannot be installed, it passes 974 and 111. The unit tests ran on PostgreSQL and MariaDB and execute 88 percent of
+the PHP code; the pages themselves are only covered by the browser scenarios, which ran in Chromium on PostgreSQL. All of these tests
+use a stand-in for the language model, so they say nothing about the quality of answers. The [test plan](docs/TEST_PLAN.md) describes
+how to repeat them.
 
 Not tested: large sites, larger models, ordinary server hardware and real courses. There was no outside audit, and no native speaker
 has read the German and French texts. See [all known limitations](docs/reference/limitations.md).

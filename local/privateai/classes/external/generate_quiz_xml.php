@@ -42,7 +42,7 @@ class generate_quiz_xml extends external_api {
         return new external_function_parameters([
             'courseid' => new external_value(PARAM_INT, 'Course'),
             'cmid' => new external_value(PARAM_INT, 'Activity to focus on, 0 for the whole course', VALUE_DEFAULT, 0),
-            'topic' => new external_value(PARAM_TEXT, 'Topic', VALUE_DEFAULT, ''),
+            'topic' => new external_value(PARAM_RAW, 'Topic', VALUE_DEFAULT, ''),
             'count' => new external_value(PARAM_INT, 'Number of questions, 1 to 30', VALUE_DEFAULT, 10),
             'types' => new external_multiple_structure(
                 new external_value(PARAM_ALPHA, 'multichoice, truefalse or shortanswer'),

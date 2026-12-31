@@ -7,7 +7,7 @@ This file is part of Moodle - https://moodle.org/
 
 # Known limitations
 
-For 3.0.0-beta4.
+For 3.0.0-beta5.
 
 * **Tested with small models on one computer.** `qwen2.5:3b` and `qwen2.5:7b` ran once on one fast computer with one invented course in English: setup, 20 questions about the course, written questions, one quiz check and drafted feedback for ten short answers. The figures below come from this small test and are hints, not proof. Everything else was tested with a stand-in for the AI server. Speed on ordinary servers and the number of users are not measured.
 * **The German and French texts were not read by native speakers yet.** Placeholders and tags are checked by a test, the wording is not. A text without a translation appears in English. The guides are in English only. Please report wrong or unclear texts.
@@ -18,7 +18,7 @@ For 3.0.0-beta4.
 * Do not use AI output for grades, exams or decisions about people without checking it yourself. Local rules on data protection and AI still apply, and following them is up to your institution.
 * Answer quality depends on the model. Small CPU models are good at grounded answers and summaries, less so at long reasoning.
 * Scanned PDFs without a text layer need a text recognition connection (a Tesseract worker or a vision model) before they are indexed.
-* The automated tests (PHPUnit and Behat) use a stand-in for the AI server and the media worker. Try real models, speech recognition, voices, text recognition workers and pgvector on a test site before you rely on them.
+* The automated tests (PHPUnit, Behat and JavaScript) use a stand-in for the AI server and the media worker. Try real models, speech recognition, voices, text recognition workers and pgvector on a test site before you rely on them.
 * Model tests compare the words of an answer with the course material. They do not understand meaning, so read some answers yourself before you decide.
 * Automatic captions contain mistakes, and their text cannot be edited yet. Teachers can delete a transcript and create a new one with another model.
 * Audio versions leave out formulas and program code, and are not renewed by themselves when a text changes.
@@ -35,6 +35,8 @@ For 3.0.0-beta4.
 * Other written questions can be wrong too, some have two right answers, and small models write weak wrong answers. Check every question before you use it. The check of a quiz gives hints: it misses problems, sees some where there are none, and does not cover random questions or pictures.
 * Simulations: the partner can leave its role, give away what learners should find out, or invent facts. In a try with `qwen2.5:7b` it talked to the learner as if they had the role. Try each simulation yourself first. The coach of a logbook can praise something the learner did not write, and the feedback can be wrong or unfair, more so with small models. Read an attempt yourself before you release a grade. Pronunciation is not judged. They work in the browser, not yet in the Moodle App. Only one short conversation and one logbook entry were tried with a real model.
 * What learners say about their use of AI is part of course backups. On Moodle 4.5 this covers graded learners only.
+* **Study tools have no stop button.** When the AI server hangs instead of refusing, a summary or a set of cards ends only after the time limit of the connection. The rest of the page can be used meanwhile.
+* Texts with a "<" are kept as typed in most places. In instructions for the AI, speaking exercises and the wishes for a new course, Moodle still cuts them off at that sign. Write "smaller than" there.
 * **People go first, but not at once.** Background work gives way when somebody asks, but a request of the background that is still reading its material cannot be stopped. With one model and long material, a person can wait for that.
 * **The course check-up does not find everything.** Its AI hints compare only dates, times and numbers. In a small try with `qwen2.5:7b` and made-up texts in English, German and French it found all planted contradictions, but the rules were adjusted with some of these texts, so expect less in a real course. The smaller `qwen2.5:3b` missed some and saw several where there were none. A dead link can be a website that a filter hides from your server.
 * **Themes in feedback are rough.** `qwen2.5:7b` sorted 22 made-up comments in three different orders. The large themes were found each time. Up to 5 comments, among them a real wish or two, ended up without a theme, and a few under a wrong one. Real comments, other languages and more than 25 answers were not tried.

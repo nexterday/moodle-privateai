@@ -33,6 +33,9 @@ import Templates from 'core/templates';
 /** @type {Number} Milliseconds between two looks at the progress. */
 const INTERVAL = 2000;
 
+/** @type {Number} Status requests that may fail in a row. */
+const MAX_LOST = 5;
+
 /** @type {String} Component of the strings. */
 const COMPONENT = 'local_privateai';
 
@@ -96,8 +99,20 @@ export const download = async(model, onProgress) => {
     if (!queued.ok) {
         return queued;
     }
+    let lost = 0;
     for (;;) {
-        const {operations} = await call('local_privateai_model_status', {});
+        let operations = [];
+        try {
+            ({operations} = await call('local_privateai_model_status', {}));
+            lost = 0;
+        } catch (error) {
+            // The download runs on the server. One lost request says nothing about it.
+            if (++lost > MAX_LOST) {
+                throw error;
+            }
+            await sleep(INTERVAL);
+            continue;
+        }
         const operation = operations.find(({id}) => id === queued.id);
         if (!operation?.active) {
             return {ok: Boolean(operation) && operation.percent === 100, message: operation?.message ?? ''};

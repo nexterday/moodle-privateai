@@ -42,7 +42,7 @@ class improve_change extends external_api {
         return new external_function_parameters([
             'courseid' => new external_value(PARAM_INT, 'Course'),
             'undo' => new external_value(PARAM_INT, 'Change to undo, 0 to make one', VALUE_DEFAULT, 0),
-            'question' => new external_value(PARAM_TEXT, 'Question', VALUE_DEFAULT, ''),
+            'question' => new external_value(PARAM_RAW, 'Question', VALUE_DEFAULT, ''),
             'kind' => new external_value(PARAM_ALPHA, 'answer or instructions', VALUE_DEFAULT, ''),
             'value' => new external_value(PARAM_RAW, 'New text', VALUE_DEFAULT, ''),
         ]);

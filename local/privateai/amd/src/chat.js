@@ -27,6 +27,7 @@
  */
 
 import Ajax from 'core/ajax';
+import {isSignedOut} from 'local_privateai/session';
 import Config from 'core/config';
 import Notification from 'core/notification';
 import Pending from 'core/pending';
@@ -82,16 +83,6 @@ const loadStrings = async() => {
     });
     return strings;
 };
-
-/**
- * Whether the session has ended. Without the fourth parameter, Moodle would open the sign-in page and the question would be lost.
- *
- * @returns {Promise<Boolean>}
- */
-const isSignedOut = () => Promise.race([
-    Promise.resolve(Ajax.call([{methodname: 'local_privateai_waiting', args: {}}], true, true, true)[0]),
-    sleep(3000),
-]).then(() => false).catch((error) => ['servicerequireslogin', 'invalidsesskey', 'requireloginerror'].includes(error.errorcode));
 
 /**
  * Random id for an answer the browser polls.
@@ -256,6 +247,22 @@ class Chat {
     }
 
     /**
+     * Make sure that the texts are there. Without them, the site cannot be reached: the panel is free again and says so.
+     *
+     * @returns {Promise<Boolean>}
+     */
+    async hasStrings() {
+        try {
+            await loadStrings();
+            return true;
+        } catch (error) {
+            this.busy = false;
+            Notification.exception(error);
+            return false;
+        }
+    }
+
+    /**
      * Ask a question.
      *
      * @param {String} question Question.
@@ -266,8 +273,11 @@ class Chat {
         if (!question || this.busy) {
             return;
         }
-        await loadStrings();
+        // Before anything is waited for, else a second press of Enter sends the question twice.
         this.busy = true;
+        if (!await this.hasStrings()) {
+            return;
+        }
         this.input.value = '';
         this.addMessage('user', question);
         const {wrapper, bubble} = this.addMessage('assistant', '');
@@ -404,6 +414,7 @@ class Chat {
             throw new Error(strings['error:generic']);
         }
         let started = false;
+        let complete = false;
         let failure = null;
         let cards = null;
         let sources = null;
@@ -420,6 +431,7 @@ class Chat {
                 bubble.textContent += data;
                 this.scrollDown();
             } else if (type === 'done') {
+                complete = true;
                 bubble.innerHTML = data.html;
                 sources = showSources(wrapper, data.sources, data.nosource);
             } else if (type === 'error') {
@@ -427,8 +439,9 @@ class Chat {
             }
         });
         await Promise.all([cards, sources]);
-        if (failure) {
-            throw new Error(failure);
+        if (failure || !complete) {
+            // A proxy can close the connection as if the answer had ended. Half an answer must not look like a whole one.
+            throw new Error(failure || strings['error:generic']);
         }
     }
 
@@ -510,7 +523,9 @@ class Chat {
      * Delete the conversation.
      */
     async clear() {
-        await loadStrings();
+        if (!await this.hasStrings()) {
+            return;
+        }
         const pending = new Pending('local_privateai/chat:clear');
         try {
             await call('local_privateai_clear_conversation', {courseid: this.scope().courseid});
@@ -534,8 +549,10 @@ class Chat {
         if (this.busy) {
             return;
         }
-        await loadStrings();
         this.busy = true;
+        if (!await this.hasStrings()) {
+            return;
+        }
         const {wrapper, bubble} = this.addMessage('assistant', strings['study:working']);
         bubble.classList.add('local-privateai-thinking');
         const pending = new Pending('local_privateai/chat:study');
@@ -578,8 +595,10 @@ class Chat {
         if (this.busy) {
             return;
         }
-        await loadStrings();
         this.busy = true;
+        if (!await this.hasStrings()) {
+            return;
+        }
         this.addMessage('user', strings['coach:question']);
         const {wrapper, bubble} = this.addMessage('assistant', strings.thinking);
         bubble.classList.add('local-privateai-thinking');

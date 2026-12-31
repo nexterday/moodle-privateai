@@ -89,8 +89,8 @@ const setup = (root) => {
         input.removeAttribute('aria-invalid');
         const pending = new Pending('filter_privateai/widget:ask');
         button.disabled = true;
-        result.textContent = await getString('thinking', 'filter_privateai');
         try {
+            result.textContent = await getString('thinking', 'filter_privateai');
             const response = await call('local_privateai_ask', {
                 question: text,
                 courseid: parseInt(root.dataset.courseid, 10),

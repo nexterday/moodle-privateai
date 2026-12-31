@@ -61,6 +61,9 @@ class mock_backend {
     /** @var string[] Error messages by path. The server answers these requests with an error. */
     public array $errors = [];
 
+    /** @var bool Whether the server is switched off, with the engine and all workers. */
+    public bool $off = false;
+
     /** @var string|null Text the text recognition worker returns, null for a text naming the file. */
     public ?string $ocrtext = null;
 
@@ -107,6 +110,9 @@ class mock_backend {
         $body = $body ?? [];
         if ($this->delay && isset($body['messages'])) {
             sleep($this->delay);
+        }
+        if ($this->off) {
+            throw new server_exception('ollamaunreachable', 'cURL error 7: Failed to connect to 127.0.0.1');
         }
         if (isset($this->errors[$path])) {
             throw new server_exception('ollama', $this->errors[$path]);

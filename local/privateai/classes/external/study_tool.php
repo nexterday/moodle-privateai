@@ -44,7 +44,7 @@ class study_tool extends external_api {
             'tool' => new external_value(PARAM_ALPHA, 'summary, explain, flashcards, practice or map'),
             'courseid' => new external_value(PARAM_INT, 'Course'),
             'cmid' => new external_value(PARAM_INT, 'Activity, 0 for the whole course', VALUE_DEFAULT, 0),
-            'topic' => new external_value(PARAM_TEXT, 'Optional focus', VALUE_DEFAULT, ''),
+            'topic' => new external_value(PARAM_RAW, 'Optional focus', VALUE_DEFAULT, ''),
             'count' => new external_value(PARAM_INT, 'Number of cards or questions', VALUE_DEFAULT, 5),
         ]);
     }

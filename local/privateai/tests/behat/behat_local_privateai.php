@@ -111,6 +111,62 @@ class behat_local_privateai extends behat_base {
     }
 
     /**
+     * Switch the stand-in AI server off or on again, as in an outage.
+     *
+     * @Given /^the AI server is (?P<state>off|on again)$/
+     * @param string $state off or on again.
+     */
+    public function the_ai_server_is(string $state): void {
+        set_config('behatoutage', (int)($state === 'off'), 'local_privateai');
+    }
+
+    /**
+     * Press Enter twice in the field for a question, faster than the page can answer.
+     *
+     * @When I press Enter twice in the question field
+     */
+    public function i_press_enter_twice(): void {
+        $this->execute_script("[1, 2].forEach(() => document.querySelector('[data-region=input]').dispatchEvent(
+            new KeyboardEvent('keydown', {key: 'Enter', bubbles: true, cancelable: true})));");
+    }
+
+    /**
+     * Try the pages of a course by their address, as the person who is logged in.
+     *
+     * The pages are asked for in the background, because Behat takes every error page of Moodle for a fault. A page counts as
+     * open when Moodle shows it, and as closed when Moodle shows an error or leads elsewhere.
+     *
+     * @Then /^these pages of the course "(?P<shortname>[^"]*)" are (?P<state>open|closed):$/
+     * @param string $shortname Course short name.
+     * @param string $state open or closed.
+     * @param \Behat\Gherkin\Node\TableNode $table One address in each row, from the folder of Moodle.
+     */
+    public function these_pages_are(string $shortname, string $state, \Behat\Gherkin\Node\TableNode $table): void {
+        $this->require_javascript();
+        $id = $this->get_course_id($shortname);
+        $wrong = [];
+        foreach ($table->getRows() as [$page]) {
+            $url = str_contains($page, 'course_settings')
+                ? new moodle_url($page, ['contextid' => context_course::instance($id)->id])
+                : new moodle_url($page, ['courseid' => $id]);
+            $address = json_encode($url->out(false));
+            $isopen = $this->evaluate_script("return (function() {
+                const request = new XMLHttpRequest();
+                request.open('GET', {$address}, false);
+                request.send();
+                const same = new URL(request.responseURL).pathname === new URL({$address}).pathname;
+                return same && request.status === 200 && !request.responseText.includes('data-rel=\"fatalerror\"');
+            })();");
+            if ($isopen !== ($state === 'open')) {
+                $wrong[] = $page;
+            }
+        }
+        if ($wrong) {
+            throw new \Behat\Mink\Exception\ExpectationException("Not $state: " . implode(', ', $wrong), $this->getSession());
+        }
+    }
+
+    /**
      * End the session of a person, as after a long break or when signing out in another tab.
      *
      * @Given the session of :username has ended

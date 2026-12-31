@@ -102,5 +102,6 @@ The button is missing when your teacher or your site has switched it off.
 | A message that AI is resting | Your institution has paused it, for example during exams |
 | You reached the daily number of questions | Your teacher set a limit. Study tools count too. Try again tomorrow |
 | You are signed out | Your session has ended. Your question is still in the field: copy it, reload the page and sign in |
+| The answer stops in the middle and is marked as incomplete | The connection broke. Ask again |
 | The assistant is not available right now | Something is wrong with the AI server. Try again later, and tell your teacher when it stays that way |
 | It refuses a topic or an assignment | Your teacher wants you to solve this yourself, or to ask in person |

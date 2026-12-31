@@ -177,15 +177,15 @@ class ask extends external_api {
      */
     public static function cards_structure(): external_multiple_structure {
         return new external_multiple_structure(new external_single_structure([
-            'title' => new external_value(PARAM_TEXT, 'What was calculated'),
-            'result' => new external_value(PARAM_TEXT, 'Result, or the reason why there is none'),
+            'title' => new external_value(PARAM_RAW, 'What was calculated'),
+            'result' => new external_value(PARAM_RAW, 'Result, or the reason why there is none'),
             'possible' => new external_value(PARAM_BOOL, 'Whether there is a result'),
             'rows' => new external_multiple_structure(new external_single_structure([
-                'label' => new external_value(PARAM_TEXT, 'Input or step'),
-                'value' => new external_value(PARAM_TEXT, 'Value'),
+                'label' => new external_value(PARAM_RAW, 'Input or step'),
+                'value' => new external_value(PARAM_RAW, 'Value'),
             ])),
-            'wording' => new external_value(PARAM_TEXT, 'Rule, word for word'),
-            'source' => new external_value(PARAM_TEXT, 'Where the figures come from'),
+            'wording' => new external_value(PARAM_RAW, 'Rule, word for word, plain text'),
+            'source' => new external_value(PARAM_RAW, 'Where the figures come from'),
             'url' => new external_value(PARAM_URL, 'Link to that place'),
         ]), 'Calculations made by code, not by the model', VALUE_DEFAULT, []);
     }

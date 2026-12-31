@@ -163,10 +163,13 @@ class study_tools {
                 . "or term. Back: a short answer. $language $level $focus " . self::RULE . "\n\n$material", $schema, $options);
             $items = [];
             foreach (array_slice((array)($data['cards'] ?? []), 0, $count) as $card) {
-                $items[] = ['front' => trim((string)($card['front'] ?? '')), 'back' => trim((string)($card['back'] ?? ''))];
+                $sides = array_map(static fn(string $side): string => is_array($card) && is_scalar($card[$side] ?? null)
+                    ? trim((string)$card[$side]) : '', ['front' => 'front', 'back' => 'back']);
+                if (!in_array('', $sides, true)) {
+                    $items[] = $sides;
+                }
             }
-            $result = ['tool' => $tool, 'text' => '', 'items' => array_values(array_filter($items, fn($c) => $c['front'] !== '')),
-                'sources' => $sources];
+            $result = ['tool' => $tool, 'text' => '', 'items' => $items, 'sources' => $sources];
         } else if ($tool === 'map') {
             $links = concept_map::create(['material' => $material, 'language' => (string)$settings['language'],
                 'level' => (string)$settings['readinglevel'], 'focus' => $topic], $options);
@@ -188,6 +191,9 @@ class study_tools {
                 }
             }
             $result = ['tool' => $tool, 'text' => '', 'items' => $items, 'sources' => $sources];
+        }
+        if ($result['text'] === '' && !$result['items']) {
+            throw new \moodle_exception('error:structured', 'local_privateai');
         }
         event\study_tool_used::create([
             'context' => $context,

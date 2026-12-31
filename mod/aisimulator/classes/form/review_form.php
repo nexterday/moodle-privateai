@@ -73,7 +73,7 @@ class review_form extends \moodleform {
             }
             $mform->addElement('textarea', "remark$i", get_string('review:remark', $c), ['rows' => 4, 'cols' => 70,
                 'maxlength' => results::MAX_REMARK]);
-            $mform->setType("remark$i", PARAM_TEXT);
+            $mform->setType("remark$i", PARAM_RAW);
             $mform->setDefault("remark$i", $criterion['remark']);
         }
         $mform->addElement('header', 'wholehdr', get_string('review:whole', $c));
@@ -81,7 +81,7 @@ class review_form extends \moodleform {
         foreach (['summary', 'next'] as $name) {
             $mform->addElement('textarea', $name, get_string("result:$name", $c), ['rows' => 4, 'cols' => 70,
                 'maxlength' => results::MAX_REMARK]);
-            $mform->setType($name, PARAM_TEXT);
+            $mform->setType($name, PARAM_RAW);
             $mform->setDefault($name, $start[$name]);
         }
         $this->add_action_buttons(true, get_string('review:release', $c));

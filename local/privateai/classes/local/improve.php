@@ -190,7 +190,11 @@ final class improve {
         ) {
             throw new \moodle_exception('error:ratelimit', 'local_privateai');
         }
-        return evaluation::try_out((int)$context->instanceid, $userid, $question, $change);
+        $result = evaluation::try_out((int)$context->instanceid, $userid, $question, $change);
+        if (trim((string)$result['answer']) === '') {
+            throw new \moodle_exception('emptyanswer', 'local_privateai');
+        }
+        return $result;
     }
 
     /**
@@ -201,7 +205,7 @@ final class improve {
      * @return string
      */
     private static function clean(string $value, bool $needed): string {
-        $value = trim(clean_param($value, PARAM_TEXT));
+        $value = trim(fix_utf8($value));
         if (($needed && $value === '') || \core_text::strlen($value) > self::LONGEST) {
             throw new \moodle_exception($value === '' ? 'improve:empty' : 'improve:toolong', 'local_privateai', '', self::LONGEST);
         }

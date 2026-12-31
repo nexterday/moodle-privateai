@@ -72,12 +72,12 @@ final class ticket_form extends \moodleform {
             $form->addElement('header', "head$i", get_string('ticket:question', $c, $i + 1));
             $form->setExpanded("head$i", true);
             $form->addElement('textarea', "text[$i]", get_string('ticket:text', $c), ['rows' => 2, 'cols' => 60]);
-            $form->setType("text[$i]", PARAM_TEXT);
+            $form->setType("text[$i]", PARAM_RAW);
             $right = [];
             for ($j = 0; $j < tickets::OPTIONS; $j++) {
                 $right[$j] = get_string('ticket:option', $c, $j + 1);
                 $form->addElement('text', "option[$i][$j]", $right[$j], ['size' => 50, 'maxlength' => 255]);
-                $form->setType("option[$i][$j]", PARAM_TEXT);
+                $form->setType("option[$i][$j]", PARAM_RAW);
             }
             $form->addElement('select', "right[$i]", get_string('ticket:right', $c), $right);
         }

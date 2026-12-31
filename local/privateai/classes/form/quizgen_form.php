@@ -43,7 +43,7 @@ class quizgen_form extends \moodleform {
         $mform->setType('courseid', PARAM_INT);
 
         $mform->addElement('text', 'topic', get_string('quizgen:topic', $c), ['size' => 50, 'maxlength' => 200]);
-        $mform->setType('topic', PARAM_TEXT);
+        $mform->setType('topic', PARAM_RAW);
         $mform->addHelpButton('topic', 'quizgen:topic', $c);
 
         $mform->addElement(

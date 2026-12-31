@@ -183,3 +183,22 @@ Feature: Learn from mistakes and prepare the next lesson
     And I click on "Read the answers" "text"
     And I should see "The exercises"
     And the "region-main" "region" should meet accessibility standards
+
+  @javascript
+  Scenario: A learner does not get to the pages of the teacher by their address
+    When I am on the "C1" "Course" page logged in as "student1"
+    Then these pages of the course "C1" are open:
+      | /blocks/privateai/warmup.php |
+    And these pages of the course "C1" are closed:
+      | /blocks/privateai/lesson.php      |
+      | /blocks/privateai/tickets.php     |
+      | /blocks/privateai/ticket_edit.php |
+      | /blocks/privateai/discussions.php |
+      | /blocks/privateai/opinions.php    |
+    And I am on the "C1" "Course" page logged in as "teacher1"
+    And these pages of the course "C1" are open:
+      | /blocks/privateai/lesson.php      |
+      | /blocks/privateai/tickets.php     |
+      | /blocks/privateai/ticket_edit.php |
+      | /blocks/privateai/discussions.php |
+      | /blocks/privateai/opinions.php    |

@@ -50,7 +50,7 @@ $PAGE->set_heading(format_string($course->fullname, true, ['context' => $context
 
 $groups = [0];
 if ((int)groups_get_course_groupmode($course) === SEPARATEGROUPS && !has_capability('moodle/site:accessallgroups', $context)) {
-    $groups = array_keys(groups_get_all_groups($courseid, (int)$USER->id, $course->defaultgroupingid, 'g.id'));
+    $groups = array_keys(groups_get_all_groups($courseid, (int)$USER->id, $course->defaultgroupingid, 'g.id', false, true));
 }
 $learners = [];
 $namefields = implode(', ', array_map(static fn(string $name): string => 'u.' . $name, \core_user\fields::get_name_fields()));

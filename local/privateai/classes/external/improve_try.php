@@ -43,7 +43,7 @@ class improve_try extends external_api {
     public static function execute_parameters(): external_function_parameters {
         return new external_function_parameters([
             'courseid' => new external_value(PARAM_INT, 'Course'),
-            'question' => new external_value(PARAM_TEXT, 'Question'),
+            'question' => new external_value(PARAM_RAW, 'Question'),
             'cmid' => new external_value(PARAM_INT, 'Activity a good answer cites, 0 for any', VALUE_DEFAULT, 0),
             'kind' => new external_value(PARAM_ALPHA, 'Change: answer, instructions, model, or empty for none', VALUE_DEFAULT, ''),
             'value' => new external_value(PARAM_RAW, 'New text or model', VALUE_DEFAULT, ''),
@@ -105,7 +105,7 @@ class improve_try extends external_api {
     public static function execute_returns(): external_single_structure {
         return new external_single_structure([
             'answerhtml' => new external_value(PARAM_RAW, 'Answer as cleaned HTML'),
-            'sources' => new external_multiple_structure(new external_value(PARAM_TEXT, 'Source')),
+            'sources' => new external_multiple_structure(new external_value(PARAM_RAW, 'Source, plain text')),
             'grounded' => new external_value(PARAM_INT, 'Percentage of sentences the sources support'),
             'citations' => new external_value(PARAM_INT, 'Percentage of citations that are right'),
             'seconds' => new external_value(PARAM_TEXT, 'Time in seconds'),

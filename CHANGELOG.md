@@ -9,6 +9,41 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## 3.0.0-beta5 (2026123101)
+
+A test release with what many new automatic tests found. They follow learners, teachers, managers and guests through whole days, with a model server that is off or hangs,
+sessions that end, double clicks and separate groups.
+
+**Questions and exercises**
+
+- Generated questions: when the model left an answer empty or gave the same answer twice, the mark for the right answer could move to another one. It now stays with its text.
+  A true or false question without a clear answer is left out; it became "true" before. **Please check questions generated with earlier versions before you use them for marks.**
+- A star in a generated short answer no longer accepts every text.
+- An empty answer of the model is reported instead of shown as a finished summary, and cards with one empty side are left out.
+
+**Texts and lost connections**
+
+- Texts with a "<" such as "p<0.05" are kept as typed in questions to teachers, exit tickets, remarks, reasons and topics. They were cut off at that sign or refused before.
+- Pressing Enter twice sends a question once, also right after the page has opened. A double click on "Ask your teacher" opens one form.
+- An answer that breaks off on its way is marked as incomplete, and a question that could not be sent stays in the field with a message.
+- Simulations, speaking exercises and questions to the teacher keep the words of a learner when the session has ended or the AI server does not answer. Moodle opened the
+  sign-in page before. Words typed while the partner is thinking are no longer wiped.
+- A question in the text of a course can be answered again after a lost connection.
+- When the Private AI Engine is off, learners read that the assistant is not available. The message spoke of the engine and the Connections page, which is now only shown to
+  administrators.
+- One lost request no longer ends the view of a model download.
+
+**Rights, privacy and sources**
+
+- Groups that exist only for messages no longer count for separate groups: in the list of missing submissions, explained grades, questions to teachers and class recordings.
+- Who changed a connection last is part of the data export, and the name is removed when the account is deleted.
+- A knowledge source that answers with an error message instead of a list keeps its index. The index was emptied before.
+
+**For developers**
+
+- `bin/test.sh` runs each kind of test with one short command, see [Contributing](CONTRIBUTING.md#running-the-tests). There are JavaScript tests now; they need only Node.
+- New JavaScript module `local_privateai/session`, see [UPGRADING.md](local/privateai/UPGRADING.md).
+
 ## 3.0.0-beta4 (2026122601)
 
 A test release with what a trial of all plugins on one site showed, together with other plugins and with courses called "A & B".

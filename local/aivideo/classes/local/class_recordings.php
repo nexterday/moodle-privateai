@@ -264,7 +264,8 @@ final class class_recordings {
             return true;
         }
         // People without a group see the classes without one.
-        return $groupid ? groups_is_member($groupid, $userid) : !groups_get_all_groups($cm->course, $userid, $cm->groupingid);
+        return $groupid ? groups_is_member($groupid, $userid)
+            : !groups_get_all_groups($cm->course, $userid, $cm->groupingid, 'g.id', false, true);
     }
 
     /**
