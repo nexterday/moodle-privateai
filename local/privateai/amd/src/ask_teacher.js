@@ -23,9 +23,11 @@
  */
 
 import Ajax from 'core/ajax';
+import Notification from 'core/notification';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getStrings} from 'core/str';
+import {requireSession} from 'local_privateai/session';
 
 /** @type {Number} For ids of text fields. */
 let counter = 0;
@@ -61,9 +63,20 @@ const showSent = (area, text, linktext, url) => {
  */
 const openForm = async(area, button, courseid, question, texts) => {
     const pending = new Pending('local_privateai/ask_teacher:open');
-    const {html, js} = await Templates.renderForPromise('local_privateai/ask_teacher', {id: 'lpai-ask-' + (++counter), question});
-    button.hidden = true;
-    await Templates.appendNodeContents(area, html, js);
+    // At once, else a double click opens two forms.
+    button.disabled = true;
+    try {
+        const data = {id: 'lpai-ask-' + (++counter), question};
+        const {html, js} = await Templates.renderForPromise('local_privateai/ask_teacher', data);
+        button.hidden = true;
+        await Templates.appendNodeContents(area, html, js);
+    } catch (error) {
+        Notification.exception(error);
+        pending.resolve();
+        return;
+    } finally {
+        button.disabled = false;
+    }
     const form = area.querySelector('[data-region="ask-teacher-form"]');
     const field = form.querySelector('textarea');
     const problem = form.querySelector('[data-region="ask-teacher-error"]');
@@ -82,6 +95,7 @@ const openForm = async(area, button, courseid, question, texts) => {
         problem.hidden = true;
         const sending = new Pending('local_privateai/ask_teacher:send');
         try {
+            await requireSession();
             const result = await Ajax.call([{methodname: 'local_privateai_ask_teacher',
                 args: {courseid, question: field.value.trim()}}])[0];
             showSent(area, texts[1], texts[2], result.url);

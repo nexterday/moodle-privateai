@@ -418,7 +418,8 @@ final class api {
      *
      * @param string $prompt Prompt.
      * @param array $options Keys: system, component, userid, context, temperature, longtext.
-     * @return string
+     * @return string Text, never empty.
+     * @throws \moodle_exception When the server cannot be reached or gives no answer.
      */
     public static function complete(string $prompt, array $options = []): string {
         $messages = [];
@@ -426,7 +427,12 @@ final class api {
             $messages[] = ['role' => 'system', 'content' => (string)$options['system']];
         }
         $messages[] = ['role' => 'user', 'content' => $prompt];
-        return trim((string)self::chat($messages, $options)['content']);
+        $text = trim((string)self::chat($messages, $options)['content']);
+        if ($text === '') {
+            // Small models sometimes stop before the first word. Callers would otherwise show or save nothing as a result.
+            throw new \moodle_exception('emptyanswer', 'local_privateai');
+        }
+        return $text;
     }
 
     /**

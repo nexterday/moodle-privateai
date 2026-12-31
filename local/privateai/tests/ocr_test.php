@@ -25,8 +25,8 @@ defined('MOODLE_INTERNAL') || die();
 require_once(__DIR__ . '/fixtures/testcase_trait.php');
 
 #[\PHPUnit\Framework\Attributes\CoversClass(ocr::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(ocr\tesseract_http::class)]
-#[\PHPUnit\Framework\Attributes\CoversClass(ocr\vision::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\ocr\tesseract_http::class)]
+#[\PHPUnit\Framework\Attributes\CoversClass(\local_privateai\ocr\vision::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(task\ocr_run::class)]
 #[\PHPUnit\Framework\Attributes\CoversClass(source\file_provider::class)]
 /**

@@ -62,3 +62,12 @@ Feature: Offer course material in other languages
     And the "#region-main" "css_element" should meet accessibility standards
     And I click on "Show the original" "link"
     And I should see "Rivers move sand."
+
+  @javascript
+  Scenario: A learner does not get to the pages of the teacher by their address
+    When I am on the "GEO" "Course" page logged in as "student1"
+    Then these pages of the course "GEO" are closed:
+      | /local/aitranslate/index.php |
+    And I am on the "GEO" "Course" page logged in as "teacher1"
+    And these pages of the course "GEO" are open:
+      | /local/aitranslate/index.php |

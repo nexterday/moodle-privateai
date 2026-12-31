@@ -61,3 +61,12 @@ Feature: Check a course for old dates and gaps
   Scenario: Learners do not see the check-up
     Given I am on the "C1" "Course" page logged in as "student1"
     Then I should not see "Course check-up"
+
+  @javascript
+  Scenario: A learner does not get to the pages of the teacher by their address
+    When I am on the "C1" "Course" page logged in as "student1"
+    Then these pages of the course "C1" are closed:
+      | /admin/tool/privateai_checkup/index.php |
+    And I am on the "C1" "Course" page logged in as "teacher1"
+    And these pages of the course "C1" are open:
+      | /admin/tool/privateai_checkup/index.php |

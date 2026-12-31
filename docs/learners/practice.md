@@ -38,6 +38,10 @@ Nobody marks you, and teachers cannot read these conversations in Moodle. The fe
 
 While you have an open quiz attempt in the same course, your partner does not answer, in simulations and in speaking practice. Hand in the quiz first. What you have said so far stays, and you can still hand in a simulation.
 
+## If something goes wrong
+
+When your partner cannot answer, or you were signed out meanwhile, a message says so. What you typed stays in the field, and no turn is lost. Send it again later. If you are signed out, copy your text first, then reload the page and sign in.
+
 ## If the microphone does not work
 
 - Allow the microphone for this site in your browser.

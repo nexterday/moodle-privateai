@@ -182,6 +182,10 @@ class connection_source {
                 throw new \moodle_exception('error:sourcejson', 'local_privateai');
             }
             $list = mapper::get($data, (string)($m['records'] ?? ''));
+            if ($list === null && $page === 0) {
+                // Without the list, the answer is a message about a fault. Read as "no records", it would empty the index.
+                throw new \moodle_exception('error:sourcejson', 'local_privateai');
+            }
             $list = is_array($list) ? (array_is_list($list) ? $list : [$list]) : [];
             if (!$list) {
                 break;

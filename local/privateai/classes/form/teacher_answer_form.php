@@ -63,7 +63,7 @@ class teacher_answer_form extends \moodleform {
         ));
         $mform->hideIf('warning', 'audience', 'eq', teacher_questions::ASKERS);
         $mform->addElement('textarea', 'question', get_string('asked:sharedquestion', $c), ['rows' => 2, 'cols' => 80]);
-        $mform->setType('question', PARAM_TEXT);
+        $mform->setType('question', PARAM_RAW);
         $mform->addHelpButton('question', 'asked:sharedquestion', $c);
         $mform->hideIf('question', 'audience', 'eq', teacher_questions::ASKERS);
         $mform->addElement('date_selector', 'timeend', get_string('asked:timeend', $c), ['optional' => true]);

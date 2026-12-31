@@ -43,7 +43,7 @@ class golden_question_form extends \moodleform {
         }
         $mform->addElement('textarea', 'question', get_string('golden:question', $c), ['rows' => 2, 'cols' => 60,
             'maxlength' => config::max_question_length()]);
-        $mform->setType('question', PARAM_TEXT);
+        $mform->setType('question', PARAM_RAW);
         $mform->addRule('question', null, 'required', null, 'client');
         $mform->addHelpButton('question', 'golden:question', $c);
         $mform->addElement('select', 'cmid', get_string('golden:cmid', $c), [0 => get_string('golden:any', $c)]

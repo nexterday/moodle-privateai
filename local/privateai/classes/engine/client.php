@@ -247,9 +247,9 @@ final class client {
         try {
             $answer = $this->send($method, $path, $body, $timeout);
         } catch (\moodle_exception $e) {
-            // The original message speaks of the AI server and can name addresses.
+            // The original message speaks of the AI server and can name addresses. Learners only read that it is not available.
             throw $e->errorcode === 'error:ollamaunreachable'
-                ? new \moodle_exception('error:engineunreachable', 'local_privateai') : $e;
+                ? new server_exception('engineunreachable') : $e;
         }
         $data = json_decode(base::read_body($answer->getBody(), self::MAX_RESPONSE_BYTES), true);
         $status = $answer->getStatusCode();

@@ -36,17 +36,63 @@ with its own repository and licence, so never copy code from here into it.
 Before opening a pull request:
 
 - Follow the Moodle coding style. `moodle-plugin-ci phpcs --max-warnings 0` and `phpdoc` must pass.
-- Add or update PHPUnit tests. Run them with
-  `vendor/bin/phpunit --testsuite local_privateai_testsuite` (and the other plugins' suites).
+- Add or update tests, and run them as described [below](#running-the-tests). Every fixed bug gets a test that fails without the fix.
 - What to try by hand is in the [test plan](docs/TEST_PLAN.md). Every fixed bug adds or changes a case there.
 - Tests of features that use the engine run with the stand-in `local_privateai\local\mock_engine`, never with a real engine.
+  No test may call a service outside of the site.
 - Rebuild JavaScript with `npx grunt amd --root=public/local/privateai` (and so on) and commit the
   `amd/build` files.
 - Put every user-facing text in the English language file, sorted alphabetically. Add it to `lang/de` and `lang/fr` when you know the
   language; otherwise Moodle shows the English text. When you change the meaning of a text, change or remove its translations.
-- Bump `version.php` of each plugin you change, and keep the nine plugins on the same release.
+- Bump `version.php` of each plugin you change, and keep all plugins on the same release.
 - Changes to the public API in `\local_privateai\api`, the hook or the web services need an entry in
   [UPGRADING.md](local/privateai/UPGRADING.md).
+
+## Running the tests
+
+One command for each kind, from the folder of this repository. GitHub runs all of them for a pull request.
+
+**JavaScript.** Takes a second and needs only [Node](https://nodejs.org) 20 or newer, no Moodle and no packages:
+
+```bash
+bin/test.sh js
+```
+
+**PHP and browser** need a Moodle test site that is set up for [PHPUnit](https://moodledev.io/general/development/tools/phpunit) and
+[Behat](https://moodledev.io/general/development/tools/behat). Never use a site with real data. Put the plugins into it, then follow the
+two commands it prints to set up the tests again:
+
+```bash
+bin/test.sh copy ~/moodle
+```
+
+```bash
+bin/test.sh unit ~/moodle
+```
+
+```bash
+bin/test.sh browser ~/moodle
+```
+
+**Guides and licences:**
+
+```bash
+bin/test.sh docs
+```
+
+```bash
+bin/test.sh licences
+```
+
+- Only some plugins: name them, for example `bin/test.sh unit ~/moodle mod_aisimulator local_aivideo`.
+- Only one test: `bin/test.sh unit ~/moodle local_privateai -- --filter roles_test`, `bin/test.sh browser ~/moodle local_privateai --
+  --name="the words of the scenario"`, or `bin/test.sh js --test-name-pattern "the words of the test"`.
+- Another PHP than the one of the system: `PHP=/usr/bin/php8.3 bin/test.sh unit ~/moodle`.
+- The browser tests need several requests at a time. Set `PHP_CLI_SERVER_WORKERS=4` when you use the web server of PHP for them.
+- `bin/test.sh copy` overwrites files of the plugins in the test site and deletes none. Folders that are links stay as they are.
+
+A new JavaScript test goes into `tests/js`. `page.js` there gives it a page, templates, texts and web services; `dom.js` is a small stand-in for
+the browser. Both know only what the scripts of this suite use, so extend them when something is missing.
 
 ## Releases
 

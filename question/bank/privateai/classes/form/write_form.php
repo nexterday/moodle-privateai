@@ -56,7 +56,7 @@ class write_form extends \moodleform {
         $mform->addHelpButton('cmids', 'write:activities', $c);
 
         $mform->addElement('text', 'topic', get_string('write:topic', $c), ['size' => 50, 'maxlength' => 200]);
-        $mform->setType('topic', PARAM_TEXT);
+        $mform->setType('topic', PARAM_RAW);
         $mform->addHelpButton('topic', 'write:topic', $c);
 
         $mform->addElement('header', 'countshdr', get_string('write:counts', $c));

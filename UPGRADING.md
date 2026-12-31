@@ -21,6 +21,13 @@ For administrators. Changes to the programming interface are in
 Previews (alpha and beta) are for test sites. Moodle cannot go back to an older version of a plugin, so only the backup
 brings you back.
 
+## 3.0.0-beta4 to 3.0.0-beta5
+
+No table changes, and the index of the courses stays valid. Update all plugins together: simulations and speaking exercises need the new version of `local_privateai`.
+
+**Check multiple choice and true or false questions that were generated with an earlier version** before you use them for marks. When the model had left an option empty or
+sent one twice, the wrong option could be marked as right. A preview of each question shows it. In generated short answers, a star in the answer accepts any text.
+
 ## 3.0.0-beta3 to 3.0.0-beta4
 
 Nothing to do. No table changes, and the index of the courses stays valid.

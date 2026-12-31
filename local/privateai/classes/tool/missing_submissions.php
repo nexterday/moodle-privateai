@@ -90,7 +90,8 @@ class missing_submissions implements tool_interface {
                 groups_get_activity_groupmode($cm) == SEPARATEGROUPS
                     && !has_capability('moodle/site:accessallgroups', $cm->context, $userid)
             ) {
-                $groupids = array_keys(groups_get_all_groups($courseid, $userid, $cm->groupingid, 'g.id'));
+                // Groups that are only for messages or lists do not count, as in Moodle itself.
+                $groupids = array_keys(groups_get_all_groups($courseid, $userid, $cm->groupingid, 'g.id', false, true));
                 if (!$groupids) {
                     continue;
                 }

@@ -26,6 +26,7 @@ import {call as fetchMany} from 'core/ajax';
 import Pending from 'core/pending';
 import {getStrings} from 'core/str';
 import Templates from 'core/templates';
+import {requireSession} from 'local_privateai/session';
 
 const SELECTORS = {
     page: '[data-region="local_aivideo/dialogue"]',
@@ -207,6 +208,7 @@ class Dialogue {
         this.player.pause();
         let answer = null;
         const worked = await this.wait(this.strings.thinking, async() => {
+            await requireSession();
             answer = await fetchOne('send_turn', {dialogueid: this.id, ...what});
             this.left = answer.left;
             for (const turn of answer.turns) {
@@ -234,7 +236,8 @@ class Dialogue {
         const field = this.get('form').querySelector('textarea');
         const text = field.value.trim();
         if (text !== '' && !this.recorder && await this.send({text})) {
-            field.value = '';
+            // Who already typed the next words meanwhile keeps them.
+            field.value = field.value.trim() === text ? '' : field.value;
             field.focus();
         }
     }

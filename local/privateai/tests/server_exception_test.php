@@ -52,6 +52,7 @@ final class server_exception_test extends \advanced_testcase {
             'clip' => ['cliprefused', 'HTTP 400: secret-model'],
             'video' => ['videorefused', 'HTTP 503'],
             'engine' => ['enginerefused', 'HTTP 422: secret-model'],
+            'engine that is off' => ['engineunreachable', ''],
         ];
     }
 
@@ -69,6 +70,10 @@ final class server_exception_test extends \advanced_testcase {
         $info = get_exception_info($e);
         foreach ([$e->getMessage(), server_exception::message_for_user($e), $info->message, $info->debuginfo] as $text) {
             $this->assertDoesNotMatchRegularExpression(self::INNER, $text);
+        }
+        if (str_starts_with($code, 'engine')) {
+            // Learners know nothing of engines and connections.
+            $this->assertDoesNotMatchRegularExpression('/engine|connection/i', $e->getMessage());
         }
         $this->assertStringNotContainsString('[[', $e->getMessage() . $e->detail);
         $this->assertStringContainsString(s($cause), server_exception::detail_of($e));

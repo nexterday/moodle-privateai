@@ -47,7 +47,7 @@ class log_form extends \moodleform {
         ));
         $mform->addElement('select', 'purpose', get_string('log:purpose', $c), $purposes);
         $mform->addElement('textarea', 'note', get_string('log:note', $c), ['rows' => 4, 'cols' => 60, 'maxlength' => 2000]);
-        $mform->setType('note', PARAM_TEXT);
+        $mform->setType('note', PARAM_RAW);
         $mform->addRule('note', null, 'required', null, 'client');
         $mform->addHelpButton('note', 'log:note', $c);
         $this->add_action_buttons(false, get_string('log:add', $c));

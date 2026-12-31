@@ -84,6 +84,40 @@ Feature: Practise a conversation in a simulation
     And I should see "Result: 62.5%"
     And I should see "Well asked!"
 
+  Scenario: The partner is gone in the middle of a talk, and nothing is lost
+    Given the following "activities" exist:
+      | activity    | course | name           | template | maxturns |
+      | aisimulator | NUR1   | First aid talk | patient  | 4        |
+    And I am on the "First aid talk" "aisimulator activity" page logged in as "student1"
+    And I press "Start"
+    And I should see "Turns left: 4."
+    And the AI server is off
+    When I set the field "Type what you want to say" to "Is it <2 hours & getting worse?"
+    And I press "Send"
+    Then I should see "not available right now" in the "[data-region='asim-error']" "css_element"
+    And I should not see "127.0.0.1"
+    And I should see "Turns left: 4."
+    And the field "Type what you want to say" matches value "Is it <2 hours & getting worse?"
+    And the AI server is on again
+    And I press "Send"
+    And I should see "Is it <2 hours & getting worse?"
+    And I should see "Turns left: 3."
+    And I reload the page
+    And I should see "Is it <2 hours & getting worse?"
+    And I should see "Turns left: 3."
+
+  Scenario: The session ends while a learner types, and the words are still there
+    Given the following "activities" exist:
+      | activity    | course | name           | template | maxturns |
+      | aisimulator | NUR1   | First aid talk | patient  | 4        |
+    And I am on the "First aid talk" "aisimulator activity" page logged in as "student1"
+    And I press "Start"
+    And the session of "student1" has ended
+    When I set the field "Type what you want to say" to "When did it begin?"
+    And I press "Send"
+    Then "[data-region='asim-error']" "css_element" should be visible
+    And the field "Type what you want to say" matches value "When did it begin?"
+
   Scenario: A learner keeps a logbook and a teacher deletes it
     Given the following "activities" exist:
       | activity    | course | name       | template |

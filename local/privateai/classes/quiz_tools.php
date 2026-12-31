@@ -64,29 +64,34 @@ class quiz_tools {
             return null;
         }
         $type = $forcetype ?? (in_array($q['type'] ?? '', self::TYPES, true) ? $q['type'] : 'multichoice');
-        $text = trim((string)($q['question'] ?? ''));
+        $string = static fn(mixed $value): string => is_scalar($value) ? trim((string)$value) : '';
+        $text = $string($q['question'] ?? '');
         if ($text === '') {
             return null;
         }
-        $clean = ['type' => $type, 'name' => trim((string)($q['name'] ?? '')) ?: shorten_text($text, 60), 'question' => $text,
-            'options' => [], 'correct' => 0, 'answer' => '', 'explanation' => trim((string)($q['explanation'] ?? ''))];
+        $clean = ['type' => $type, 'name' => $string($q['name'] ?? '') ?: shorten_text($text, 60), 'question' => $text,
+            'options' => [], 'correct' => 0, 'answer' => '', 'explanation' => $string($q['explanation'] ?? '')];
+        $options = array_map($string, array_values((array)($q['options'] ?? [])));
+        // The number counts the options as they were sent, so the text is looked up before empty and double ones go.
+        $right = is_numeric($q['correct'] ?? 0) ? $options[(int)($q['correct'] ?? 0)] ?? '' : '';
         if ($type === 'multichoice') {
-            $options = array_values(array_filter(
-                array_map(fn($o) => trim((string)$o), (array)($q['options'] ?? [])),
-                fn($o) => $o !== ''
-            ));
-            $options = array_values(array_unique($options));
-            $correct = (int)($q['correct'] ?? 0);
-            if (count($options) < 2 || $correct < 0 || $correct >= count($options)) {
+            $options = array_values(array_unique(array_filter($options, static fn(string $option): bool => $option !== '')));
+            if (count($options) < 2 || $right === '') {
                 return null;
             }
             $clean['options'] = $options;
-            $clean['correct'] = $correct;
+            $clean['correct'] = (int)array_search($right, $options, true);
         } else if ($type === 'truefalse') {
-            $answer = \core_text::strtolower(trim((string)($q['answer'] ?? '')));
+            $answer = is_bool($q['answer'] ?? null) ? ($q['answer'] ? 'true' : 'false') : $string($q['answer'] ?? '');
+            $answer = \core_text::strtolower($answer !== '' ? $answer : $right);
+            // A guess would mark a wrong answer as the right one.
+            if (!in_array($answer, ['true', 'yes', '1', 'false', 'no', '0'], true)) {
+                return null;
+            }
             $clean['answer'] = in_array($answer, ['false', 'no', '0'], true) ? 'false' : 'true';
         } else {
-            $answer = trim((string)($q['answer'] ?? ($q['options'][$q['correct'] ?? 0] ?? '')));
+            $answer = $string($q['answer'] ?? '');
+            $answer = $answer !== '' ? $answer : $right;
             if ($answer === '') {
                 return null;
             }
@@ -215,7 +220,8 @@ class quiz_tools {
                 self::answer($x, $q['answer'] === 'false' ? 100 : 0, 'false', 'moodle_auto_format');
             } else {
                 $x->writeElement('usecase', '0');
-                self::answer($x, 100, $q['answer'], 'moodle_auto_format');
+                // A star stands for any text in Moodle, unless it is escaped.
+                self::answer($x, 100, str_replace('*', '\*', $q['answer']), 'moodle_auto_format');
             }
             $x->endElement();
         }

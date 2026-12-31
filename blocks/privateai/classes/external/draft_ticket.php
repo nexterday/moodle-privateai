@@ -44,7 +44,7 @@ class draft_ticket extends external_api {
         return new external_function_parameters([
             'courseid' => new external_value(PARAM_INT, 'Course.'),
             'cmid' => new external_value(PARAM_INT, 'Activity with the material.'),
-            'topic' => new external_value(PARAM_TEXT, 'What to ask about, can be empty.', VALUE_DEFAULT, ''),
+            'topic' => new external_value(PARAM_RAW, 'What to ask about, can be empty.', VALUE_DEFAULT, ''),
         ]);
     }
 

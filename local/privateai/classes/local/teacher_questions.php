@@ -169,8 +169,18 @@ final class teacher_questions {
      */
     private static function groups_of_teacher(\context_course $context, int $userid): ?array {
         $separate = groups_get_course_groupmode(get_course((int)$context->instanceid)) == SEPARATEGROUPS;
-        return $separate && !has_capability('moodle/site:accessallgroups', $context, $userid)
-            ? self::groups_of($context, $userid) : null;
+        if (!$separate || has_capability('moodle/site:accessallgroups', $context, $userid)) {
+            return null;
+        }
+        // Groups that are only for messages or lists do not count, as in Moodle itself.
+        return array_map('intval', array_keys(groups_get_all_groups(
+            (int)$context->instanceid,
+            $userid,
+            0,
+            'g.id',
+            false,
+            true
+        )));
     }
 
     /**

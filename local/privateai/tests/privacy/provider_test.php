@@ -300,4 +300,90 @@ final class provider_test extends provider_testcase {
         provider::delete_data_for_user(new approved_contextlist($teacher, 'local_privateai', [$context->id]));
         $this->assertEquals(0, $DB->get_field('local_privateai_paperuse', 'usermodified', ['courseid' => $course->id]));
     }
+
+    /**
+     * Somebody leaves the university: after their data is deleted, no table of the plugin names them any more, and the
+     * rows of a colleague are as they were. The list comes from the database file, so a new table is part of the test.
+     */
+    public function test_nothing_names_a_person_who_left(): void {
+        global $CFG, $DB;
+        $this->resetAfterTest();
+        [$course, , $teacher] = $this->course_with_page();
+        $colleague = $this->getDataGenerator()->create_and_enrol($course, 'editingteacher');
+        $file = new \xmldb_file($CFG->dirroot . '/local/privateai/db/install.xml');
+        $this->assertTrue($file->loadXMLStructure());
+        $people = [];
+        foreach ($file->getStructure()->getTables() as $table) {
+            foreach ($table->getFields() as $field) {
+                if (in_array($field->getName(), ['userid', 'usermodified'], true)) {
+                    $people[$table->getName()] = $field->getName();
+                    $this->fill($table, $field->getName(), $course, $teacher);
+                    $this->fill($table, $field->getName(), $course, $colleague);
+                }
+            }
+        }
+        $this->assertGreaterThan(10, count($people));
+        $rows = fn(\stdClass $user): array => array_map(
+            fn(string $table, string $field): int => $DB->count_records($table, [$field => $user->id]),
+            array_combine(array_keys($people), array_keys($people)),
+            $people
+        );
+        $before = $rows($colleague);
+
+        $contexts = provider::get_contexts_for_userid((int)$teacher->id)->get_contextids();
+        $approved = new approved_contextlist($teacher, 'local_privateai', $contexts);
+        provider::export_user_data($approved);
+        provider::delete_data_for_user($approved);
+        $left = [];
+        foreach ($people as $table => $field) {
+            if ($DB->record_exists($table, [$field => $teacher->id])) {
+                $left[] = $table;
+            }
+        }
+        $this->assertSame([], $left, 'Tables that still name the person');
+        $this->assertSame($before, $rows($colleague));
+
+        // The same when a course, or the whole site, is cleaned up by context.
+        foreach (provider::get_contexts_for_userid((int)$colleague->id) as $context) {
+            $userlist = new userlist($context, 'local_privateai');
+            provider::get_users_in_context($userlist);
+            $this->assertContains((int)$colleague->id, array_map('intval', $userlist->get_userids()));
+            provider::delete_data_for_users(new approved_userlist($context, 'local_privateai', [(int)$colleague->id]));
+        }
+        $this->assertSame(0, array_sum($rows($colleague)));
+    }
+
+    /**
+     * Put one row about somebody into a table.
+     *
+     * @param \xmldb_table $table Table.
+     * @param string $person Field that names the person.
+     * @param \stdClass $course Course.
+     * @param \stdClass $user Person.
+     */
+    private function fill(\xmldb_table $table, string $person, \stdClass $course, \stdClass $user): void {
+        global $DB;
+        $row = [];
+        foreach ($table->getFields() as $field) {
+            $name = $field->getName();
+            $unique = $name === 'traceid' ? md5((string)$user->id) : null;
+            $row[$name] = match (true) {
+                $name === $person => $user->id,
+                $name === 'courseid' => $course->id,
+                // Settings exist once per place, so the colleague changed those of their own activity.
+                $name === 'contextid' => $table->getName() === 'local_privateai_ctxcfg'
+                    ? \context_module::instance(
+                        $this->getDataGenerator()->create_module('label', ['course' => $course->id])->cmid
+                    )->id
+                    : \context_course::instance($course->id)->id,
+                $name === 'paperid' => $user->id,
+                $unique !== null => $unique,
+                !$field->getNotNull() || $field->getDefault() !== null => null,
+                in_array($field->getType(), [XMLDB_TYPE_INTEGER, XMLDB_TYPE_NUMBER, XMLDB_TYPE_FLOAT], true) => 1,
+                default => '[]',
+            };
+        }
+        unset($row['id']);
+        $DB->insert_record($table->getName(), (object)array_filter($row, fn($value): bool => $value !== null));
+    }
 }

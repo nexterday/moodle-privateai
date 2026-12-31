@@ -58,6 +58,7 @@ final class transport {
             $mock = new mock_backend();
             $mock->installed = array_filter(explode(',', (string)get_config('local_privateai', 'behatmodels')));
             $mock->delay = (int)get_config('local_privateai', 'behatdelay');
+            $mock->off = (bool)get_config('local_privateai', 'behatoutage');
             return $mock;
         }
         return null;

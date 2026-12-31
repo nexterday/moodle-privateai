@@ -231,7 +231,7 @@ final class helper {
      */
     private static function figures(array $answer): string {
         $figures = is_array($answer['unsupported'] ?? null) ? array_filter($answer['unsupported'], 'is_string') : [];
-        return clean_param(implode(', ', $figures), PARAM_TEXT);
+        return fix_utf8(implode(', ', $figures));
     }
 
     /**
@@ -252,6 +252,6 @@ final class helper {
      * @return string
      */
     private static function text(mixed $value, int $most = 2000): string {
-        return is_string($value) ? trim(\core_text::substr(clean_param($value, PARAM_TEXT), 0, $most)) : '';
+        return is_string($value) ? trim(\core_text::substr(fix_utf8($value), 0, $most)) : '';
     }
 }

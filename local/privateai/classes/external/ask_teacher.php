@@ -58,7 +58,7 @@ class ask_teacher extends external_api {
         $context = \context_course::instance((int)$params['courseid']);
         self::validate_context($context);
         require_capability('local/privateai:use', $context);
-        $id = teacher_questions::ask($context, (int)$USER->id, clean_param($params['question'], PARAM_TEXT));
+        $id = teacher_questions::ask($context, (int)$USER->id, fix_utf8($params['question']));
         return ['id' => $id, 'url' => teacher_questions::url($context)->out(false)];
     }
 

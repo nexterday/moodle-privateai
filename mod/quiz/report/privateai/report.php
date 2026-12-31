@@ -219,7 +219,7 @@ class quiz_privateai_report extends \mod_quiz\local\reports\report_base {
         $spellings = optional_param_array('spellings', [], PARAM_ALPHANUM);
         $changemarked = optional_param('changemarked', false, PARAM_BOOL);
         $mark = unformat_float(required_param('mark', PARAM_RAW_TRIMMED), true);
-        $comment = trim(optional_param('comment', '', PARAM_TEXT));
+        $comment = trim(fix_utf8(optional_param('comment', '', PARAM_RAW)));
         $groups = array_filter($set->groups, static fn(answer_group $group): bool => $group->get_token() === $token);
         $group = reset($groups);
         $error = match (true) {

@@ -40,7 +40,7 @@ class answer_form extends \moodleform {
         $form = $this->_form;
         $form->addElement('textarea', 'answer', get_string('review:answer', $c), ['rows' => 5, 'cols' => 60,
             'maxlength' => reviews::LONGEST]);
-        $form->setType('answer', PARAM_TEXT);
+        $form->setType('answer', PARAM_RAW);
         $form->addRule('answer', null, 'required');
         $this->add_action_buttons(false, get_string('review:finish', $c));
     }

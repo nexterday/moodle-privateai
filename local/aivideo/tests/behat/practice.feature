@@ -72,6 +72,25 @@ Feature: Practise speaking a language
     And I should see "The conversation is deleted."
     And I should see "Start talking"
 
+  Scenario: The partner is gone in the middle of a conversation, and nothing is lost
+    Given the following "local_aivideo > practices" exist:
+      | course | title         |
+      | FR1    | At the bakery |
+    And I am on the "FR1" "local_aivideo > Practice" page logged in as "student1"
+    And I press "Start talking: At the bakery"
+    And I should see "You can still speak 4 times."
+    And the AI server is off
+    When I set the field "Or type what you want to say" to "Je veux un pain"
+    And I press "Send"
+    Then I should see "not available right now"
+    And I should not see "127.0.0.1"
+    And I should see "You can still speak 4 times."
+    And the field "Or type what you want to say" matches value "Je veux un pain"
+    And the AI server is on again
+    And I press "Send"
+    And I should see "You can still speak 3 times."
+    And the field "Or type what you want to say" matches value ""
+
   Scenario: A learner speaks and listens
     Given a media worker is connected
     And a media worker that reads aloud is connected
@@ -103,3 +122,17 @@ Feature: Practise speaking a language
     When I am on the "FR1" "local_aivideo > Practice" page logged in as "student1"
     Then I should see "Please ask your administrator to connect the Private AI Engine."
     And "Start talking: At the bakery" "button" should not exist
+
+  Scenario: A learner does not get to the pages of the teacher by their address
+    When I am on the "FR1" "Course" page logged in as "student1"
+    Then these pages of the course "FR1" are open:
+      | /local/aivideo/practice.php |
+    And these pages of the course "FR1" are closed:
+      | /local/aivideo/index.php         |
+      | /local/aivideo/create.php        |
+      | /local/aivideo/practice_edit.php |
+    And I am on the "FR1" "Course" page logged in as "teacher1"
+    And these pages of the course "FR1" are open:
+      | /local/aivideo/index.php         |
+      | /local/aivideo/create.php        |
+      | /local/aivideo/practice_edit.php |
