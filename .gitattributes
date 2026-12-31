@@ -3,3 +3,4 @@
 
 *.png binary
 *.zip binary
+docs/images/ export-ignore
