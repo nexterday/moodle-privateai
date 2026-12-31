@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 296" role="img" aria-labelledby="t">
+<title id="t">A tree inside a frame, the network of the institution. Moodle, with courses, roles and questions, is connected to the optional engine and to the model server with the language models. A third line to other servers outside ends at the frame. It is closed by default.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="20" width="644" height="266" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="8" width="284" height="24" fill="#0d1117"/>
+<text x="24" y="26" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">network of the institution</text>
+<text x="36" y="76" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">Moodle</text>
+<text x="300" y="76" font-size="17" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">courses, roles, questions</text>
+<path d="M46 90V174H80M46 126H80" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<text x="92" y="132" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">engine</text>
+<text x="300" y="132" font-size="17" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">optional</text>
+<text x="92" y="180" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">model server</text>
+<text x="300" y="180" font-size="17" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">language models</text>
+<path d="M46 174V238" fill="none" stroke="#5eead4" stroke-width="2.4" stroke-dasharray="9 6"/>
+<path d="M46 238H630" fill="none" stroke="#5eead4" stroke-width="2.4" stroke-dasharray="9 6"/>
+<text x="92" y="224" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">closed by default</text>
+<path d="M646 208V268" fill="none" stroke="#5eead4" stroke-width="9"/>
+<rect x="700" y="196" width="198" height="84" fill="none" stroke="#6e7681" stroke-width="1.6" stroke-dasharray="3 6"/>
+<rect x="714" y="184" width="88" height="24" fill="#0d1117"/>
+<text x="722" y="202" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">outside</text>
+<text x="722" y="244" font-size="17" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">other servers</text>
+</g>
+</svg>

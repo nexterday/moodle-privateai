@@ -15,7 +15,7 @@ server of the school or university. By default, no data leaves the local network
 
 **This is a personal hobby project and a test release.** It has been tried with small models on one computer, not in real courses.
 
-![Figure 1. Moodle, the optional engine and the model server stand inside the network of the institution. The opening to other servers is closed by default.](docs/images/figure-1.svg)
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/figure-1-dark.svg"><img src="docs/images/figure-1-light.svg" width="100%" alt="Figure 1. A tree inside a frame, the network of the institution. Moodle, with courses, roles and questions, is connected to the optional engine and to the model server with the language models. A third line to other servers outside ends at the frame. It is closed by default."></picture>
 
 *Figure 1. Course material and questions stay inside the network unless an administrator allows another server.*
 
@@ -26,12 +26,7 @@ alternative: open models, run locally, with source code anybody can read. The co
 
 ## Design
 
-| Decision | Reason | Cost |
-|:--|:--|:--|
-| Answer from course material | Readers can check the source | Answers can still be wrong |
-| Check access at every question | Roles and enrolments change | More work for each question |
-| Replace known names before a model reads a text | Models need no names | The filter misses some, and all in pictures |
-| Treat results as drafts | Models make convincing mistakes | Teachers need time to check |
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/table-design-dark.svg"><img src="docs/images/table-design-light.svg" width="100%" alt="Design decisions. Answers come from course material, so readers can check the source; answers can still be wrong. Access is checked at every question, because roles and enrolments change; this is more work for each question. Known names are replaced before a model reads a text, because models need no names; the filter misses some, and all in pictures. Results are treated as drafts, because models make convincing mistakes; teachers need time to check."></picture>
 
 The plugin `local_privateai` connects to the models. [The other plugins](docs/start/plugins.md) are optional. Some
 [functions](docs/start/features.md) also need the separate [Private AI Engine](docs/admin/engine.md).
