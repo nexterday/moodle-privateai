@@ -7,6 +7,12 @@ This file is part of Moodle - https://moodle.org/
 
 # Private AI
 
+> [!NOTE]
+> **This is a personal hobby project and a test release.** It has been tried with small models on one computer, not in real courses.
+> It is an early idea with a long way to go, and it needs time to take shape.
+>
+> This is an independent project and does not speak for any institution. Names of universities, libraries and products appear only to say what Private AI works with. They do not mean a partnership or an endorsement.
+
 Experimental Moodle plugins for language models that run on an institution's own server.
 
 <picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.svg"><img src="docs/images/overview-light.svg" width="100%" alt="With a cloud service, a text from Moodle leaves the institution and is processed by a provider. With Private AI, Moodle and the server with the language model stand in the network of the institution. By default, no text leaves it."></picture>
@@ -14,8 +20,6 @@ Experimental Moodle plugins for language models that run on an institution's own
 The assistant in a Moodle course answers questions from the course material a learner may see, and names its sources. Other plugins draft
 questions, feedback and teaching material, which teachers check first. An administrator can allow a server outside the network. Texts then
 leave it.
-
-**This is a personal hobby project and a test release.** It has been tried with small models on one computer, not in real courses.
 
 ## What happens when ...
 
@@ -104,8 +108,6 @@ You need a Moodle test site, version 4.5 to 5.3, and a server that can run a lan
 - **Responsibility of the site.** Whoever installs Private AI checks whether it is suitable, secure and lawful there. That includes data protection, exams, accessibility and rules on AI. Nothing in these pages is legal advice.
 - **No data for the author.** Private AI does not send me anything. Please do not send me real data of learners either, for example in an issue.
 - **Test first.** Try it on a test site and keep backups.
-
-This is an independent project and does not speak for any institution. Names of universities, libraries and products appear only to say what Private AI works with. They do not mean a partnership or an endorsement. Private AI is independent of Moodle Pty Ltd and is not endorsed by it.
 
 ## Contributing
 
