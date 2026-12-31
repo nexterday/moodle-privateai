@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 274" role="img" aria-labelledby="t">
+<title id="t">With a cloud service, a text from Moodle leaves the institution and is processed by a provider. With Private AI, Moodle and the server with the language model stand in the network of the institution. By default, no text leaves it.</title>
+<g font-family="ui-monospace,SFMono-Regular,Menlo,Consolas,'DejaVu Sans Mono',monospace">
+<rect x="2" y="16" width="436" height="252" fill="none" stroke="#6e7681" stroke-width="1.6"/>
+<rect x="16" y="4" width="222" height="24" fill="#0d1117"/>
+<text x="24" y="22" font-size="17" font-weight="700" fill="#e6edf3" text-anchor="start" xml:space="preserve">with a cloud service</text>
+<path d="M22 62h176v134h-176z" fill="none" stroke="#6e7681" stroke-width="2.2" stroke-dasharray="7 5"/>
+<text x="32" y="80" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">your institution</text>
+<rect x="80" y="88" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="92" cy="98.5" r="3" fill="#6e7681"/>
+<rect x="80" y="113" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="92" cy="123.5" r="3" fill="#6e7681"/>
+<rect x="80" y="138" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="92" cy="148.5" r="3" fill="#6e7681"/>
+<text x="110" y="183" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">Moodle</text>
+<path d="M154 122H288" fill="none" stroke="#5eead4" stroke-width="3"/>
+<path d="M298 122l-13-8v16z" fill="#5eead4"/>
+<rect x="314" y="88" width="60" height="21" rx="3" fill="none" stroke="#ff9b8f" stroke-width="2.4"/><circle cx="326" cy="98.5" r="3" fill="#ff9b8f"/>
+<rect x="314" y="113" width="60" height="21" rx="3" fill="none" stroke="#ff9b8f" stroke-width="2.4"/><circle cx="326" cy="123.5" r="3" fill="#ff9b8f"/>
+<rect x="314" y="138" width="60" height="21" rx="3" fill="none" stroke="#ff9b8f" stroke-width="2.4"/><circle cx="326" cy="148.5" r="3" fill="#ff9b8f"/>
+<text x="344" y="183" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">provider</text>
+<text x="248" y="110" font-size="14" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">text</text>
+<text x="24" y="244" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">The text leaves the institution.</text>
+<rect x="462" y="16" width="436" height="252" fill="none" stroke="#5eead4" stroke-width="1.6"/>
+<rect x="476" y="4" width="170" height="24" fill="#0d1117"/>
+<text x="484" y="22" font-size="17" font-weight="700" fill="#5eead4" text-anchor="start" xml:space="preserve">with Private AI</text>
+<path d="M482 62h396v134h-396z" fill="none" stroke="#5eead4" stroke-width="2.2" stroke-dasharray="7 5"/>
+<text x="492" y="80" font-size="14" font-weight="400" fill="#9198a1" text-anchor="start" xml:space="preserve">your institution</text>
+<rect x="540" y="88" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="552" cy="98.5" r="3" fill="#6e7681"/>
+<rect x="540" y="113" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="552" cy="123.5" r="3" fill="#6e7681"/>
+<rect x="540" y="138" width="60" height="21" rx="3" fill="none" stroke="#6e7681" stroke-width="2.4"/><circle cx="552" cy="148.5" r="3" fill="#6e7681"/>
+<text x="570" y="183" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">Moodle</text>
+<path d="M614 122H748" fill="none" stroke="#5eead4" stroke-width="3"/>
+<path d="M758 122l-13-8v16z" fill="#5eead4"/>
+<rect x="774" y="88" width="60" height="21" rx="3" fill="none" stroke="#5eead4" stroke-width="2.4"/><circle cx="786" cy="98.5" r="3" fill="#5eead4"/>
+<rect x="774" y="113" width="60" height="21" rx="3" fill="none" stroke="#5eead4" stroke-width="2.4"/><circle cx="786" cy="123.5" r="3" fill="#5eead4"/>
+<rect x="774" y="138" width="60" height="21" rx="3" fill="none" stroke="#5eead4" stroke-width="2.4"/><circle cx="786" cy="148.5" r="3" fill="#5eead4"/>
+<text x="804" y="183" font-size="14" font-weight="400" fill="#9198a1" text-anchor="middle" xml:space="preserve">model</text>
+<text x="686" y="110" font-size="14" font-weight="700" fill="#5eead4" text-anchor="middle" xml:space="preserve">text</text>
+<text x="484" y="244" font-size="16" font-weight="400" fill="#e6edf3" text-anchor="start" xml:space="preserve">By default, no text leaves it.</text>
+</g>
+</svg>

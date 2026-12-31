@@ -9,27 +9,52 @@ This file is part of Moodle - https://moodle.org/
 
 Experimental Moodle plugins for language models that run on an institution's own server.
 
-Private AI adds an assistant to Moodle courses. It answers questions from the course material a learner may see, and names its
-sources. Other plugins draft questions, feedback and teaching material, which teachers check first. The language models run on a
-server of the school or university. By default, no data leaves the local network.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/overview-dark.svg"><img src="docs/images/overview-light.svg" width="100%" alt="With a cloud service, a text from Moodle leaves the institution and is processed by a provider. With Private AI, Moodle and the server with the language model stand in the network of the institution. By default, no text leaves it."></picture>
+
+The assistant in a Moodle course answers questions from the course material a learner may see, and names its sources. Other plugins draft
+questions, feedback and teaching material, which teachers check first. An administrator can allow a server outside the network. Texts then
+leave it.
 
 **This is a personal hobby project and a test release.** It has been tried with small models on one computer, not in real courses.
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/figure-1-dark.svg"><img src="docs/images/figure-1-light.svg" width="100%" alt="Figure 1. A tree inside a frame, the network of the institution. Moodle, with courses, roles and questions, is connected to the optional engine and to the model server with the language models. A third line to other servers outside ends at the frame. It is closed by default."></picture>
+## What happens when ...
 
-*Figure 1. Course material and questions stay inside the network unless an administrator allows another server.*
+Five cases, each in three steps. Names, texts and numbers in the drawings are made up.
 
-## Background
+### ... an answer is wrong?
 
-Most capable AI tools for teaching are cloud services, so student work is processed on servers of a third party. This project studies an
-alternative: open models, run locally, with source code anybody can read. The code was first published in December 2026.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/scene-1-dark.svg"><img src="docs/images/scene-1-light.svg" width="100%" alt="Three steps. A learner asks what two days late costs. The assistant answers: 5 points, and names passage 1. The learner opens the passage, which says: 10 points for each day. The answer was wrong. The learner chooses This is wrong, and teachers can read the question without a name."></picture>
 
-## Design
+This happens. **Learner:** opens the passage when an answer matters. **Teacher:** finds such questions in a list, once at least three people
+have used the assistant, and can [write the right answer](docs/teachers/assistant.md#improve-a-weak-answer).
 
-<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/table-design-dark.svg"><img src="docs/images/table-design-light.svg" width="100%" alt="Design decisions. Answers come from course material, so readers can check the source; answers can still be wrong. Access is checked at every question, because roles and enrolments change; this is more work for each question. Known names are replaced before a model reads a text, because models need no names; the filter misses some, and all in pictures. Results are treated as drafts, because models make convincing mistakes; teachers need time to check."></picture>
+### ... a page is hidden from learners?
 
-The plugin `local_privateai` connects to the models. [The other plugins](docs/start/plugins.md) are optional. Some
-[functions](docs/start/features.md) also need the separate [Private AI Engine](docs/admin/engine.md).
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/scene-2-dark.svg"><img src="docs/images/scene-2-light.svg" width="100%" alt="Three steps. A teacher hides the page with the solutions. A learner asks for a solution, and Moodle checks what this learner may open: week 3 yes, solutions no. Only the text of week 3 is given to the language model."></picture>
+
+**Teacher:** hides the page as usual. The check is made at every question, but an answer already in a chat stays there. More:
+[Keep solutions out](docs/teachers/assistant.md#keep-solutions-out).
+
+### ... a question contains a name?
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/scene-3-dark.svg"><img src="docs/images/scene-3-light.svg" width="100%" alt="Three steps. A learner writes: I work with Tim Meier and Anna. The filter replaces the full name Tim Meier by PERSON_1, but the first name Anna on its own stays. The answer shows the real name again, only to the learner who asked."></picture>
+
+**Learner:** leaves out what others should not read. The filter lowers the risk and does not make a text anonymous. It misses first names on
+their own, unusual spellings and everything in pictures. More: [Privacy filter](docs/privacy/filter.md).
+
+### ... a learner is taking a quiz?
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/scene-4-dark.svg"><img src="docs/images/scene-4-light.svg" width="100%" alt="Three steps. Before the quiz, the assistant answers questions. While the learner has an open attempt in the course, it is paused. After the learner has handed in, it answers again."></picture>
+
+**Teacher:** nothing to do. An administrator can also [lock all AI functions for an exam](docs/admin/operate/safety-controls.md). Neither
+stops other programs or devices.
+
+### ... a teacher needs exam questions?
+
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/images/scene-5-dark.svg"><img src="docs/images/scene-5-light.svg" width="100%" alt="Three steps. The language model drafts four questions. It answers them once more without the key, and one question with another result is taken out. The teacher reads the three others, chooses two and saves them."></picture>
+
+**Teacher:** reads every question and every answer before saving. The second look misses errors, for example a mistake the model makes twice.
+This function needs the separate [Private AI Engine](docs/admin/engine.md). More: [Write questions](docs/teachers/questions.md).
 
 ## Preliminary observations
 
@@ -62,9 +87,15 @@ You need a Moodle test site, version 4.5 to 5.3, and a server that can run a lan
    [Composer](docs/start/install.md#install-with-composer) or [by hand](docs/start/install.md).
 3. Open **Site administration > Plugins > Local plugins > Private AI > Setup assistant** and follow the steps.
 
-Guides: [learners](docs/learners/README.md), [teachers](docs/teachers/README.md), [administrators](docs/admin/README.md),
-[privacy](docs/privacy/README.md), [developers](docs/developers/README.md), [reference](docs/reference/README.md),
-[updating](UPGRADING.md).
+| You want to | Page |
+|:--|:--|
+| Use the assistant as a learner | [Guide for learners](docs/learners/README.md) |
+| Set up a course, or check drafts | [Guide for teachers](docs/teachers/README.md) |
+| Choose hardware, run and update it | [Guide for administrators](docs/admin/README.md), [updating](UPGRADING.md) |
+| See all plugins and functions | [Plugins](docs/start/plugins.md), [features](docs/start/features.md) |
+| Check data protection and permissions | [Privacy](docs/privacy/README.md), [capabilities](docs/reference/capabilities.md) |
+| Know why it is built this way | [Background and design decisions](docs/start/about.md#design-decisions) |
+| Extend it, or look something up | [Guide for developers](docs/developers/README.md), [reference](docs/reference/README.md) |
 
 ## Use and responsibility
 
