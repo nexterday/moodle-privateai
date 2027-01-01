@@ -68,6 +68,7 @@ final class welcome_test extends \advanced_testcase {
         $this->assertSame(['Tides & salt'], array_column($data['courses'], 'name'));
         $this->assertStringContainsString('courseid=' . $course->id, $data['steps']['assistant']);
         $this->assertSame('/my/', $data['from']);
+        $this->assertStringEndsWith('/local/privateai/index.php', $data['desk']);
         $this->assertSame([false, null], [$data['hasteaching'], $data['admin']]);
         set_user_preference(welcome::HIDDEN, 1);
         $data = $this->export();
@@ -77,6 +78,24 @@ final class welcome_test extends \advanced_testcase {
         $data = $this->export();
         $this->assertSame([null, false], [$data['steps'], $data['canshow']]);
         $this->assertCount(1, $data['courses']);
+    }
+
+    /**
+     * The link to the desk needs the desk and a course with the assistant. A deadline alone is shown without it.
+     */
+    public function test_desk_link(): void {
+        $this->resetAfterTest();
+        $this->pai()->setup_mock();
+        $course = $this->getDataGenerator()->create_course();
+        $this->setUser($this->getDataGenerator()->create_and_enrol($course, 'student'));
+        $this->assertNotSame('', $this->export()['desk']);
+        set_config('desk', 0, 'local_privateai');
+        $this->assertSame('', $this->export()['desk']);
+        set_config('desk', 1, 'local_privateai');
+        \local_privateai\local\context_settings::save_overrides(\context_course::instance((int)$course->id), ['feature_chat' => 0]);
+        $this->assertSame('', $this->export()['desk']);
+        $this->setUser($this->getDataGenerator()->create_user());
+        $this->assertSame('', $this->export()['desk']);
     }
 
     /**
@@ -107,7 +126,7 @@ final class welcome_test extends \advanced_testcase {
         $this->setUser($user);
         $data = $this->export();
         $this->assertNotSame('', $data['locked']);
-        $this->assertSame([false, null], [$data['hascourses'], $data['steps']]);
+        $this->assertSame([false, null, ''], [$data['hascourses'], $data['steps'], $data['desk']]);
     }
 
     /**

@@ -42,6 +42,13 @@ Feature: Know what to do next with Private AI
     And I click on "Draft quiz questions" "link" in the "Private AI" "block"
     Then I should see "Statistics"
 
+  Scenario: A learner goes from the block to the desk
+    When I log in as "student1"
+    And I am on site homepage
+    And I click on "Your desk: deadlines and news of all your courses" "link" in the "Private AI" "block"
+    Then I should see "Your desk"
+    And I should see "Moodle has no open deadline for you."
+
   Scenario: An administrator sees the state of the site
     When I log in as "admin"
     And I am on site homepage

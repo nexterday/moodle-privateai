@@ -25,6 +25,7 @@
     * on - Whether Private AI is on.
     * locked - Why the assistant cannot be used now, for example an exam, or empty.
     * hasdesk, next - Next deadline, see local_privateai/desk_item.
+    * desk - Address of the desk, or empty.
     * steps - First steps: assistant (address), or null.
     * from, wwwroot, sesskey - Page to return to, address of the site, and key of the session.
     * canshow - Whether the hidden steps can be shown again.
@@ -34,7 +35,7 @@
 
     Example context (json):
     {
-        "uniqid": "wel1", "greeting": "Hello Lena", "on": true, "locked": "", "hasdesk": true, "canshow": false,
+        "uniqid": "wel1", "greeting": "Hello Lena", "on": true, "locked": "", "hasdesk": true, "desk": "#", "canshow": false,
         "next": {"name": "Lab report", "url": "#", "course": "Harbour Ecology 101", "when": "Friday, 14 March, 18:00", "left": "3 days left",
             "state": "Draft", "islate": false, "isdone": false, "hasrows": false, "rows": []},
         "steps": {"assistant": "#"}, "from": "/my/", "wwwroot": "https://moodle.example/", "sesskey": "x",
@@ -59,6 +60,7 @@
         {{#next}}{{> local_privateai/desk_item }}{{/next}}
     </section>
     {{/hasdesk}}
+    {{#desk}}<p class="mb-3"><a href="{{desk}}">{{#str}}desk, block_privateai_welcome{{/str}}</a></p>{{/desk}}
     {{#locked}}<p class="alert alert-info">{{locked}}</p>{{/locked}}
     {{#steps}}
     <section class="mb-3" aria-labelledby="{{uniqid}}-steps">

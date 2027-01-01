@@ -59,7 +59,7 @@ final class welcome {
             'from' => $page->out_as_local_url(false), 'wwwroot' => (new \moodle_url('/'))->out(false), 'sesskey' => sesskey(),
             'greeting' => get_string('hello', 'block_privateai_welcome', $USER->firstname),
             'locked' => '', 'courses' => [], 'hascourses' => false, 'steps' => null, 'canshow' => false,
-            'next' => null, 'hasdesk' => false, 'teaching' => [], 'hasteaching' => false,
+            'next' => null, 'hasdesk' => false, 'desk' => '', 'teaching' => [], 'hasteaching' => false,
         ];
         if (!$data['on']) {
             return $data;
@@ -74,6 +74,10 @@ final class welcome {
         if ($courses && desk::is_enabled()) {
             $data['next'] = desk::export()['next'];
             $data['hasdesk'] = $data['next'] !== null;
+        }
+        if ($data['hascourses'] && desk::is_enabled()) {
+            // Without a course, the page of the assistant shows the desk.
+            $data['desk'] = (new \moodle_url('/local/privateai/index.php'))->out(false);
         }
         if ($data['hascourses']) {
             $data = self::steps($learning[0]['url']) + $data;
