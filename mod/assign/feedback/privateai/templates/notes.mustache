@@ -1,0 +1,49 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_privateai/notes
+
+    A field for the short notes of a grader, which a model puts into sentences. The fields have no name: they are not part of the
+    grading form and are not saved with it.
+
+    Context variables required for this template:
+    * most - Most characters.
+    * haschoice - Whether there is more than one criterion.
+    * choices - Criteria: id and title.
+
+    Example context (json):
+    {
+        "most": 4000, "haschoice": true,
+        "choices": [{"id": 12, "title": "Use of sources"}, {"id": 0, "title": "Overall feedback"}]
+    }
+}}
+<section class="border rounded p-2 mb-2" data-region="apai-notes" aria-labelledby="apai-notes-title-{{uniqid}}">
+    <div class="fw-bold" id="apai-notes-title-{{uniqid}}">{{#str}} notes:title, assignfeedback_privateai {{/str}}</div>
+    <p class="small mb-2" id="apai-notes-about-{{uniqid}}">{{#str}} notes:about, assignfeedback_privateai {{/str}}</p>
+    <label for="apai-notes-text-{{uniqid}}">{{#str}} notes:label, assignfeedback_privateai {{/str}}</label>
+    <textarea class="form-control mb-2" rows="3" maxlength="{{most}}" id="apai-notes-text-{{uniqid}}" data-region="apai-notes-text"
+        aria-describedby="apai-notes-about-{{uniqid}}"></textarea>
+    {{#haschoice}}
+        <label for="apai-notes-for-{{uniqid}}">{{#str}} notes:for, assignfeedback_privateai {{/str}}</label>
+        <select class="form-select mb-2" id="apai-notes-for-{{uniqid}}" data-region="apai-notes-for">
+            {{#choices}}<option value="{{id}}"{{^id}} selected{{/id}}>{{title}}</option>{{/choices}}
+        </select>
+    {{/haschoice}}
+    <button type="button" class="btn btn-sm btn-secondary" data-action="apai-word-notes">{{#str}} notes:write, assignfeedback_privateai {{/str}}</button>
+    <div role="status" class="my-2" data-region="apai-notes-status"></div>
+    <div data-region="apai-notes-result"></div>
+</section>

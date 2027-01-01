@@ -27,6 +27,21 @@ You get a suggestion for each criterion of your rubric or marking guide, next to
 
 For a whole class, select the submissions and choose **Draft feedback**, or open **Feedback drafts**. This runs in the background and can wait for the night. You get a message.
 
+## Turn your notes into feedback
+
+You have read the work and know what you want to say? Then write only a few words.
+
+1. Type them under **Your notes** in the grading panel, for example "good method, wrong unit, no source for claim 2".
+2. With a rubric or marking guide, choose what the notes are about.
+3. Choose **Write sentences**. Each sentence appears below its note.
+4. **Compare every sentence with your note.** Change it, or empty it to leave it out.
+5. **Put into the form** adds the text to the usual feedback. Save as always.
+
+AI does not read the work here and gives no points, so it also works for a talk or a test on paper. Notes and sentences are not stored. Names are not needed: leave them out.
+
+> [!WARNING]
+> **AI can twist your words.** In a trial with 121 notes in three languages, a mid-sized model got 6 sentences wrong. It turned "calories add up" into "not added up correctly". Five of the six were marked for a closer look, one was not. A large model got 1 wrong, and a small one about 38. Ask your administrator which model you have.
+
 ## No rubric yet?
 
 An assignment without one offers a rubric or marking guide drafted from its description. It opens in the usual editor. Check every line before you save it.

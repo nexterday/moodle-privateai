@@ -77,6 +77,11 @@ What they cover beyond single functions:
 - [ ] TP-08 Make a summary and flashcards of the page.
 - [ ] TP-09 As a teacher, have five questions written into the question bank. Read each one: marked answer right, wording clear.
 - [ ] TP-10 Have a feedback draft written for a submission. The learner sees nothing before the teacher releases it.
+- [ ] TP-95 Type "calories add up, p<0.05 ok, graph?" under "Your notes" in the grading panel and choose "Write sentences". Three sentences, each
+  below its note, and nothing in the form yet. Change one, empty one, put them into the form and save. The learner reads the two that are left,
+  with every character. Do it again with a rubric for one criterion: the text stands in the remark of this criterion only.
+- [ ] TP-96 Sign out in a second tab, then choose "Write sentences". The message says that you are signed out, and the notes are still there.
+  The same with the engine stopped. With an engine before 0.2.0 the section is not shown.
 - [ ] TP-11 Stop Ollama and ask something. A clear message within a few seconds, and the desk with deadlines still works.
 - [ ] TP-12 Mission Control shows the fault, and recovers after Ollama runs again.
 
