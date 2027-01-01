@@ -95,6 +95,8 @@ What they cover beyond single functions:
 - [ ] TP-75 Open the assistant, type at once and press Enter twice. The question is there once and gets one answer.
 - [ ] TP-76 Ask "Is p<0.05 & n>30 enough?" and send the same words to the teacher. Learner, teacher and message show every character.
 - [ ] TP-77 Click twice quickly on "Ask your teacher". One form opens, and the teacher gets one question.
+- [ ] TP-93 The welcome block on the dashboard links to your desk. Switch the desk off, or use an account without a course that has the
+  assistant: the link is gone.
 - [ ] TP-78 In a simulation, type the next sentence while the partner is still thinking. It is still in the field after the answer.
 
 ## Teachers

@@ -27,6 +27,7 @@ defined('MOODLE_INTERNAL') || die();
 
 $string['ask'] = 'Ask the assistant';
 $string['cachedef_health'] = 'State of the AI servers and the queue, for administrators';
+$string['desk'] = 'Your desk: deadlines and news of all your courses';
 $string['health'] = 'Private AI on this site';
 $string['health:error'] = 'Something failed in the last hour, or background tasks have stopped. Look at Mission Control.';
 $string['health:idle'] = 'No requests in the last hour, and no task is late.';

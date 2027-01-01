@@ -39,7 +39,7 @@ Switch on **Guide me, do not tell me the answer**. The assistant then asks quest
 
 ## Your desk
 
-On the page that covers all your courses, your desk stands above the question box. In the side panel, open **Your desk**. Everything on it comes from Moodle, not from the AI, and it also works while the AI server is down.
+On the page that covers all your courses, your desk stands above the question box. If your dashboard has the block **Private AI**, it links to your desk. In the side panel, open **Your desk**. Everything on it comes from Moodle, not from the AI, and it also works while the AI server is down.
 
 ![The desk with the next deadline, the week, what is new and an explained course total](../screenshots/desk.png)
 

@@ -25,7 +25,7 @@ Private AI connects to tools educators and learners already use. Items marked *(
 * **Study & Retention Toolkit:** 1-click summaries, flashcards, post-quiz review coaching, and live answers about personal deadlines and grades. Points lost for late work, the grade that is still needed, days until a date and sums are calculated by Moodle, not by the model. A number in an answer opens the passage it relies on. Concept maps that learners explore idea by idea.
 * **Study Buttons:** Summary, explanation, flashcards and practice questions above pages, books, files and folders, through Moodle's own AI placements (Moodle 5.0 and later).
 * **Moodle App:** The assistant and the study tools in the official Moodle App. It needs a connection; course packs to use without internet are *(planned)*.
-* **Welcome Block:** The next deadline, the assistants of the own courses and three first steps on the dashboard.
+* **Welcome Block:** The next deadline, a link to the desk, the assistants of the own courses and three first steps on the dashboard.
 
 * **Warm-Up:** Questions you got wrong in a quiz come back after 1, 3, 7, 14 and 30 days, a few each day. Works without AI, and changes no grade.
 * **Ask Your Teacher:** Sends a question to the teacher when the assistant could not help.

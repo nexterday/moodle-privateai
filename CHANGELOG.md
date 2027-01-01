@@ -9,6 +9,12 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## Next release
+
+**For learners**
+
+- The welcome block links to the desk with the deadlines and news of all courses.
+
 ## 3.0.0-beta5 (2026123101)
 
 A test release with what many new automatic tests found. They follow learners, teachers, managers and guests through whole days, with a model server that is off or hangs,
