@@ -21,6 +21,13 @@ For administrators. Changes to the programming interface are in
 Previews (alpha and beta) are for test sites. Moodle cannot go back to an older version of a plugin, so only the backup
 brings you back.
 
+## 3.0.0-beta5 to 3.0.0-beta6
+
+`assignfeedback_privateai` gets one new column for the hints that learners choose. The index of the courses stays valid.
+
+**Turning notes into feedback needs the Private AI Engine 0.2.0.** Update the engine, then choose **Check now** on the Connections page. Until
+then the grading panel shows everything else as before.
+
 ## 3.0.0-beta4 to 3.0.0-beta5
 
 No table changes, and the index of the courses stays valid. Update all plugins together: simulations and speaking exercises need the new version of `local_privateai`.

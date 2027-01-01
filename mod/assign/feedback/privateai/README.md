@@ -40,5 +40,6 @@ servers of the site.
 - Models make mistakes. A grader is responsible for every grade.
 
 Requires Moodle 4.5 to 5.3, `local_privateai` and a Private AI Engine with the tasks `draft_feedback` and `draft_grading_form`.
+Hints need the task `give_hints`, and feedback from notes needs `word_notes` (engine 0.2.0).
 
 Author: [Nexterday](https://github.com/Nexterday). License: GNU GPL v3 or later. Use at your own risk.

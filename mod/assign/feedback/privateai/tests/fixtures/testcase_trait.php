@@ -39,11 +39,26 @@ trait testcase_trait {
         $generator = $this->getDataGenerator()->get_plugin_generator('local_privateai');
         $mock = $generator->setup_mock();
         $mock->engine = new mock_engine();
-        $mock->engine->tasks = ['draft_feedback', 'draft_grading_form', 'give_hints'];
+        $mock->engine->tasks = ['draft_feedback', 'draft_grading_form', 'give_hints', 'word_notes'];
         $mock->engine->results = ['draft_feedback' => self::feedback(), 'draft_grading_form' => ['criteria' => [], 'missing' => 0],
-            'give_hints' => ['gaps' => true, 'hints' => [['hint' => 'Mock hint', 'quote' => 'rivers move sand']], 'left_out' => 0]];
+            'give_hints' => ['gaps' => true, 'hints' => [['hint' => 'Mock hint', 'quote' => 'rivers move sand']], 'left_out' => 0],
+            'word_notes' => ['missing' => [],
+                'sentences' => [['note' => 'good', 'text' => 'Your work is good.', 'check' => false]]]];
         $generator->create_engine_connection();
         return $mock;
+    }
+
+    /**
+     * Replace the connected engine by one from before notes could be put into sentences.
+     *
+     * @param mock_backend $mock Stand-in server.
+     */
+    protected function connect_older_engine(mock_backend $mock): void {
+        global $DB;
+        $DB->delete_records('local_privateai_conns', ['kind' => 'engine']);
+        \local_privateai\local\engine::reset();
+        $mock->engine->tasks = ['draft_feedback'];
+        $this->getDataGenerator()->get_plugin_generator('local_privateai')->create_engine_connection();
     }
 
     /**

@@ -72,6 +72,36 @@ Feature: Grade assignments with drafted feedback
     And I should not see "Used in the feedback"
 
   @accessibility
+  Scenario: Turn short notes into feedback and change it before saving
+    Given the Private AI Engine answers the task "word_notes" with:
+      """
+      {"sentences": [{"note": "clear start", "text": "Your start is clear.", "check": false}, {"note": "ice <b>?</b>", "text": "Please explain <b>ice</b> & rock.", "check": true}, {"note": "map", "text": "The map is missing.", "check": false}], "missing": ["who?"]}
+      """
+    And I am on the "Glacier" "assign activity" page logged in as teacher1
+    And I change window size to "large"
+    And I go to "Ben Weber" "Glacier" activity advanced grading page
+    And I press "Write sentences"
+    And I should see "Please write a few notes first."
+    When I set the field "Your notes" to "clear start, ice <b>?</b>, map, who?"
+    And I press "Write sentences"
+    Then I should see "The sentences are below. Nothing is saved yet."
+    And I should see "Your note: ice <b>?</b>"
+    And I should see "Look closely: this may say something else than your note"
+    And I should see "who?" in the "[data-region='apai-notes-result']" "css_element"
+    And the field "Your notes" matches value "clear start, ice <b>?</b>, map, who?"
+    And the "[data-region='apai-panel']" "css_element" should meet accessibility standards
+    And I set the field "Your note: clear start" to "Your start is clear and short."
+    And I set the field "Your note: map" to ""
+    And I press "Put into the form"
+    And I should see "Your text for \"Overall feedback\" is in the form."
+    And I set the field "Notify student" to "0"
+    And I press "Save changes"
+    And I wait until the page is ready
+    And I am on the "Glacier" "assign activity" page logged in as student1
+    And I should see "Your start is clear and short. Please explain <b>ice</b> & rock." in the ".feedback" "css_element"
+    And I should not see "The map is missing."
+
+  @accessibility
   Scenario: Draft feedback for the whole class in the background
     Given I am on the "Glacier" "assign activity" page logged in as teacher1
     And I navigate to "Submissions" in current page administration

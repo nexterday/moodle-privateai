@@ -103,6 +103,9 @@ final class plugin_test extends \advanced_testcase {
         $renderer = $PAGE->get_renderer('core');
         $export = static fn(): array => (new panel($assign, (int)$learner->id, -1))->export_for_template($renderer);
         $this->assertSame(get_string('error:nosubmission', 'assignfeedback_privateai'), $export()['notice']);
+        // Notes need no submission: a talk is graded too.
+        $titles = array_column($export()['notes']['choices'], 'title');
+        $this->assertSame(['Use of sources', 'Clear language', 'Overall feedback'], $titles);
 
         $submission = $this->submit($assign, $learner);
         ai_log::add($assign, (int)$learner->id, 'Course assistant', 'ideas', 'Asked for topics.');
@@ -121,6 +124,10 @@ final class plugin_test extends \advanced_testcase {
         $this->assertSame(get_string('panel:waiting', 'assignfeedback_privateai'), $export()['notice']);
         set_config('enabled', 0, 'local_privateai');
         $this->assertFalse($export()['canask']);
+        $this->assertNull($export()['notes']);
+        set_config('enabled', 1, 'local_privateai');
+        $this->connect_older_engine($mock);
+        $this->assertNull($export()['notes'], 'An older engine does not know the task');
     }
 
     /**

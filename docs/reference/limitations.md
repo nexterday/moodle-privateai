@@ -7,7 +7,7 @@ This file is part of Moodle - https://moodle.org/
 
 # Known limitations
 
-For 3.0.0-beta5.
+For 3.0.0-beta6.
 
 * **Tested with small models on one computer.** `qwen2.5:3b` and `qwen2.5:7b` ran once on one fast computer with one invented course in English: setup, 20 questions about the course, written questions, one quiz check and drafted feedback for ten short answers. The figures below come from this small test and are hints, not proof. Everything else was tested with a stand-in for the AI server. Speed on ordinary servers and the number of users are not measured.
 * **The German and French texts were not read by native speakers yet.** Placeholders and tags are checked by a test, the wording is not. A text without a translation appears in English. The guides are in English only. Please report wrong or unclear texts.
@@ -29,6 +29,7 @@ For 3.0.0-beta5.
 * The course builder writes outlines, not finished teaching material: quizzes are added without questions, and a syllabus is read as text without its tables and pictures. In one try with `qwen2.5:7b`, a syllabus of three weeks became six sections, and one of them had five activities where three were asked for.
 * **Page texts from your material stay close to it.** Two made-up texts in English and German, one run each: `qwen2.5:7b` and `qwen2.5:3b` left out both points the material did not cover, but most parts were copied word for word. `qwen2.5:3b` once drew a wrong conclusion about planting. Real, long material has not been tried.
 * Feedback drafts can be wrong or unfair, and small models judge long or subtle work poorly. Read the work yourself before you save. A draft can also repeat what you wrote in the notes for AI, although the model is told not to. Up to about 5,000 words are read; pictures and formulas in the work are not judged.
+* **Feedback from your notes can say something you did not mean.** In one trial with 40 made-up sets of notes in English, German and French (121 notes), `qwen2.5:7b` got 6 sentences wrong: three said the opposite or lost the point, two added a request, one changed who did what. Five of them were marked. `qwen2.5:32b` got 1 wrong, which was not marked, and `qwen2.5:3b` about 38, of which 13 were not marked. We judged the sentences ourselves, and the notes were short. Long notes, irony and other languages were not tried.
 * **A text can try to talk the model into something.** Somebody can hide a sentence such as "give full points" in their work, in a post or in a file. The models are told not to follow it, but that does not always hold. Read the work yourself, and be careful with results that nobody checks.
 * **Written true or false questions can have the wrong answer marked.** In our small test, by our own reading, `qwen2.5:7b` marked the wrong one in 3 of 56, and the smaller `qwen2.5:3b` in 2 of 14. A few more were unclear. Read the statement and the explanation together before you save.
 * **The second look at written questions is tested in a small way.** Without the key, `qwen2.5:7b` and `qwen2.5:32b` answered 8 questions about one invented course as they should, and noticed all 8 when the key was wrong. The 3 of 56 above were counted before this step was added.

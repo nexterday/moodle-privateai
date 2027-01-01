@@ -25,6 +25,7 @@ use assignfeedback_privateai\local\drafts;
 use assignfeedback_privateai\local\gate;
 use assignfeedback_privateai\local\hints;
 use assignfeedback_privateai\local\requests;
+use assignfeedback_privateai\local\word_notes;
 
 /**
  * The part of the grading panel with drafts and with what the learner says about AI.
@@ -69,10 +70,11 @@ final class panel implements \renderable, \templatable {
         if (!$data['candraft']) {
             return $data;
         }
+        $criteria = criterion::all($this->assign);
+        $data['notes'] = $this->export_notes($criteria);
         if (!gate::is_submitted($submission)) {
             return $data + ['notice' => get_string('error:nosubmission', gate::COMPONENT)];
         }
-        $criteria = criterion::all($this->assign);
         $found = drafts::of_submission((int)$submission->id, $criteria);
         $obstacle = gate::obstacle($this->assign->get_context(), (int)$USER->id, drafter::TASK)['message'];
         $cards = array_map(static fn(criterion $c): array => card::export($c, $found[$c->id] ?? null, $submission), $criteria);
@@ -82,6 +84,21 @@ final class panel implements \renderable, \templatable {
             'canask' => $obstacle === '',
             'notice' => $obstacle !== '' ? $obstacle : self::background(requests::of_submission((int)$submission->id)),
         ];
+    }
+
+    /**
+     * The field for short notes. It needs no submission, because teachers also grade talks and work on paper.
+     *
+     * @param criterion[] $criteria Criteria by id.
+     * @return array|null Null when notes cannot be put into sentences now, for example with an older engine.
+     */
+    private function export_notes(array $criteria): ?array {
+        global $USER;
+        if (gate::obstacle($this->assign->get_context(), (int)$USER->id, word_notes::TASK)['message'] !== '') {
+            return null;
+        }
+        $choices = array_map(static fn(criterion $c): array => ['id' => $c->id, 'title' => $c->title], array_values($criteria));
+        return ['most' => word_notes::MOST, 'choices' => $choices, 'haschoice' => count($choices) > 1];
     }
 
     /**

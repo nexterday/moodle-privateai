@@ -26,9 +26,9 @@
 defined('MOODLE_INTERNAL') || die();
 
 $plugin->component = 'local_aivideo';
-$plugin->version   = 2026123101;
+$plugin->version   = 2027010102;
 $plugin->requires  = 2025041400; // Moodle 5.0.
 $plugin->supported = [500, 503];
 $plugin->maturity  = MATURITY_BETA;
-$plugin->release   = '3.0.0-beta5';
+$plugin->release   = '3.0.0-beta6';
 $plugin->dependencies = ['local_privateai' => 2026123101];

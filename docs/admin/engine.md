@@ -8,7 +8,7 @@ This file is part of Moodle - https://moodle.org/
 # Private AI Engine
 
 The engine is a separate program that prepares questions for the AI model and checks the answers. **It is optional,** but these
-features do not work without it: feedback drafts and hints for [assignments](teacher-tools/grading.md), writing and checking [exam questions](teacher-tools/questions.md), simulations
+features do not work without it: feedback drafts, feedback from notes and hints for [assignments](teacher-tools/grading.md), writing and checking [exam questions](teacher-tools/questions.md), simulations
 and [practice logbooks](teacher-tools/simulations.md), [videos](teacher-tools/videos.md), chapters of [recordings](teacher-tools/recordings.md), [speaking practice](teacher-tools/speaking.md), [course translation](teacher-tools/translations.md), plans of the
 [course builder](teacher-tools/course-builder.md) and new concept maps. Most of them say so where people would use
 them, and administrators get a link to the page where an engine is connected. The buttons for concept maps are

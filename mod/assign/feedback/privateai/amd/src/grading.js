@@ -28,6 +28,7 @@ import Ajax from 'core/ajax';
 import Pending from 'core/pending';
 import Templates from 'core/templates';
 import {getString} from 'core/str';
+import {requireSession} from 'local_privateai/session';
 
 const COMPONENT = 'assignfeedback_privateai';
 
@@ -39,6 +40,12 @@ const SELECTORS = {
     TITLE: '[data-region="apai-title"]',
     BUTTONS: 'button[data-action]',
     USED: 'input[name="assignfeedbackprivateai_used"]',
+    NOTES: '[data-region="apai-notes"]',
+    NOTESTEXT: '[data-region="apai-notes-text"]',
+    NOTESFOR: '[data-region="apai-notes-for"]',
+    NOTESSTATUS: '[data-region="apai-notes-status"]',
+    NOTESRESULT: '[data-region="apai-notes-result"]',
+    SENTENCE: '[data-region="apai-sentence"]',
     COMMENTS: 'textarea[name="assignfeedbackcomments_editor[text]"]',
     COMMENTSFORMAT: '[name="assignfeedbackcomments_editor[format]"]',
 };
@@ -131,6 +138,14 @@ const fillComments = (form, text, earlier) => {
 };
 
 /**
+ * Start of the names of the fields of a criterion in the grading form.
+ *
+ * @param {Number} criterion Criterion.
+ * @returns {String}
+ */
+const prefixOf = (criterion) => `advancedgrading[criteria][${criterion}]`;
+
+/**
  * Put the suggested level or points into the rubric or marking guide.
  *
  * @param {HTMLFormElement} form Grading form.
@@ -153,6 +168,37 @@ const fillResult = (form, prefix, data) => {
 };
 
 /**
+ * Put a text into the field of a criterion, or into the feedback comments.
+ *
+ * @param {HTMLElement} panel Panel.
+ * @param {Number} criterion Criterion, 0 for the overall feedback.
+ * @param {String} title Name of the criterion.
+ * @param {String} text Text.
+ * @param {String} source Where the text comes from. A new text replaces only an earlier one of the same source.
+ * @returns {Boolean} False when there is no field for it.
+ */
+const put = (panel, criterion, title, text, source) => {
+    const form = panel.closest('form');
+    const texts = inserted.get(panel) ?? {};
+    const key = `${source}-${criterion}`;
+    const remark = criterion ? form.querySelector(`textarea[name="${prefixOf(criterion)}[remark]"]`) : null;
+    let entry = text;
+    if (remark) {
+        remark.value = merge(remark.value, text, texts[key], '\n');
+        changed(remark);
+    } else {
+        // Rubrics can be set up without remarks. Then the comments say which criterion is meant.
+        entry = criterion ? `${title}: ${text}` : text;
+        if (!fillComments(form, entry, texts[key])) {
+            return false;
+        }
+    }
+    texts[key] = entry;
+    inserted.set(panel, texts);
+    return true;
+};
+
+/**
  * Put a draft into the grading form.
  *
  * @param {HTMLElement} panel Panel.
@@ -163,30 +209,86 @@ const use = async(panel, card) => {
     const criterion = Number(card.dataset.criterion);
     const title = card.querySelector(SELECTORS.TITLE).textContent;
     const text = card.querySelector(SELECTORS.TEXT).textContent.trim();
-    const texts = inserted.get(panel) ?? {};
-    const prefix = `advancedgrading[criteria][${criterion}]`;
-    const remark = criterion ? form.querySelector(`textarea[name="${prefix}[remark]"]`) : null;
-    let entry = text;
     if (criterion) {
-        fillResult(form, prefix, card.dataset);
+        fillResult(form, prefixOf(criterion), card.dataset);
     }
-    if (remark) {
-        remark.value = merge(remark.value, text, texts[criterion], '\n');
-        changed(remark);
-    } else {
-        // Rubrics can be set up without remarks. Then the comments say which criterion is meant.
-        entry = criterion ? `${title}: ${text}` : text;
-        if (!fillComments(form, entry, texts[criterion])) {
-            say(panel, await getString('fill:nofield', COMPONENT));
-            return;
-        }
+    if (!put(panel, criterion, title, text, 'draft')) {
+        say(panel, await getString('fill:nofield', COMPONENT));
+        return;
     }
-    texts[criterion] = entry;
-    inserted.set(panel, texts);
     const used = form.querySelector(SELECTORS.USED);
     const ids = new Set(used.value.split(',').filter(Boolean));
     used.value = [...ids.add(card.dataset.draft)].join(',');
     say(panel, await getString('fill:done', COMPONENT, title));
+};
+
+/**
+ * Lock or free all buttons of the panel, because the AI server does one thing at a time.
+ *
+ * @param {HTMLElement} panel Panel.
+ * @param {Boolean} busy Whether something is being written.
+ */
+const setBusy = (panel, busy) => panel.querySelectorAll(SELECTORS.BUTTONS).forEach((button) => {
+    button.disabled = busy;
+});
+
+/**
+ * Have the notes of the grader put into sentences and show them. The notes stay in their field, also when it fails.
+ *
+ * @param {HTMLElement} panel Panel.
+ */
+const wordNotes = async(panel) => {
+    const area = panel.querySelector(SELECTORS.NOTES);
+    const status = area.querySelector(SELECTORS.NOTESSTATUS);
+    const field = area.querySelector(SELECTORS.NOTESTEXT);
+    const select = area.querySelector(SELECTORS.NOTESFOR);
+    const notes = field.value.trim();
+    if (!notes) {
+        status.textContent = await getString('error:nonotes', COMPONENT);
+        field.focus();
+        return;
+    }
+    const pending = new Pending(`${COMPONENT}/notes`);
+    const {cmid, userid} = panel.dataset;
+    const criterionid = select?.value ?? 0;
+    const title = select ? select.selectedOptions[0].textContent : await getString('overall', COMPONENT);
+    setBusy(panel, true);
+    try {
+        status.textContent = await getString('notes:working', COMPONENT);
+        await requireSession();
+        const data = await Ajax.call([{
+            methodname: 'assignfeedback_privateai_word_notes',
+            args: {cmid, userid, notes, criterionid},
+        }])[0];
+        const {html} = await Templates.renderForPromise(`${COMPONENT}/notes_result`, {
+            sentences: data.sentences.map((sentence, number) => ({...sentence, number})),
+            missing: data.missing, hasmissing: data.missing.length > 0, criterionid, title,
+        });
+        area.querySelector(SELECTORS.NOTESRESULT).innerHTML = html;
+        status.textContent = await getString('notes:done', COMPONENT);
+        area.querySelector(SELECTORS.SENTENCE).focus();
+    } catch (error) {
+        status.textContent = error.message ?? String(error);
+    } finally {
+        setBusy(panel, false);
+        pending.resolve();
+    }
+};
+
+/**
+ * Put the checked sentences into the grading form. Emptied ones are left out.
+ *
+ * @param {HTMLElement} panel Panel.
+ */
+const useNotes = async(panel) => {
+    const area = panel.querySelector(SELECTORS.NOTES);
+    const {criterion, title} = area.querySelector(SELECTORS.NOTESRESULT).firstElementChild.dataset;
+    const text = [...area.querySelectorAll(SELECTORS.SENTENCE)].map((field) => field.value.trim()).filter(Boolean).join(' ');
+    let key = 'notes:empty';
+    if (text) {
+        key = put(panel, Number(criterion), title, text, 'notes') ? 'notes:used' : 'fill:nofield';
+    }
+    area.querySelector(SELECTORS.NOTESSTATUS).textContent = await getString(key, COMPONENT, title);
 };
 
 /**
@@ -218,13 +320,10 @@ const draft = async(panel, card) => {
  */
 const draftAll = async(panel, cards) => {
     const pending = new Pending(`${COMPONENT}/draft`);
-    const setBusy = (busy) => panel.querySelectorAll(SELECTORS.BUTTONS).forEach((button) => {
-        button.disabled = busy;
-    });
     try {
         let last = null;
         for (const [i, card] of cards.entries()) {
-            setBusy(true);
+            setBusy(panel, true);
             // One request at a time: the server of a school has one graphics card, not ten.
             say(panel, await getString('panel:working', COMPONENT, {number: i + 1, total: cards.length}));
             last = await draft(panel, card);
@@ -234,14 +333,14 @@ const draftAll = async(panel, cards) => {
             }
         }
         say(panel, await getString('panel:done', COMPONENT));
-        setBusy(false);
+        setBusy(panel, false);
         if (cards.length === 1) {
             last.querySelector('[data-action="apai-use"]')?.focus();
         }
     } catch (error) {
         say(panel, error.message ?? String(error));
     } finally {
-        setBusy(false);
+        setBusy(panel, false);
         pending.resolve();
     }
 };
@@ -264,6 +363,10 @@ export const init = () => {
                 draftAll(panel, [card]);
             } else if (button?.dataset.action === 'apai-draft-all') {
                 draftAll(panel, [...panel.querySelectorAll(SELECTORS.CARD)]);
+            } else if (button?.dataset.action === 'apai-word-notes') {
+                wordNotes(panel);
+            } else if (button?.dataset.action === 'apai-use-notes') {
+                useNotes(panel);
             }
         });
     });

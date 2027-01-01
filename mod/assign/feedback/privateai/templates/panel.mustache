@@ -22,6 +22,7 @@
     Context variables required for this template:
     * cmid, userid, attempt - What is graded.
     * candraft - Whether the user may see and make drafts.
+    * notes - For assignfeedback_privateai/notes. Missing when notes cannot be put into sentences now.
     * cards - Criteria for assignfeedback_privateai/card.
     * hints - Hints the learner got before handing in: count, results for assignfeedback_privateai/hints_result. Missing when there were none.
     * log - The AI-use log, missing when the assignment does not ask for it.
@@ -30,6 +31,7 @@
     {
         "cmid": 5, "userid": 3, "attempt": 0, "candraft": true, "canask": true, "hasdrafts": false, "notice": "",
         "overviewurl": "#",
+        "notes": {"most": 4000, "haschoice": false, "choices": [{"id": 0, "title": "Overall feedback"}]},
         "cards": [{"criterionid": 0, "title": "Overall feedback", "hasdraft": false}],
         "hints": {"count": 1, "results": []},
         "log": {"hasentries": false, "entries": []}
@@ -47,6 +49,7 @@
         {{/canask}}
         <div role="status" class="mb-2" data-region="apai-status"></div>
         {{#cards}}{{> assignfeedback_privateai/card }}{{/cards}}
+        {{#notes}}{{> assignfeedback_privateai/notes }}{{/notes}}
         <p><a href="{{overviewurl}}">{{#str}} overview, assignfeedback_privateai {{/str}}</a></p>
     {{/candraft}}
     {{#hints}}

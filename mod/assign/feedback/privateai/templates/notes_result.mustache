@@ -1,0 +1,52 @@
+{{!
+    This file is part of Moodle - https://moodle.org/
+
+    Moodle is free software: you can redistribute it and/or modify
+    it under the terms of the GNU General Public License as published by
+    the Free Software Foundation, either version 3 of the License, or
+    (at your option) any later version.
+
+    Moodle is distributed in the hope that it will be useful,
+    but WITHOUT ANY WARRANTY; without even the implied warranty of
+    MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+    GNU General Public License for more details.
+
+    You should have received a copy of the GNU General Public License
+    along with Moodle.  If not, see <https://www.gnu.org/licenses/>.
+}}
+{{!
+    @template assignfeedback_privateai/notes_result
+
+    Sentences made from the notes of a grader, each beside its note, to be checked and changed.
+
+    Context variables required for this template:
+    * sentences - number, note, text and check (the sentence may say something else than the note).
+    * hasmissing, missing - Notes without a sentence.
+    * criterionid, title - What the notes are about.
+
+    Example context (json):
+    {
+        "criterionid": 0, "title": "Overall feedback", "hasmissing": true, "missing": ["graph?"],
+        "sentences": [
+            {"number": 0, "note": "good method", "text": "Your method is good.", "check": false},
+            {"number": 1, "note": "wrong unit", "text": "The unit is wrong, please use grams.", "check": true}
+        ]
+    }
+}}
+<div data-criterion="{{criterionid}}" data-title="{{title}}">
+    <p class="small">{{#str}} notes:compare, assignfeedback_privateai {{/str}}</p>
+    <ul class="list-unstyled mb-2">
+        {{#sentences}}
+            <li class="mb-2">
+                <label class="small apai-text d-block" for="apai-sentence-{{uniqid}}-{{number}}">{{#str}} notes:note, assignfeedback_privateai {{/str}} {{note}}</label>
+                {{#check}}<span class="badge text-bg-warning text-wrap text-start" id="apai-check-{{uniqid}}-{{number}}">{{#str}} notes:check, assignfeedback_privateai {{/str}}</span>{{/check}}
+                <textarea class="form-control" rows="2" id="apai-sentence-{{uniqid}}-{{number}}" data-region="apai-sentence"{{#check}} aria-describedby="apai-check-{{uniqid}}-{{number}}"{{/check}}>{{text}}</textarea>
+            </li>
+        {{/sentences}}
+    </ul>
+    {{#hasmissing}}
+        <p class="small mb-1">{{#str}} notes:missing, assignfeedback_privateai {{/str}}</p>
+        <ul class="small apai-text">{{#missing}}<li>{{.}}</li>{{/missing}}</ul>
+    {{/hasmissing}}
+    <button type="button" class="btn btn-sm btn-primary" data-action="apai-use-notes">{{#str}} notes:use, assignfeedback_privateai {{/str}}</button>
+</div>

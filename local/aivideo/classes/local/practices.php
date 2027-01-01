@@ -191,18 +191,37 @@ final class practices {
     /**
      * How many learners used each exercise of a course. Teachers see this number, not the dialogues.
      *
-     * @param int $courseid Course.
+     * With separate groups, a teacher who may not see all groups gets the number for their own groups, and 0 without a group.
+     *
+     * @param \context_course $context Course.
+     * @param int $teacherid Teacher.
      * @return int[] Numbers by id of the exercise.
      */
-    public static function learners(int $courseid): array {
+    public static function learners(\context_course $context, int $teacherid): array {
         global $DB;
+        $courseid = (int)$context->instanceid;
+        $where = '';
+        $params = ['courseid' => $courseid];
+        if (
+            groups_get_course_groupmode(get_course($courseid)) == SEPARATEGROUPS
+                && !has_capability('moodle/site:accessallgroups', $context, $teacherid)
+        ) {
+            // Groups that are only for messages or lists do not count, as in Moodle itself.
+            $groups = array_keys(groups_get_all_groups($courseid, $teacherid, 0, 'g.id', false, true));
+            if (!$groups) {
+                return [];
+            }
+            [$insql, $inparams] = $DB->get_in_or_equal($groups, SQL_PARAMS_NAMED);
+            $where = "AND d.userid IN (SELECT gm.userid FROM {groups_members} gm WHERE gm.groupid $insql)";
+            $params += $inparams;
+        }
         return array_map('intval', $DB->get_records_sql_menu(
             'SELECT d.practiceid, COUNT(DISTINCT d.userid)
                FROM {' . dialogues::TABLE . '} d
                JOIN {' . self::TABLE . '} p ON p.id = d.practiceid
-              WHERE p.courseid = :courseid
+              WHERE p.courseid = :courseid ' . $where . '
            GROUP BY d.practiceid',
-            ['courseid' => $courseid]
+            $params
         ));
     }
 

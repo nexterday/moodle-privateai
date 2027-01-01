@@ -33,4 +33,12 @@ $functions = [
         'ajax' => true,
         'capabilities' => 'mod/assign:grade, assignfeedback/privateai:draft',
     ],
+    'assignfeedback_privateai_word_notes' => [
+        'classname' => 'assignfeedback_privateai\external\word_notes',
+        'description' => 'Put the short notes of a grader into sentences for the learner. Nothing is stored',
+        // A read for Moodle, but each call costs the time of the AI server.
+        'type' => 'write',
+        'ajax' => true,
+        'capabilities' => 'mod/assign:grade, assignfeedback/privateai:draft',
+    ],
 ];
