@@ -153,6 +153,8 @@ What they cover beyond single functions:
 - [ ] TP-85 Change a connection, then export and delete the data of this administrator. The export names the connection, and afterwards
   nobody is named as the last person who changed it.
 - [ ] TP-86 Pull the network cable for a moment while a model is downloaded. The progress goes on by itself.
+- [ ] TP-98 Unpack the zip of one plugin, for example `filter_privateai`, without the rest of the suite. The folder holds the file `LICENSE`
+  with the text of the GNU General Public License. Delete this file in a copy of the repository: `bin/build-release.sh` stops and names the folder.
 
 ## Refused access
 
@@ -197,11 +199,11 @@ What they cover beyond single functions:
 
 | Version | Trial | Result |
 | :--- | :--- | :--- |
-| 3.0.0-beta6 | unit tests, Moodle 5.3 and 4.5, each with PostgreSQL 17 and MariaDB 11.4 | 1,198 on 5.3, 994 on 4.5 (one more needs Moodle 5.0) |
-| 3.0.0-beta6 | browser scenarios in Chromium, PostgreSQL 17 | 153 on 5.3, 113 on 4.5, where four plugins cannot be installed |
-| 3.0.0-beta6 | JavaScript tests | 98 |
+| 3.0.0-beta7 | unit tests, Moodle 5.3 and 4.5, each with PostgreSQL 17 and MariaDB 11.4 | 1,198 on 5.3, 994 on 4.5 (one more needs Moodle 5.0) |
+| 3.0.0-beta7 | browser scenarios in Chromium, PostgreSQL 17 | 153 on 5.3, 113 on 4.5, where four plugins cannot be installed |
+| 3.0.0-beta7 | JavaScript tests | 98 |
 | 3.0.0-beta6 | 121 short notes of a teacher turned into sentences, English, German and French, each read | `qwen2.5:7b` 6 wrong, 5 of them marked; `qwen2.5:3b` about 38 wrong |
-| 3.0.0-beta6 | lines of PHP that the unit tests execute, without the pages | 88 percent, as in 3.0.0-beta5 |
+| 3.0.0-beta6 | lines of PHP that the unit tests execute, without the pages | 88 percent, as in 3.0.0-beta5. The code of 3.0.0-beta7 is the same |
 | 3.0.0-beta4 | assistant with `qwen2.5:7b` and `nomic-embed-text` on Moodle 5.3 | answers with sources, dates from Moodle, no answer about foreign subjects |
 | 3.0.0-beta4 | video from a page with the engine 0.1.2 | 42 seconds of video in 90 seconds |
 

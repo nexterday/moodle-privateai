@@ -21,6 +21,10 @@ For administrators. Changes to the programming interface are in
 Previews (alpha and beta) are for test sites. Moodle cannot go back to an older version of a plugin, so only the backup
 brings you back.
 
+## 3.0.0-beta6 to 3.0.0-beta7
+
+Nothing to do. Only the text of the licence was added to each plugin. No table changes, and the index of the courses stays valid.
+
 ## 3.0.0-beta5 to 3.0.0-beta6
 
 `assignfeedback_privateai` gets one new column for the hints that learners choose. The index of the courses stays valid.
