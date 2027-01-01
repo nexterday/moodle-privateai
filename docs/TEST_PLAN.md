@@ -125,6 +125,8 @@ What they cover beyond single functions:
 - [ ] TP-80 Write an exit ticket with the options "p<0.05" and "p>0.05". Learners see both in full.
 - [ ] TP-81 In a course with separate groups, add a group "Chat" that is only for messages (no participation) with the teacher of group A
   and learners of group B. The teacher sees no missing submissions, questions or grades of group B.
+- [ ] TP-97 Separate groups, a speaking exercise, one learner of group A and one of group B who each had a dialogue. The teacher of group A may
+  not see all groups: the exercise shows "Learners who practised: 1". A teacher without a group sees 0, a manager 2.
 - [ ] TP-82 Release remarks in a simulation, a comment in "Same answers together" and an answer about a paper exam, each with "a < b". The
   learner reads them in full.
 - [ ] TP-83 Set the length of a paper exam to 0, give 11 of 10 points, and send an answer without "I compared it". Each time the form says
@@ -195,14 +197,15 @@ What they cover beyond single functions:
 
 | Version | Trial | Result |
 | :--- | :--- | :--- |
-| 3.0.0-beta5 | unit tests, Moodle 5.3 and 4.5, each with PostgreSQL 17 and MariaDB 11.4 | 1,177 on 5.3, 974 on 4.5 (one more needs Moodle 5.0) |
-| 3.0.0-beta5 | browser scenarios in Chromium, PostgreSQL 17 | 151 on 5.3, 111 on 4.5, where four plugins cannot be installed |
-| 3.0.0-beta5 | JavaScript tests | 98 |
-| 3.0.0-beta5 | lines of PHP that the unit tests execute, without the pages | 88 percent, 85 percent in 3.0.0-beta4 |
+| 3.0.0-beta6 | unit tests, Moodle 5.3 and 4.5, each with PostgreSQL 17 and MariaDB 11.4 | 1,198 on 5.3, 994 on 4.5 (one more needs Moodle 5.0) |
+| 3.0.0-beta6 | browser scenarios in Chromium, PostgreSQL 17 | 153 on 5.3, 113 on 4.5, where four plugins cannot be installed |
+| 3.0.0-beta6 | JavaScript tests | 98 |
+| 3.0.0-beta6 | 121 short notes of a teacher turned into sentences, English, German and French, each read | `qwen2.5:7b` 6 wrong, 5 of them marked; `qwen2.5:3b` about 38 wrong |
+| 3.0.0-beta6 | lines of PHP that the unit tests execute, without the pages | 88 percent, as in 3.0.0-beta5 |
 | 3.0.0-beta4 | assistant with `qwen2.5:7b` and `nomic-embed-text` on Moodle 5.3 | answers with sources, dates from Moodle, no answer about foreign subjects |
 | 3.0.0-beta4 | video from a page with the engine 0.1.2 | 42 seconds of video in 90 seconds |
 
-The tests were not run in Firefox or Safari, and the browser scenarios not on MariaDB. Trials with a real model were not repeated for 3.0.0-beta5.
+The tests were not run in Firefox or Safari, and the browser scenarios not on MariaDB. For 3.0.0-beta6, only turning notes into feedback was tried with a real model.
 
 The quality of answers, questions and hints with two models is in the [README](../README.md#preliminary-observations) and under
 [known limitations](reference/limitations.md).

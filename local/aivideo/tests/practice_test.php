@@ -291,6 +291,34 @@ final class practice_test extends \advanced_testcase {
     }
 
     /**
+     * With separate groups, a teacher limited to their groups gets the number of learners in these only.
+     */
+    public function test_learners_of_own_groups(): void {
+        global $DB;
+        $generator = $this->getDataGenerator();
+        $context = \context_course::instance($this->course->id);
+        $id = (int)$this->practice->id;
+        $teacherid = (int)$this->teacher->id;
+        $other = $generator->create_and_enrol($this->course, 'student');
+        foreach ([$this->student, $this->student, $other] as $user) {
+            $this->generator()->create_dialogue(['practiceid' => $id, 'userid' => $user->id]);
+        }
+        $own = $generator->create_group(['courseid' => $this->course->id]);
+        $theirs = $generator->create_group(['courseid' => $this->course->id]);
+        groups_add_member($own, $this->student);
+        groups_add_member($theirs, $other);
+        $role = $DB->get_field('role', 'id', ['shortname' => 'editingteacher']);
+        assign_capability('moodle/site:accessallgroups', CAP_PROHIBIT, $role, $context->id, true);
+        $this->assertSame([$id => 2], practices::learners($context, $teacherid), 'No separate groups.');
+
+        update_course((object)['id' => $this->course->id, 'groupmode' => SEPARATEGROUPS]);
+        $this->assertSame([], practices::learners($context, $teacherid), 'A teacher without a group.');
+        groups_add_member($own, $this->teacher);
+        $this->assertSame([$id => 1], practices::learners($context, $teacherid));
+        $this->assertSame([$id => 2], practices::learners($context, (int)get_admin()->id));
+    }
+
+    /**
      * The menu offers practice to learners once there is an exercise.
      */
     public function test_offer(): void {

@@ -59,7 +59,7 @@ final class practices_page implements renderable, templatable {
         $courseid = (int)$this->context->instanceid;
         $canmanage = practices::can_manage($this->context, $this->userid);
         $canpractise = practices::can_practise($this->context, $this->userid);
-        $learners = $canmanage ? practices::learners($courseid) : [];
+        $learners = $canmanage ? practices::learners($this->context, $this->userid) : [];
         $dialogues = [];
         foreach ($canpractise ? dialogues::of_user($courseid, $this->userid) : [] as $dialogue) {
             $dialogues[$dialogue->practiceid][] = $dialogue;

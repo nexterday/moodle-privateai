@@ -9,7 +9,9 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
-## Next release
+## 3.0.0-beta6 (2027010102)
+
+A test release with three additions that were tried with a real model or in the browser, but not in real courses.
 
 **For learners**
 
@@ -21,6 +23,7 @@ All plugins of the suite share one version number and are released together.
 - **Turn your notes into feedback:** type a few words while you grade an assignment, and get them back as sentences to check, change and put into the form. The model does
   not read the work and does not judge it. Each sentence stands beside its note, and some that may say something else are marked. **Compare them all:** in a trial,
   `qwen2.5:7b` got 6 of 121 sentences wrong, and one of these was not marked. `qwen2.5:3b` is too small for this. Needs the Private AI Engine 0.2.0.
+- Speaking exercises: with separate groups, a teacher who may not see all groups gets the number of learners in their own groups, no longer that of the whole course.
 
 ## 3.0.0-beta5 (2026123101)
 
