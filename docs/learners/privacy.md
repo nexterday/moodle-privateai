@@ -15,7 +15,7 @@ The AI usually runs on servers of your institution. In the assistant you then se
 | Simulations and logbooks | You and your teachers | Until your teacher or your institution deletes them |
 | Speaking practice | Only you | Until you delete it, or 180 days after you last used it |
 | A study sheet your teacher sent you | You and the teachers of the course | 180 days, unless your institution chose another time |
-| Hints on your draft | You. Your teachers see how often you used them, and the hints only if the page said so before you asked | 180 days |
+| Hints on your draft | You. Your teachers see how often you used them, and the hints only if the page said so before you asked. What you marked and your list: only you | 180 days |
 | The list **How I used AI** | You and the teachers who grade you | With the assignment |
 | Your voice | Nobody. A computer writes down what you say | Deleted as soon as it is written down |
 

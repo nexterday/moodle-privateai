@@ -38,7 +38,7 @@ Learners can have AI look at their draft and get up to three hints for each crit
 1. The assignment needs a rubric or marking guide that is ready for use.
 2. In the settings, under **Feedback types**, set **Hints before handing in** to **Yes**.
 3. Choose **Hints: number of tries** and **Hints: until**. An extension for one learner counts.
-4. With **Hints: teachers can read them** you see the hints when you grade. Learners are told before they ask. Without it you see only how often hints were used.
+4. With **Hints: teachers can read them** you see the hints when you grade. Learners are told before they ask. Without it you see only how often hints were used. Learners can mark what they want to change and get a short list. You do not see these marks.
 
 > [!WARNING]
 > **Many hints are not needed, and some are wrong.** In a test with six made-up drafts, a mid-sized model found all 8 gaps we had planted, but also gave a hint on 5 of 10 criteria that were already fulfilled. A small model found 7 gaps and gave 8 needless hints. Say in class that good hints do not mean a good grade.

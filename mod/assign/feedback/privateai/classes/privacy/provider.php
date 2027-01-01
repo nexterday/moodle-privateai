@@ -86,6 +86,7 @@ class provider implements
         $collection->add_database_table(hints::TABLE, [
             'userid' => 'privacy:metadata:learner',
             'content' => 'privacy:metadata:hints:content',
+            'marks' => 'privacy:metadata:hints:marks',
             'shared' => 'privacy:metadata:hints:shared',
             'timecreated' => 'privacy:metadata:hints:timecreated',
         ], 'privacy:metadata:hints');
@@ -209,6 +210,8 @@ class provider implements
             }
             if (in_array($name, ['userid', 'draftedby', 'approvedby', 'requestedby'], true)) {
                 $data[$name] = (int)$value === $userid ? get_string('privacy:you', 'assignfeedback_privateai') : '';
+            } else if ($name === 'marks') {
+                $data[$name] = $islearner ? implode("\n", hints::marks_in_words($record)) : '';
             } else if (str_starts_with($name, 'time')) {
                 $data[$name] = $value ? transform::datetime($value) : '';
             } else if (($islearner && $released) || $name === 'status') {

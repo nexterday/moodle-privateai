@@ -59,5 +59,16 @@ function xmldb_assignfeedback_privateai_upgrade($oldversion) {
         upgrade_plugin_savepoint(true, 2026122401, 'assignfeedback', 'privateai');
     }
 
+    if ($oldversion < 2027010100) {
+        // What learners want to do with their hints.
+        $table = new xmldb_table('assignfeedback_privateai_hints');
+        $field = new xmldb_field('marks', XMLDB_TYPE_TEXT, null, null, null, null, null, 'content');
+        if (!$dbman->field_exists($table, $field)) {
+            $dbman->add_field($table, $field);
+        }
+
+        upgrade_plugin_savepoint(true, 2027010100, 'assignfeedback', 'privateai');
+    }
+
     return true;
 }

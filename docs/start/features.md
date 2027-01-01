@@ -11,7 +11,7 @@ This file is part of Moodle - https://moodle.org/
 
 Private AI connects to tools educators and learners already use. Items marked *(planned)* do not exist yet, see [Planned features](../reference/planned.md):
 
-* **Assignments & Rubrics (`mod_assign`, `gradingform_rubric`):** Feedback drafts for each criterion, drafted rubrics and marking guides inside Advanced Grading, hints for learners before they hand in, and an optional list where learners say how they used AI.
+* **Assignments & Rubrics (`mod_assign`, `gradingform_rubric`):** Feedback drafts for each criterion, drafted rubrics and marking guides inside Advanced Grading, hints for learners before they hand in, with a list of those they want to follow, and an optional list where learners say how they used AI.
 * **Quizzes & Question Bank (`mod_quiz`, `qbank`):** Questions written into the question bank, a check of quizzes for level, wording, fairness and answers given away, post-quiz review coach, and automatic lockout of the assistant, simulations, speaking practice and draft hints during active quiz attempts.
 * **Forums & Workshops (`mod_forum`, `mod_workshop`):** The assistant can use forum discussions as a source. Long discussions are summarised for teachers with links to the posts, and replies to open questions are drafted. A coach for peer reviews is *(planned)*.
 * **Books, Pages & Lessons (`mod_book`, `mod_page`, `mod_lesson`, H5P):** Top-of-page "Listen to Chapter" audio narration, reading-level simplification, flashcard generation, and drag-and-drop syllabus-to-course/H5P builders.

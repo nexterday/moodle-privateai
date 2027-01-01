@@ -14,6 +14,7 @@ All plugins of the suite share one version number and are released together.
 **For learners**
 
 - The welcome block links to the desk with the deadlines and news of all courses.
+- Hints before handing in: learners can mark what they want to change and what does not fit. The chosen hints become a short list for the draft. Only the learner sees it.
 
 ## 3.0.0-beta5 (2026123101)
 

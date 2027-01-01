@@ -31,6 +31,7 @@ use assignfeedback_privateai\local\hints;
 
 $id = required_param('id', PARAM_INT);
 $ask = optional_param('ask', 0, PARAM_BOOL);
+$markrow = optional_param('row', 0, PARAM_INT);
 $c = 'assignfeedback_privateai';
 [$course, $cm] = get_course_and_cm_from_cmid($id, 'assign');
 require_login($course, true, $cm);
@@ -54,12 +55,19 @@ if ($ask) {
     hints::ask($assign, $userid);
     redirect($url);
 }
+if ($markrow) {
+    require_sesskey();
+    $key = required_param('key', PARAM_ALPHANUMEXT);
+    hints::mark($assign, $userid, $markrow, $key, optional_param('mark', '', PARAM_ALPHA));
+    $place = optional_param('fromlist', 0, PARAM_BOOL) ? "apai-list-$markrow" : "apai-hint-$markrow-$key";
+    redirect(new moodle_url($url, [], $place));
+}
 
 $state = $ison ? hints::state($assign, $userid)
     : ['left' => 0, 'waiting' => false, 'closes' => 0, 'reason' => get_string('error:hintsoff', $c)];
 $submission = gate::submission($assign, $userid);
 $newest = reset($rows);
-$results = hints::export($rows, $submission);
+$results = hints::export_own($rows, $submission);
 echo $OUTPUT->header();
 echo $OUTPUT->render_from_template('assignfeedback_privateai/hints', [
     'actionurl' => $url->out_omit_querystring(),

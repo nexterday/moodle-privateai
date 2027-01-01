@@ -57,6 +57,15 @@ final class hints {
     /** @var int[] Days before the due date after which nobody can ask any more. 0 is the end of submissions. */
     public const DAYS = [0, 1, 2, 3, 7, 14];
 
+    /** @var string Mark of a learner on a hint: on their list. */
+    public const TAKE = 'take';
+
+    /** @var string Mark: on their list and ticked off. */
+    public const DONE = 'done';
+
+    /** @var string Mark: set aside. */
+    public const SKIP = 'skip';
+
     /** @var int Most criteria of one request. */
     private const MOST_CRITERIA = 12;
 
@@ -289,6 +298,8 @@ final class hints {
     /**
      * Finished requests of a learner for a template.
      *
+     * The marks of the learner are not part of it: teachers read the same hints when they are shared.
+     *
      * @param \stdClass[] $rows Requests.
      * @param \stdClass|null $submission Submission, to see whether the draft changed afterwards.
      * @return array[]
@@ -304,8 +315,111 @@ final class hints {
                 'fine' => !$entry['gaps'],
                 'unsaid' => $entry['gaps'] && !$entry['hints'],
                 'hints' => $entry['hints'],
-            ], (array)json_decode((string)$row->content, true)),
+            ], self::content($row)),
         ], $ready));
+    }
+
+    /**
+     * Finished requests with the marks of the learner and the list they make of them. Only for the learner.
+     *
+     * @param \stdClass[] $rows Requests.
+     * @param \stdClass|null $submission Submission, to see whether the draft changed afterwards.
+     * @return array[] As from export(), with row, list, haslist and, for each hint, own (key, istaken, isdone, isskipped).
+     */
+    public static function export_own(array $rows, ?\stdClass $submission): array {
+        $ready = array_values(array_filter($rows, static fn(\stdClass $row): bool => $row->status === self::READY));
+        $results = self::export($ready, $submission);
+        foreach ($results as $i => &$result) {
+            $marks = self::marks($ready[$i]);
+            $list = [];
+            foreach ($result['criteria'] as $c => &$criterion) {
+                foreach ($criterion['hints'] as $h => &$hint) {
+                    $key = "$c-$h";
+                    $mark = $marks[$key] ?? '';
+                    $hint['own'] = ['row' => (int)$ready[$i]->id, 'key' => $key,
+                        'istaken' => in_array($mark, [self::TAKE, self::DONE], true),
+                        'isdone' => $mark === self::DONE, 'isskipped' => $mark === self::SKIP];
+                    if ($hint['own']['istaken']) {
+                        $list[] = ['title' => $criterion['title']] + $hint;
+                    }
+                }
+                unset($hint);
+            }
+            unset($criterion);
+            $result += ['row' => (int)$ready[$i]->id, 'list' => $list, 'haslist' => (bool)$list];
+        }
+        return $results;
+    }
+
+    /**
+     * Mark a hint, or take a mark away. The mark is given as it shall be, so that a click sent twice changes nothing.
+     *
+     * @param \assign $assign Assignment.
+     * @param int $userid Learner. Nobody marks the hints of others.
+     * @param int $rowid Request the hint belongs to.
+     * @param string $key Place of the hint: number of the criterion, hyphen, number of the hint.
+     * @param string $mark One of TAKE, DONE and SKIP, or empty.
+     */
+    public static function mark(\assign $assign, int $userid, int $rowid, string $key, string $mark): void {
+        global $DB;
+        if (!in_array($mark, ['', self::TAKE, self::DONE, self::SKIP], true)) {
+            throw new \invalid_parameter_exception('Unknown mark');
+        }
+        // Two windows at once would otherwise lose one of two marks.
+        $lock = \core\lock\lock_config::get_lock_factory(gate::COMPONENT)->get_lock('marks' . $rowid, 5);
+        if (!$lock) {
+            throw new \moodle_exception('locktimeout');
+        }
+        try {
+            $row = $DB->get_record(self::TABLE, ['id' => $rowid, 'userid' => $userid, 'status' => self::READY,
+                'assignment' => $assign->get_instance()->id], '*', MUST_EXIST);
+            [$c, $h] = array_map('intval', explode('-', $key . '-'));
+            if ($key !== "$c-$h" || !isset(self::content($row)[$c]['hints'][$h])) {
+                throw new \invalid_parameter_exception('Unknown hint');
+            }
+            $marks = array_filter([$key => $mark] + self::marks($row));
+            self::update($row, ['marks' => $marks ? json_encode($marks) : null]);
+        } finally {
+            $lock->release();
+        }
+    }
+
+    /**
+     * The marks of a learner as sentences, for the export of their data.
+     *
+     * @param \stdClass $row Request.
+     * @return string[] Hint and mark.
+     */
+    public static function marks_in_words(\stdClass $row): array {
+        $content = self::content($row);
+        $words = [];
+        foreach (self::marks($row) as $key => $mark) {
+            [$c, $h] = explode('-', $key);
+            $hint = $content[$c]['hints'][$h] ?? ['hint' => '', 'quote' => ''];
+            $words[] = ($hint['hint'] !== '' ? $hint['hint'] : $hint['quote']) . ': '
+                . get_string('hints:' . $mark, gate::COMPONENT);
+        }
+        return $words;
+    }
+
+    /**
+     * Criteria and hints of a request.
+     *
+     * @param \stdClass $row Request.
+     * @return array[]
+     */
+    private static function content(\stdClass $row): array {
+        return (array)json_decode((string)$row->content, true);
+    }
+
+    /**
+     * Marks of a request.
+     *
+     * @param \stdClass $row Request.
+     * @return string[] By place of the hint.
+     */
+    private static function marks(\stdClass $row): array {
+        return (array)json_decode((string)$row->marks, true);
     }
 
     /**

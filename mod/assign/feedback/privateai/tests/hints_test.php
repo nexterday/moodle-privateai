@@ -126,6 +126,81 @@ final class hints_test extends \advanced_testcase {
     }
 
     /**
+     * A learner chooses hints, ticks them off and sets others aside. Teachers see none of it, also where hints are shared.
+     */
+    public function test_marks(): void {
+        $this->resetAfterTest();
+        $mock = $this->mock();
+        $mock->engine->results['give_hints'] = ['gaps' => true, 'hints' => [['hint' => 'Is p<0.05 enough?', 'quote' => ''],
+            ['hint' => '', 'quote' => 'rivers move sand']]];
+        [$assign, $teacher, $learner] = $this->hinted(['assignfeedback_privateai_hintsshared' => 1]);
+        $submission = $this->submit($assign, $learner);
+        $this->redirectMessages();
+        $id = hints::ask($assign, (int)$learner->id);
+        $this->run_tasks(task\give_hints::class);
+        $own = static fn(): array => hints::export_own(hints::of_learner($assign, (int)$learner->id), $submission)[0];
+        $flags = static fn(int $h): array => array_slice($own()['criteria'][0]['hints'][$h]['own'], 2);
+        $before = $this->seen($assign, $teacher, $learner);
+        $this->assertFalse($own()['haslist']);
+
+        hints::mark($assign, (int)$learner->id, $id, '0-0', hints::TAKE);
+        hints::mark($assign, (int)$learner->id, $id, '0-0', hints::TAKE);
+        hints::mark($assign, (int)$learner->id, $id, '0-1', hints::SKIP);
+        $this->assertSame(['istaken' => true, 'isdone' => false, 'isskipped' => false], $flags(0));
+        $this->assertSame(['istaken' => false, 'isdone' => false, 'isskipped' => true], $flags(1));
+        $this->assertSame(['Is p<0.05 enough?'], array_column($own()['list'], 'hint'));
+        hints::mark($assign, (int)$learner->id, $id, '0-0', hints::DONE);
+        $this->assertSame(['istaken' => true, 'isdone' => true, 'isskipped' => false], $flags(0));
+        $row = current(hints::of_learner($assign, (int)$learner->id));
+        $words = ['Is p<0.05 enough?: Done', 'rivers move sand: Does not fit'];
+        $this->assertEqualsCanonicalizing($words, hints::marks_in_words($row));
+        $this->assertSame($before, $this->seen($assign, $teacher, $learner));
+        $this->assertStringNotContainsString('own', json_encode($before));
+
+        hints::mark($assign, (int)$learner->id, $id, '0-0', '');
+        hints::mark($assign, (int)$learner->id, $id, '0-1', '');
+        $this->assertFalse($own()['haslist']);
+        $this->assertNull(current(hints::of_learner($assign, (int)$learner->id))->marks);
+    }
+
+    /**
+     * What nobody can mark.
+     *
+     * @return array[] Who, place of the hint, mark.
+     */
+    public static function refused_marks(): array {
+        return [
+            'hint of somebody else' => ['teacher', '0-0', hints::TAKE],
+            'no such hint' => ['learner', '0-7', hints::TAKE],
+            'no such criterion' => ['learner', '4-0', hints::TAKE],
+            'no place' => ['learner', 'x', hints::TAKE],
+            'longer place' => ['learner', '0-0-0', hints::TAKE],
+            'unknown mark' => ['learner', '0-0', 'evil'],
+        ];
+    }
+
+    #[\PHPUnit\Framework\Attributes\DataProvider('refused_marks')]
+    /**
+     * Marks are only for the own hints, and only for those that exist.
+     *
+     * @dataProvider refused_marks
+     * @param string $who Who marks.
+     * @param string $key Place of the hint.
+     * @param string $mark Mark.
+     */
+    public function test_refused_marks(string $who, string $key, string $mark): void {
+        $this->resetAfterTest();
+        $this->mock();
+        [$assign, $teacher, $learner] = $this->hinted();
+        $this->submit($assign, $learner);
+        $this->redirectMessages();
+        $id = hints::ask($assign, (int)$learner->id);
+        $this->run_tasks(task\give_hints::class);
+        $this->expectException(\moodle_exception::class);
+        hints::mark($assign, (int)($who === 'teacher' ? $teacher : $learner)->id, $id, $key, $mark);
+    }
+
+    /**
      * A failure is no try, and the learner reads no inner details.
      */
     public function test_failure(): void {
