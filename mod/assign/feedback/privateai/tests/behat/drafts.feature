@@ -157,10 +157,20 @@ Feature: Grade assignments with drafted feedback
     And I click on "Look again" "link"
     Then I should see "Mock hint" in the "[data-region='apai-hints']" "css_element"
     And I should see "You have used all your tries."
+    And "[data-region='apai-list']" "css_element" should not exist
+    And I press "I will change this"
+    And I should see "Formation: Mock hint" in the "[data-region='apai-list']" "css_element"
     And the "#region-main" "css_element" should meet accessibility standards
+    And I press "Done"
+    And the "aria-pressed" attribute of "//button[contains(., 'Done')]" "xpath_element" should contain "true"
+    And I press "Does not fit"
+    And "[data-region='apai-list']" "css_element" should not exist
+    And the "aria-pressed" attribute of "//button[contains(., 'Does not fit')]" "xpath_element" should contain "true"
+    And I press "I will change this"
     And I log out
     And I am on the "Lakes" "assign activity" page logged in as teacher1
     And I change window size to "large"
     And I go to "Ben Weber" "Lakes" activity advanced grading page
     And I should see "Hints used before handing in: 1"
     And I should not see "Mock hint"
+    And I should not see "I will change this"

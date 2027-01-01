@@ -88,6 +88,8 @@ What they cover beyond single functions:
 - [ ] TP-23 Answer a quiz question wrong, move the clock on by a day: it is in the warm-up.
 - [ ] TP-24 "Ask your teacher" reaches the teacher, and the answer comes back.
 - [ ] TP-25 Hints on a draft before handing in. The draft is not submitted by this.
+- [ ] TP-94 Mark one hint with "I will change this" and one with "Does not fit". The first stands on the list. Tick it off, load the page again,
+  and take both marks away. As the teacher, open the grading page of an assignment that shares hints: the hints, but no marks.
 - [ ] TP-26 Listen to a chapter. The text that is read is marked, and it goes on after a pause.
 - [ ] TP-27 Reach the daily limit. The message says when it goes on.
 - [ ] TP-28 Phone, 390 pixels wide: open the drawer, ask, open a source, close it. The keyboard does not cover the field.

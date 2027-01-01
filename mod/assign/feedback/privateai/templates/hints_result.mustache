@@ -17,18 +17,24 @@
 {{!
     @template assignfeedback_privateai/hints_result
 
-    The hints of one request.
+    The hints of one request. Learners get their marks and their list with it, teachers do not.
 
     Context variables required for this template:
     * time - When the learner asked.
     * incomplete - Whether a part of the draft was not read.
     * outdated - Whether the draft changed afterwards.
-    * criteria - title, fine (nothing found), unsaid (a gap without a hint), hints (hint, quote).
+    * criteria - title, fine (nothing found), unsaid (a gap without a hint), hints (hint, quote, own).
+    * own - Only for the learner: row and key of the hint, istaken, isdone, isskipped.
+    * row, haslist, list - Only for the learner: number of the request, and the hints they chose, each with the title of its criterion.
+    * actionurl, cmid, sesskey - From assignfeedback_privateai/hints, for the marks.
 
     Example context (json):
     {
-        "time": "9/06/26, 14:05", "incomplete": false, "outdated": true, "criteria": [
-            {"title": "Causes", "fine": false, "unsaid": false, "hints": [{"hint": "Is there a second cause?", "quote": "It is warm."}]},
+        "time": "9/06/26, 14:05", "incomplete": false, "outdated": true, "actionurl": "#", "cmid": 5, "sesskey": "abc", "row": 3,
+        "haslist": true, "list": [{"title": "Causes", "hint": "Is there a second cause?", "quote": "It is warm.",
+            "own": {"row": 3, "key": "0-0", "istaken": true, "isdone": false, "isskipped": false} }], "criteria": [
+            {"title": "Causes", "fine": false, "unsaid": false, "hints": [{"hint": "Is there a second cause?", "quote": "It is warm.",
+                "own": {"row": 3, "key": "0-0", "istaken": true, "isdone": false, "isskipped": false} }]},
             {"title": "Language", "fine": true, "unsaid": false, "hints": []}]
     }
 }}
@@ -37,15 +43,45 @@
         <h3 class="h5">{{#str}} hints:of, assignfeedback_privateai, {{time}} {{/str}}</h3>
         {{#outdated}}<p class="small">{{#str}} hints:outdated, assignfeedback_privateai {{/str}}</p>{{/outdated}}
         {{#incomplete}}<p class="small">{{#str}} hints:incomplete, assignfeedback_privateai {{/str}}</p>{{/incomplete}}
+        {{#haslist}}
+            <section class="border rounded p-2 mb-3" id="apai-list-{{row}}" data-region="apai-list" aria-label="{{#str}} hints:list, assignfeedback_privateai {{/str}}">
+                <h4 class="h6">{{#str}} hints:list, assignfeedback_privateai {{/str}}</h4>
+                <ul class="list-unstyled mb-0">
+                    {{#list}}
+                        <li class="d-flex flex-wrap align-items-start gap-2 mb-2">
+                            <form method="post" action="{{actionurl}}">
+                                <input type="hidden" name="id" value="{{cmid}}">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                <input type="hidden" name="row" value="{{own.row}}">
+                                <input type="hidden" name="key" value="{{own.key}}">
+                                <input type="hidden" name="fromlist" value="1">
+                                <button type="submit" name="mark" value="{{#own.isdone}}take{{/own.isdone}}{{^own.isdone}}done{{/own.isdone}}" class="btn btn-sm {{#own.isdone}}btn-secondary{{/own.isdone}}{{^own.isdone}}btn-outline-secondary{{/own.isdone}}" aria-pressed="{{#own.isdone}}true{{/own.isdone}}{{^own.isdone}}false{{/own.isdone}}" aria-describedby="apai-item-{{own.row}}-{{own.key}}">{{#own.isdone}}{{#pix}} t/check, core {{/pix}} {{/own.isdone}}{{#str}} hints:done, assignfeedback_privateai {{/str}}</button>
+                            </form>
+                            <span class="apai-item apai-text" id="apai-item-{{own.row}}-{{own.key}}">{{title}}: {{hint}}{{^hint}}{{#str}} hints:look, assignfeedback_privateai {{/str}} {{quote}}{{/hint}}</span>
+                        </li>
+                    {{/list}}
+                </ul>
+            </section>
+        {{/haslist}}
         {{#criteria}}
             <h4 class="h6 mt-3">{{title}}</h4>
             {{#fine}}<p class="mb-0">{{#str}} hints:fine, assignfeedback_privateai {{/str}}</p>{{/fine}}
             {{#unsaid}}<p class="mb-0">{{#str}} hints:unsaid, assignfeedback_privateai {{/str}}</p>{{/unsaid}}
             <ul class="mb-0">
                 {{#hints}}
-                    <li>
-                        <span class="apai-text">{{hint}}{{^hint}}{{#str}} hints:look, assignfeedback_privateai {{/str}}{{/hint}}</span>
+                    <li{{#own}} id="apai-hint-{{row}}-{{key}}"{{/own}} class="mb-2">
+                        <span class="apai-text{{#own.isskipped}} text-body-secondary{{/own.isskipped}}"{{#own}} id="apai-words-{{row}}-{{key}}"{{/own}}>{{hint}}{{^hint}}{{#str}} hints:look, assignfeedback_privateai {{/str}}{{/hint}}</span>
                         {{#quote}}<blockquote class="border-start ps-2 mb-1 small apai-text">{{quote}}</blockquote>{{/quote}}
+                        {{#own}}
+                            <form method="post" action="{{actionurl}}" class="d-flex flex-wrap gap-2 mt-1">
+                                <input type="hidden" name="id" value="{{cmid}}">
+                                <input type="hidden" name="sesskey" value="{{sesskey}}">
+                                <input type="hidden" name="row" value="{{row}}">
+                                <input type="hidden" name="key" value="{{key}}">
+                                <button type="submit" name="mark" value="{{^istaken}}take{{/istaken}}" class="btn btn-sm {{#istaken}}btn-secondary{{/istaken}}{{^istaken}}btn-outline-secondary{{/istaken}}" aria-pressed="{{#istaken}}true{{/istaken}}{{^istaken}}false{{/istaken}}" aria-describedby="apai-words-{{row}}-{{key}}">{{#istaken}}{{#pix}} t/check, core {{/pix}} {{/istaken}}{{#str}} hints:take, assignfeedback_privateai {{/str}}</button>
+                                <button type="submit" name="mark" value="{{^isskipped}}skip{{/isskipped}}" class="btn btn-sm {{#isskipped}}btn-secondary{{/isskipped}}{{^isskipped}}btn-outline-secondary{{/isskipped}}" aria-pressed="{{#isskipped}}true{{/isskipped}}{{^isskipped}}false{{/isskipped}}" aria-describedby="apai-words-{{row}}-{{key}}">{{#isskipped}}{{#pix}} t/check, core {{/pix}} {{/isskipped}}{{#str}} hints:skip, assignfeedback_privateai {{/str}}</button>
+                            </form>
+                        {{/own}}
                     </li>
                 {{/hints}}
             </ul>

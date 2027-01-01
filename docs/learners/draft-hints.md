@@ -29,8 +29,18 @@ In some assignments, AI can look at your draft before you hand it in. It shows w
 - Hints never change your draft. Only you do.
 - If the assignment asks how you used AI, [add that you used hints](honest-use.md).
 
+## Choose what you follow
+
+You can mark each hint, or just read it.
+
+- **I will change this** puts the hint on **Your list for this draft**, above the hints. Choose **Done** when you have changed it.
+- **Does not fit** sets the hint aside. It stays readable.
+- Choose the same button again to take the mark away.
+
+The list is only a reminder. It does not check whether your change is right.
+
 ## Who sees them
 
-Your teachers see how often you used hints. They can read the hints only if the page told you so before you asked. Hints are deleted after 180 days, or with the assignment.
+Your teachers see how often you used hints. They can read the hints only if the page told you so before you asked. Nobody but you sees your marks and your list, also when teachers can read the hints. Hints are deleted after 180 days, or with the assignment.
 
 Hints are not available during an exam lockdown or while you have an open quiz attempt in the same course, and only while you can still change your submission. If you asked before the quiz began, the hints come after it.

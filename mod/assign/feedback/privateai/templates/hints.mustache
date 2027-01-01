@@ -52,6 +52,7 @@
     <div class="alert alert-info" role="status">{{reason}}{{#waiting}} <a href="{{url}}">{{#str}} hints:reload, assignfeedback_privateai {{/str}}</a>{{/waiting}}</div>
 {{/canask}}
 {{#hasresults}}
+    <p>{{#str}} hints:choose, assignfeedback_privateai {{/str}}</p>
     {{#results}}{{> assignfeedback_privateai/hints_result }}{{/results}}
     {{#logurl}}<p>{{#str}} hints:log, assignfeedback_privateai {{/str}} <a href="{{logurl}}">{{#str}} log, assignfeedback_privateai {{/str}}</a></p>{{/logurl}}
 {{/hasresults}}
