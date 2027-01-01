@@ -7,6 +7,14 @@ This file is part of Moodle - https://moodle.org/
 
 # Private AI
 
+> [!IMPORTANT]
+> **Many functions need a second program, the [Private AI Engine](https://github.com/nexterday/privateai-engine).** It is free for
+> noncommercial use, runs on your own server next to Moodle, and is [connected in a few steps](docs/admin/engine.md).
+>
+> - **Only with the engine:** exam questions, feedback drafts and hints for assignments, simulations and practice logbooks, videos,
+>   speaking practice, course translation, plans of the course builder, new concept maps.
+> - **Without it:** the course assistant with its sources, search, transcripts, captions and texts read aloud.
+
 > [!NOTE]
 > **This is a personal hobby project and a test release.** It has been tried with small models on one computer, not in real courses.
 > It is an early idea with a long way to go, and it needs time to take shape.
