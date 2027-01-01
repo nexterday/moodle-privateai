@@ -26,7 +26,6 @@ jobs:
         id: pick
         env:
           EVENT: ${{ github.event_name }}
-          PRIVATE: ${{ github.event.repository.private }}
         run: |
           # Every plugin is tested on its own, next to the hub it depends on.
           plugins='[
@@ -51,10 +50,10 @@ jobs:
             {"plugin": "mod/aisimulator", "min": 405},
             {"plugin": "lib/editor/tiny/plugins/aivideo", "min": 500}
           ]'
-          # Pull requests on private repositories run one fast job per plugin to save Actions minutes.
+          # Until the next release is ready, pushes and pull requests run one job per plugin. A manual run tests every version.
           # The main branch (next major release) is experimental and never blocks a merge.
-          if [ "$EVENT" = "pull_request" ] && [ "$PRIVATE" = "true" ]; then
-            targets='[{"php": "8.3", "moodle-branch": "MOODLE_503_STABLE", "database": "mariadb", "ver": 503}]'
+          if [ "$EVENT" != "workflow_dispatch" ]; then
+            targets='[{"php": "8.4", "moodle-branch": "MOODLE_503_STABLE", "database": "pgsql", "ver": 503}]'
           else
             targets='[
               {"php": "8.1", "moodle-branch": "MOODLE_405_STABLE", "database": "pgsql", "ver": 405},
