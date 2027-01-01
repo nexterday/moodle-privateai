@@ -9,6 +9,10 @@ This file is part of Moodle - https://moodle.org/
 
 All plugins of the suite share one version number and are released together.
 
+## 3.0.0-beta7 (2027010103)
+
+- Each plugin contains the text of the GNU General Public License in the file `LICENSE`. Until now only the zip of the whole suite had it.
+
 ## 3.0.0-beta6 (2027010102)
 
 A test release with three additions that were tried with a real model or in the browser, but not in real courses.
